@@ -134,3 +134,21 @@ target_link_libraries(debug_demo
     PRIVATE
         engine::engine
 )
+
+# Top-Down Action Adventure (GAME-03)
+add_executable(action_adventure
+    action_adventure/main.cpp
+)
+target_link_libraries(action_adventure
+    PRIVATE
+        engine::engine
+)
+
+# Sprite Animation demo
+add_executable(sprite_anim_demo
+    sprite_anim_demo/main.cpp
+)
+target_link_libraries(sprite_anim_demo
+    PRIVATE
+        engine::engine
+)

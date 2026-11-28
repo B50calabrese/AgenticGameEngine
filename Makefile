@@ -73,6 +73,12 @@ ecs-lua-demo: build
 debug-demo: build
 	./$(BUILD_DIR)/demos/debug_demo
 
+action-adventure: build
+	./$(BUILD_DIR)/demos/action_adventure
+
+sprite-anim-demo: build
+	./$(BUILD_DIR)/demos/sprite_anim_demo
+
 format:
 	@if command -v clang-format >/dev/null 2>&1; then \
 		find include src tests demos -name "*.h" -o -name "*.cpp" | xargs clang-format -i; \

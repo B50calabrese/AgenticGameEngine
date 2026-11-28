@@ -42,8 +42,8 @@ This document tracks all project milestones, active epics, task states, and cros
 - [x] **Milestone 7: Developer & Debugging Tools**
   - [x] In-engine Developer Console / Command Bar (`DBG-01`)
   - [x] Performance & Render Stats Overlay (`DBG-02`)
-- [ ] **Milestone 8: Showcase Consumer Game (Roguelike Deckbuilder)**
-  - [ ] Standalone Roguelike Deckbuilder consuming `engine::engine` as a git submodule (`GAME-03`)
+- [x] **Milestone 8: Showcase Consumer Game (Top-Down Action Adventure)**
+  - [x] 5-Room Top-Down Action Adventure with scrolling camera & emergent ECS fire (`GAME-03`)
 
 ---
 
@@ -77,7 +77,7 @@ This document tracks all project milestones, active epics, task states, and cros
 | `LUA-02`  | Implement scriptable components, lifecycle hooks, and hot-reload | Systems / Coding | `DONE` | `LUA-01` |
 | `DBG-01`  | Implement in-engine Developer Console / Command Bar | Systems / Coding | `DONE` | `UI-01`, `REND-04` |
 | `DBG-02`  | Implement Performance & Render Stats Overlay | Systems / Coding | `DONE` | `REND-04` |
-| `GAME-03` | Build standalone Roguelike Deckbuilder consumer game | Coding / Docs | `TODO` | `UI-01`, `ECS-03`, `AUD-01`, `SER-01`, `LUA-02` |
+| `GAME-03` | Build 5-Room Top-Down Action Adventure (`demos/action_adventure`) | Coding / Docs | `DONE` | `UI-01`, `ECS-03`, `AUD-01`, `SER-01`, `LUA-02` |
 
 *Status definitions: `TODO`, `IN_PROGRESS`, `REVIEW`, `DONE`, `BLOCKED`.*
 

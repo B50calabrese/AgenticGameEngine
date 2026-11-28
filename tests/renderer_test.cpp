@@ -4,6 +4,7 @@
 #include "engine/renderer/color.h"
 #include "engine/renderer/primitive_renderer.h"
 #include "engine/renderer/render_queue.h"
+#include "engine/renderer/sprite_animation.h"
 
 namespace {
 
