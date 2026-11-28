@@ -10,6 +10,8 @@
 #include "engine/core/scene.h"
 #include "engine/core/timestep.h"
 #include "engine/core/version.h"
+#include "engine/debug/dev_console.h"
+#include "engine/debug/stats_overlay.h"
 #include "engine/ecs/components.h"
 #include "engine/ecs/entity.h"
 #include "engine/ecs/registry.h"

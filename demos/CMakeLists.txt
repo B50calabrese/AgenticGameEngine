@@ -125,3 +125,12 @@ target_link_libraries(ecs_lua_demo
     PRIVATE
         engine::engine
 )
+
+# Debug Console & Stats Overlay demo
+add_executable(debug_demo
+    debug_demo/main.cpp
+)
+target_link_libraries(debug_demo
+    PRIVATE
+        engine::engine
+)
