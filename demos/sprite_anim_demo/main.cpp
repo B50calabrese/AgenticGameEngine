@@ -9,7 +9,7 @@
 
 namespace {
 
-std::shared_ptr<engine::renderer::Texture2D> CreateAnimatedSlimeSheet() {
+std::shared_ptr<engine::renderer::Texture2D> CreateRunningHeroSheet() {
   // 4 frames of 16x16 side-by-side -> 64x16 RGBA8 sprite sheet
   constexpr std::uint32_t kFrameW = 16;
   constexpr std::uint32_t kFrameH = 16;
@@ -26,19 +26,44 @@ std::shared_ptr<engine::renderer::Texture2D> CreateAnimatedSlimeSheet() {
     pixels[idx + 2] = b;
     pixels[idx + 3] = a;
   };
+  auto fill_rect = [&](std::uint32_t ox, std::uint32_t x0, std::uint32_t y0,
+                       std::uint32_t w, std::uint32_t h, std::uint8_t r,
+                       std::uint8_t g, std::uint8_t b) {
+    for (std::uint32_t y = y0; y < y0 + h; ++y) {
+      for (std::uint32_t x = x0; x < x0 + w; ++x) {
+        set_px(ox + x, y, r, g, b, 255);
+      }
+    }
+  };
 
   for (std::uint32_t f = 0; f < kFrames; ++f) {
     const std::uint32_t ox = f * kFrameW;
-    const std::uint32_t squash = (f == 1 || f == 3) ? 1 : (f == 2 ? 2 : 0);
-    for (std::uint32_t y = 2; y < 14 - squash; ++y) {
-      for (std::uint32_t x = 2; x < 14; ++x) {
-        const bool is_eye = (y == 7) && (x == 5 || x == 10);
-        if (is_eye) {
-          set_px(ox + x, y, 20, 20, 30, 255);
-        } else {
-          set_px(ox + x, y, 60, 220, 130, 255);
-        }
-      }
+    const std::uint32_t bob = (f == 1 || f == 3) ? 1 : 0;
+
+    // Red cap
+    fill_rect(ox, 4, 12 + bob, 8, 2, 220, 40, 40);
+    fill_rect(ox, 5, 14 + bob, 6, 1, 220, 40, 40);
+    // Face + eye
+    fill_rect(ox, 5, 9 + bob, 6, 3, 245, 200, 155);
+    set_px(ox + 9, 10 + bob, 20, 20, 30, 255);
+    // Blue overalls torso
+    fill_rect(ox, 5, 5 + bob, 6, 4, 45, 110, 220);
+
+    // Arms & legs stride per frame
+    if (f == 0) {
+      fill_rect(ox, 3, 6 + bob, 2, 3, 220, 40, 40);
+      fill_rect(ox, 11, 6 + bob, 2, 3, 220, 40, 40);
+      fill_rect(ox, 4, 1, 3, 4, 130, 75, 35);
+      fill_rect(ox, 9, 2, 3, 3, 130, 75, 35);
+    } else if (f == 1 || f == 3) {
+      fill_rect(ox, 4, 6 + bob, 2, 3, 220, 40, 40);
+      fill_rect(ox, 10, 6 + bob, 2, 3, 220, 40, 40);
+      fill_rect(ox, 6, 1, 4, 4, 130, 75, 35);
+    } else {
+      fill_rect(ox, 11, 7 + bob, 3, 2, 220, 40, 40);
+      fill_rect(ox, 2, 6 + bob, 3, 2, 220, 40, 40);
+      fill_rect(ox, 3, 2, 3, 3, 130, 75, 35);
+      fill_rect(ox, 10, 1, 3, 4, 130, 75, 35);
     }
   }
 
@@ -77,7 +102,10 @@ int main(int argc, char** argv) {
 
   auto font = engine::renderer::Font::Load(
       "thirdparty/fonts/Quicksand-Regular.ttf", 22);
-  auto sheet = CreateAnimatedSlimeSheet();
+  auto sheet = engine::renderer::Texture2D::Create("demos/sprite_anim_demo/hero_run.png");
+  if (!sheet || !sheet->IsLoaded()) {
+    sheet = CreateRunningHeroSheet();
+  }
 
   engine::renderer::SpriteAnimation anim{4, 6.0f, 0, 0.0f, true};
   engine::core::Clock clock;
@@ -101,9 +129,13 @@ int main(int argc, char** argv) {
 
     engine::math::Vector2 uv_min, uv_max;
     anim.GetFrameUVs(&uv_min, &uv_max);
+    const float frame_w = static_cast<float>(sheet->GetWidth()) / 4.0f;
+    const float frame_h = static_cast<float>(sheet->GetHeight());
+    const float draw_h = 160.0f;
+    const float draw_w = draw_h * (frame_w / frame_h);
     engine::renderer::PrimitiveRenderer::DrawTexturedQuad(
-        {416.0f, 206.0f}, {128.0f, 128.0f}, sheet, uv_min, uv_max, 0.0f,
-        engine::renderer::Color::White());
+        {480.0f - draw_w * 0.5f, 200.0f}, {draw_w, draw_h}, sheet, uv_min,
+        uv_max, 0.0f, engine::renderer::Color::White());
 
     if (font) {
       font->DrawString("SpriteAnimation Demo (4-frame procedural sheet)",
