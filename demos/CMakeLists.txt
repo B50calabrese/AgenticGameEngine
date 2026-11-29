@@ -152,3 +152,13 @@ target_link_libraries(sprite_anim_demo
     PRIVATE
         engine::engine
 )
+
+# 2D Game Editor (Dear ImGui)
+add_executable(editor
+    editor/main.cpp
+)
+target_link_libraries(editor
+    PRIVATE
+        engine::engine
+        imgui_docking
+)
