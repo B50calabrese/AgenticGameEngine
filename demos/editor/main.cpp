@@ -63,6 +63,29 @@ int main(int argc, char** argv) {
 
   engine::ecs::EntityId selected = hero;
   bool is_playing = false;
+  bool is_dragging_entity = false;
+  bool show_grid = true;
+  bool snap_to_grid = true;
+  float grid_size = 32.0f;
+  float cam_x = 0.0f;
+  float cam_y = 0.0f;
+  float cam_zoom = 1.0f;
+  engine::scripting::LuaState lua_vm;
+  lua_vm.RegisterEngineBindings();
+  std::unordered_map<engine::ecs::EntityId, engine::ecs::Transform2DComponent>
+      play_snapshot;
+  engine::core::Clock clock;
+  std::vector<std::string> console_logs;
+  engine::core::Log::SetSink(
+      [&](engine::core::LogLevel lvl, std::string_view msg) {
+        const char* prefix = "[INFO] ";
+        if (lvl == engine::core::LogLevel::kWarn) prefix = "[WARN] ";
+        else if (lvl == engine::core::LogLevel::kError) prefix = "[ERROR] ";
+        console_logs.push_back(std::string(prefix) + std::string(msg));
+        if (console_logs.size() > 200) {
+          console_logs.erase(console_logs.begin());
+        }
+      });
 
   int frame = 0;
   while (!window->ShouldClose()) {
@@ -70,14 +93,93 @@ int main(int argc, char** argv) {
       break;
     }
 
+    const float dt = clock.Tick().GetSeconds();
+    const float win_w = static_cast<float>(window->GetWidth());
+    const float win_h = static_cast<float>(window->GetHeight());
+
+    if (is_playing) {
+      engine::scripting::ScriptSystem::Update(registry, lua_vm, dt);
+    }
+
+    // ImGui Frame
+    ImGui_ImplOpenGL3_NewFrame();
+    ImGui_ImplGlfw_NewFrame();
+    ImGui::NewFrame();
+
+    // 2D Viewport mouse interaction (when not hovering ImGui windows)
+    if (!io.WantCaptureMouse) {
+      if (io.MouseWheel != 0.0f) {
+        cam_zoom = std::clamp(cam_zoom + io.MouseWheel * 0.1f, 0.25f, 4.0f);
+      }
+      if (ImGui::IsMouseDragging(ImGuiMouseButton_Middle) ||
+          ImGui::IsMouseDragging(ImGuiMouseButton_Right)) {
+        cam_x -= io.MouseDelta.x / cam_zoom;
+        cam_y += io.MouseDelta.y / cam_zoom;
+      }
+
+      const float world_mx = cam_x + io.MousePos.x / cam_zoom;
+      const float world_my = cam_y + (win_h - io.MousePos.y) / cam_zoom;
+
+      if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+        selected = engine::ecs::kNullEntity;
+        is_dragging_entity = false;
+        registry
+            .GetView<engine::ecs::Transform2DComponent,
+                     engine::ecs::SpriteComponent>()
+            .Each([&](engine::ecs::EntityId eid,
+                      const engine::ecs::Transform2DComponent& tf,
+                      const engine::ecs::SpriteComponent& sp) {
+              const float w = sp.size.x * tf.scale.x;
+              const float h = sp.size.y * tf.scale.y;
+              if (world_mx >= tf.position.x && world_mx <= tf.position.x + w &&
+                  world_my >= tf.position.y && world_my <= tf.position.y + h) {
+                selected = eid;
+                is_dragging_entity = true;
+              }
+            });
+      }
+      if (is_dragging_entity && ImGui::IsMouseDown(ImGuiMouseButton_Left) &&
+          registry.IsAlive(selected)) {
+        if (auto* tf =
+                registry.TryGetComponent<engine::ecs::Transform2DComponent>(
+                    selected)) {
+          if (snap_to_grid && grid_size > 0.0f) {
+            tf->position.x = std::round((world_mx - 20.0f) / grid_size) * grid_size;
+            tf->position.y = std::round((world_my - 20.0f) / grid_size) * grid_size;
+          } else {
+            tf->position.x += io.MouseDelta.x / cam_zoom;
+            tf->position.y -= io.MouseDelta.y / cam_zoom;
+          }
+        }
+      } else {
+        is_dragging_entity = false;
+      }
+    }
+
     engine::renderer::RenderCommand::SetClearColor(
         engine::renderer::Color(0.08f, 0.09f, 0.12f, 1.0f));
     engine::renderer::RenderCommand::Clear();
 
-    // Render 2D world entities
-    engine::renderer::PrimitiveRenderer::BeginBatch(
-        static_cast<float>(window->GetWidth()),
-        static_cast<float>(window->GetHeight()));
+    // Render 2D world entities with pan/zoom camera
+    const auto view_proj = engine::math::Matrix4::Orthographic(
+        cam_x, cam_x + win_w / cam_zoom, cam_y, cam_y + win_h / cam_zoom, -1.0f,
+        1.0f);
+    engine::renderer::PrimitiveRenderer::BeginBatch(view_proj);
+    if (show_grid && grid_size >= 4.0f) {
+      const float x0 = std::floor(cam_x / grid_size) * grid_size;
+      const float x1 = cam_x + win_w / cam_zoom;
+      const float y0 = std::floor(cam_y / grid_size) * grid_size;
+      const float y1 = cam_y + win_h / cam_zoom;
+      const engine::renderer::Color grid_col(0.18f, 0.20f, 0.26f, 0.6f);
+      for (float gx = x0; gx <= x1; gx += grid_size) {
+        engine::renderer::PrimitiveRenderer::DrawLine(gx, y0, gx, y1, grid_col,
+                                                      1.0f);
+      }
+      for (float gy = y0; gy <= y1; gy += grid_size) {
+        engine::renderer::PrimitiveRenderer::DrawLine(x0, gy, x1, gy, grid_col,
+                                                      1.0f);
+      }
+    }
     registry
         .GetView<engine::ecs::Transform2DComponent,
                  engine::ecs::SpriteComponent>()
@@ -100,11 +202,6 @@ int main(int argc, char** argv) {
           }
         });
     engine::renderer::PrimitiveRenderer::EndBatch();
-
-    // ImGui Frame
-    ImGui_ImplOpenGL3_NewFrame();
-    ImGui_ImplGlfw_NewFrame();
-    ImGui::NewFrame();
 
     ImGuiID dockspace_id = ImGui::DockSpaceOverViewport(
         0, ImGui::GetMainViewport(), ImGuiDockNodeFlags_PassthruCentralNode);
@@ -136,9 +233,31 @@ int main(int argc, char** argv) {
       }
       ImGui::Separator();
       if (ImGui::Button(is_playing ? "Stop" : "Play")) {
-        is_playing = !is_playing;
+        if (!is_playing) {
+          play_snapshot.clear();
+          registry.GetView<engine::ecs::Transform2DComponent>().Each(
+              [&](engine::ecs::EntityId eid,
+                  const engine::ecs::Transform2DComponent& tf) {
+                play_snapshot[eid] = tf;
+              });
+          is_playing = true;
+        } else {
+          for (const auto& [eid, tf] : play_snapshot) {
+            if (auto* cur =
+                    registry.TryGetComponent<engine::ecs::Transform2DComponent>(
+                        eid)) {
+              *cur = tf;
+            }
+          }
+          is_playing = false;
+        }
       }
-      ImGui::Text("  Mode: 2D");
+      ImGui::Text("  Mode: 2D  |  Zoom: %.2fx", cam_zoom);
+      ImGui::Separator();
+      ImGui::Checkbox("Grid", &show_grid);
+      ImGui::Checkbox("Snap", &snap_to_grid);
+      ImGui::SetNextItemWidth(60.0f);
+      ImGui::DragFloat("##GridSize", &grid_size, 1.0f, 8.0f, 128.0f, "%.0fpx");
       ImGui::EndMainMenuBar();
     }
 
@@ -309,7 +428,28 @@ int main(int argc, char** argv) {
 
     // Asset Browser & Console
     ImGui::Begin("Assets & Console");
-    ImGui::Text("Assets: hero_run.png, enemy_run.png, Quicksand-Regular.ttf");
+    if (ImGui::BeginTabBar("BottomTabs")) {
+      if (ImGui::BeginTabItem("Console")) {
+        if (ImGui::SmallButton("Clear")) {
+          console_logs.clear();
+        }
+        ImGui::Separator();
+        ImGui::BeginChild("ConsoleScroll");
+        for (const auto& line : console_logs) {
+          ImGui::TextUnformatted(line.c_str());
+        }
+        if (ImGui::GetScrollY() >= ImGui::GetScrollMaxY()) {
+          ImGui::SetScrollHereY(1.0f);
+        }
+        ImGui::EndChild();
+        ImGui::EndTabItem();
+      }
+      if (ImGui::BeginTabItem("Assets")) {
+        ImGui::Text("Assets: hero_run.png, enemy_run.png, Quicksand-Regular.ttf");
+        ImGui::EndTabItem();
+      }
+      ImGui::EndTabBar();
+    }
     ImGui::End();
 
     ImGui::Render();
@@ -323,6 +463,7 @@ int main(int argc, char** argv) {
   ImGui_ImplGlfw_Shutdown();
   ImGui::DestroyContext();
 
+  engine::core::Log::SetSink(nullptr);
   engine::renderer::PrimitiveRenderer::Shutdown();
   std::cout << "Editor completed (" << frame << " frames)." << std::endl;
   return 0;

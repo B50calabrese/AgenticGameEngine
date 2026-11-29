@@ -1,6 +1,7 @@
 #ifndef ENGINE_CORE_LOG_H_
 #define ENGINE_CORE_LOG_H_
 
+#include <functional>
 #include <iostream>
 #include <string_view>
 
@@ -20,10 +21,14 @@ class Log {
   static void SetLevel(LogLevel level);
   static LogLevel GetLevel();
 
+  using SinkFn = std::function<void(LogLevel, std::string_view)>;
+  static void SetSink(SinkFn sink);
+
   static void Write(LogLevel level, std::string_view message);
 
  private:
   static inline LogLevel s_level_ = LogLevel::kInfo;
+  static inline SinkFn s_sink_ = nullptr;
 };
 
 }  // namespace engine::core
