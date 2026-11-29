@@ -1,5 +1,7 @@
 #include <cstdlib>
+#include <fstream>
 #include <iostream>
+#include <sstream>
 #include <string>
 
 #include <GLFW/glfw3.h>
@@ -82,13 +84,18 @@ int main(int argc, char** argv) {
         .Each([&](engine::ecs::EntityId eid,
                   const engine::ecs::Transform2DComponent& tf,
                   const engine::ecs::SpriteComponent& sp) {
-          engine::renderer::PrimitiveRenderer::DrawQuad(
-              tf.position.x, tf.position.y, sp.size.x * tf.scale.x,
-              sp.size.y * tf.scale.y, sp.color);
+          const float w = sp.size.x * tf.scale.x;
+          const float h = sp.size.y * tf.scale.y;
+          if (sp.texture && sp.texture->IsLoaded()) {
+            engine::renderer::PrimitiveRenderer::DrawTexturedQuad(
+                tf.position, {w, h}, sp.texture, tf.rotation_radians, sp.color);
+          } else {
+            engine::renderer::PrimitiveRenderer::DrawRotatedQuad(
+                tf.position, {w, h}, tf.rotation_radians, sp.color);
+          }
           if (eid == selected) {
             engine::renderer::PrimitiveRenderer::DrawRectOutline(
-                tf.position.x - 2.0f, tf.position.y - 2.0f,
-                sp.size.x * tf.scale.x + 4.0f, sp.size.y * tf.scale.y + 4.0f,
+                tf.position.x - 2.0f, tf.position.y - 2.0f, w + 4.0f, h + 4.0f,
                 engine::renderer::Color::Yellow(), 2.0f);
           }
         });
@@ -148,6 +155,12 @@ int main(int argc, char** argv) {
           engine::renderer::Color::Cyan());
       selected = e;
     }
+    ImGui::SameLine();
+    if (ImGui::Button("Delete") && registry.IsAlive(selected)) {
+      registry.QueueDestroy(selected);
+      registry.FlushDestroyed();
+      selected = engine::ecs::kNullEntity;
+    }
     ImGui::Separator();
     registry.GetView<engine::ecs::TagComponent>().Each(
         [&](engine::ecs::EntityId eid, const engine::ecs::TagComponent& tag) {
@@ -162,8 +175,13 @@ int main(int argc, char** argv) {
     if (registry.IsAlive(selected)) {
       if (auto* tag =
               registry.TryGetComponent<engine::ecs::TagComponent>(selected)) {
-        ImGui::Text("Entity: %s", tag->tag.c_str());
+        char name_buf[128] = {};
+        std::snprintf(name_buf, sizeof(name_buf), "%s", tag->tag.c_str());
+        if (ImGui::InputText("Name", name_buf, sizeof(name_buf))) {
+          tag->tag = name_buf;
+        }
       }
+      ImGui::Separator();
       if (auto* tf =
               registry.TryGetComponent<engine::ecs::Transform2DComponent>(
                   selected)) {
@@ -172,6 +190,9 @@ int main(int argc, char** argv) {
           ImGui::DragFloat2("Position", &tf->position.x, 1.0f);
           ImGui::DragFloat2("Scale", &tf->scale.x, 0.05f, 0.1f, 10.0f);
           ImGui::DragFloat("Rotation", &tf->rotation_radians, 0.02f);
+          if (ImGui::SmallButton("Remove Transform2D")) {
+            registry.RemoveComponent<engine::ecs::Transform2DComponent>(selected);
+          }
         }
       }
       if (auto* sp = registry.TryGetComponent<engine::ecs::SpriteComponent>(
@@ -180,7 +201,106 @@ int main(int argc, char** argv) {
                                     ImGuiTreeNodeFlags_DefaultOpen)) {
           ImGui::DragFloat2("Size", &sp->size.x, 1.0f, 1.0f, 512.0f);
           ImGui::ColorEdit4("Color", &sp->color.r);
+          static char tex_buf[256] = "demos/sprite_anim_demo/hero_run.png";
+          ImGui::InputText("Texture", tex_buf, sizeof(tex_buf));
+          ImGui::SameLine();
+          if (ImGui::Button("Load")) {
+            sp->texture = engine::renderer::Texture2D::Create(tex_buf);
+          }
+          if (ImGui::SmallButton("Remove Sprite")) {
+            registry.RemoveComponent<engine::ecs::SpriteComponent>(selected);
+          }
         }
+      }
+      if (auto* sc = registry.TryGetComponent<engine::ecs::ScriptComponent>(
+              selected)) {
+        if (ImGui::CollapsingHeader("Script (Lua)",
+                                    ImGuiTreeNodeFlags_DefaultOpen)) {
+          if (sc->script_path.empty()) {
+            sc->script_path = "/tmp/age_editor_script.lua";
+          }
+          char script_buf[256] = {};
+          std::snprintf(script_buf, sizeof(script_buf), "%s",
+                        sc->script_path.c_str());
+          if (ImGui::InputText("Script Path", script_buf, sizeof(script_buf))) {
+            sc->script_path = script_buf;
+            sc->initialized = false;
+          }
+
+          static char code_buf[4096] =
+              "function on_create()\n  engine.log('Hello from Editor Lua!')\nend\n"
+              "function on_update()\n  -- runs each frame in Play mode\nend\n";
+          static std::string validation_msg = "Not validated yet";
+          static bool validation_ok = true;
+
+          if (ImGui::Button("Load File")) {
+            std::ifstream in(sc->script_path);
+            if (in) {
+              std::ostringstream ss;
+              ss << in.rdbuf();
+              std::snprintf(code_buf, sizeof(code_buf), "%s",
+                            ss.str().c_str());
+              validation_msg = "Loaded from disk";
+              validation_ok = true;
+            } else {
+              validation_msg = "File not found";
+              validation_ok = false;
+            }
+          }
+          ImGui::SameLine();
+          if (ImGui::Button("Validate")) {
+            engine::scripting::LuaState test_vm;
+            test_vm.RegisterEngineBindings();
+            std::string err;
+            if (test_vm.ExecuteString(code_buf, &err)) {
+              validation_msg = "Valid Lua!";
+              validation_ok = true;
+            } else {
+              validation_msg = err;
+              validation_ok = false;
+            }
+          }
+          ImGui::SameLine();
+          if (ImGui::Button("Save & Reload")) {
+            std::ofstream out(sc->script_path);
+            if (out) {
+              out << code_buf;
+              sc->initialized = false;
+              validation_msg = "Saved & queued for hot-reload";
+              validation_ok = true;
+            }
+          }
+
+          ImGui::InputTextMultiline("##LuaSource", code_buf, sizeof(code_buf),
+                                    ImVec2(-FLT_MIN, 160.0f));
+          ImGui::TextColored(validation_ok ? ImVec4(0.3f, 0.9f, 0.4f, 1.0f)
+                                           : ImVec4(0.95f, 0.3f, 0.3f, 1.0f),
+                             "%s", validation_msg.c_str());
+
+          if (ImGui::SmallButton("Remove Script")) {
+            registry.RemoveComponent<engine::ecs::ScriptComponent>(selected);
+          }
+        }
+      }
+
+      ImGui::Separator();
+      if (ImGui::Button("+ Add Component")) {
+        ImGui::OpenPopup("AddComponentPopup");
+      }
+      if (ImGui::BeginPopup("AddComponentPopup")) {
+        if (!registry.HasComponent<engine::ecs::Transform2DComponent>(selected) &&
+            ImGui::MenuItem("Transform2D")) {
+          registry.AddComponent<engine::ecs::Transform2DComponent>(selected);
+        }
+        if (!registry.HasComponent<engine::ecs::SpriteComponent>(selected) &&
+            ImGui::MenuItem("Sprite")) {
+          registry.AddComponent<engine::ecs::SpriteComponent>(selected);
+        }
+        if (!registry.HasComponent<engine::ecs::ScriptComponent>(selected) &&
+            ImGui::MenuItem("Script (Lua)")) {
+          registry.AddComponent<engine::ecs::ScriptComponent>(selected);
+        }
+        ImGui::EndPopup();
       }
     } else {
       ImGui::TextDisabled("No entity selected.");

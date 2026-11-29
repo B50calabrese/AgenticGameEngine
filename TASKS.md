@@ -46,7 +46,7 @@ This document tracks all project milestones, active epics, task states, and cros
   - [x] 5-Room Top-Down Action Adventure with scrolling camera & emergent ECS fire (`GAME-03`)
 - [ ] **Milestone 9: Cross-Platform 2D Game Editor (Dear ImGui)**
   - [x] Dear ImGui (`docking`) integration & Editor DockSpace shell (`EDIT-01`)
-  - [ ] Scene Hierarchy & ECS Inspector (`EDIT-02`)
+  - [x] Scene Hierarchy & ECS Inspector (`EDIT-02`)
   - [ ] 2D Viewport Gizmos, Multi-Scene Tabs & Play/Stop (`EDIT-03`)
   - [ ] Lua Script & AudioSource Integration (`EDIT-04`)
   - [ ] Built-in Pixel-Art & Animation Editor (`EDIT-05`)
