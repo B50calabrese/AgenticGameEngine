@@ -320,7 +320,20 @@ int main(int argc, char** argv) {
           }
         });
     if (is_playing) {
+      registry
+          .GetView<engine::ecs::Transform2DComponent,
+                   engine::ecs::RigidBody2DComponent>()
+          .Each([&](engine::ecs::EntityId,
+                    engine::ecs::Transform2DComponent& tf,
+                    engine::ecs::RigidBody2DComponent& rb) {
+            if (!rb.is_kinematic) {
+              rb.velocity.y -= 400.0f * rb.gravity_scale * dt;
+              tf.position.x += rb.velocity.x * dt;
+              tf.position.y += rb.velocity.y * dt;
+            }
+          });
       engine::scripting::ScriptSystem::Update(registry, lua_vm, dt);
+      registry.FlushDestroyed();
     }
     engine::renderer::PrimitiveRenderer::EndBatch();
 
@@ -540,7 +553,7 @@ int main(int argc, char** argv) {
 
           static int selected_template = 0;
           const char* template_names[] = {"Select Template...", "Mover (Circle)",
-                                          "Log (Hello)"};
+                                          "Log (Hello)", "Player (WASD)"};
           if (ImGui::BeginCombo("Template",
                                 template_names[selected_template])) {
             if (ImGui::Selectable("Mover (Circle)",
@@ -567,6 +580,22 @@ int main(int argc, char** argv) {
             if (ImGui::IsItemHovered()) {
               ImGui::SetTooltip(
                   "Logs a message to the Console when Play mode starts.");
+            }
+            if (ImGui::Selectable("Player (WASD)", selected_template == 3)) {
+              selected_template = 3;
+              std::snprintf(
+                  code_buf, sizeof(code_buf), "%s",
+                  "function on_create()\n  engine.log('Player WASD ready!')\n"
+                  "end\nfunction on_update()\n  local spd = 200 * dt\n"
+                  "  if engine.is_key_pressed(engine.KEY_W) then engine.move(entity_id, 0, spd) end\n"
+                  "  if engine.is_key_pressed(engine.KEY_S) then engine.move(entity_id, 0, -spd) end\n"
+                  "  if engine.is_key_pressed(engine.KEY_A) then engine.move(entity_id, -spd, 0) end\n"
+                  "  if engine.is_key_pressed(engine.KEY_D) then engine.move(entity_id, spd, 0) end\n"
+                  "end\n");
+            }
+            if (ImGui::IsItemHovered()) {
+              ImGui::SetTooltip(
+                  "Moves this entity with WASD keys during Play mode.");
             }
             ImGui::EndCombo();
           }
@@ -608,6 +637,46 @@ int main(int argc, char** argv) {
         }
       }
 
+      if (auto* rb = registry.TryGetComponent<engine::ecs::RigidBody2DComponent>(
+              selected)) {
+        if (ImGui::CollapsingHeader("RigidBody2D",
+                                    ImGuiTreeNodeFlags_DefaultOpen)) {
+          ImGui::DragFloat2("Velocity", &rb->velocity.x, 1.0f);
+          ImGui::DragFloat("Gravity Scale", &rb->gravity_scale, 0.05f, 0.0f,
+                           10.0f);
+          ImGui::Checkbox("Kinematic", &rb->is_kinematic);
+          if (ImGui::SmallButton("Remove RigidBody2D")) {
+            registry.RemoveComponent<engine::ecs::RigidBody2DComponent>(
+                selected);
+          }
+        }
+      }
+      if (auto* bc =
+              registry.TryGetComponent<engine::ecs::BoxCollider2DComponent>(
+                  selected)) {
+        if (ImGui::CollapsingHeader("BoxCollider2D",
+                                    ImGuiTreeNodeFlags_DefaultOpen)) {
+          ImGui::DragFloat2("Collider Size", &bc->size.x, 1.0f, 1.0f, 512.0f);
+          ImGui::DragFloat2("Offset", &bc->offset.x, 1.0f);
+          ImGui::Checkbox("Is Trigger", &bc->is_trigger);
+          if (ImGui::SmallButton("Remove BoxCollider2D")) {
+            registry.RemoveComponent<engine::ecs::BoxCollider2DComponent>(
+                selected);
+          }
+        }
+      }
+      if (auto* hp = registry.TryGetComponent<engine::ecs::HealthComponent>(
+              selected)) {
+        if (ImGui::CollapsingHeader("Health",
+                                    ImGuiTreeNodeFlags_DefaultOpen)) {
+          ImGui::DragFloat("HP", &hp->hp, 1.0f, 0.0f, hp->max_hp);
+          ImGui::DragFloat("Max HP", &hp->max_hp, 1.0f, 1.0f, 10000.0f);
+          if (ImGui::SmallButton("Remove Health")) {
+            registry.RemoveComponent<engine::ecs::HealthComponent>(selected);
+          }
+        }
+      }
+
       ImGui::Separator();
       if (ImGui::Button("+ Add Component")) {
         ImGui::OpenPopup("AddComponentPopup");
@@ -629,6 +698,20 @@ int main(int argc, char** argv) {
                 selected) &&
             ImGui::MenuItem("AudioSource")) {
           registry.AddComponent<engine::ecs::AudioSourceComponent>(selected);
+        }
+        if (!registry.HasComponent<engine::ecs::RigidBody2DComponent>(
+                selected) &&
+            ImGui::MenuItem("RigidBody2D")) {
+          registry.AddComponent<engine::ecs::RigidBody2DComponent>(selected);
+        }
+        if (!registry.HasComponent<engine::ecs::BoxCollider2DComponent>(
+                selected) &&
+            ImGui::MenuItem("BoxCollider2D")) {
+          registry.AddComponent<engine::ecs::BoxCollider2DComponent>(selected);
+        }
+        if (!registry.HasComponent<engine::ecs::HealthComponent>(selected) &&
+            ImGui::MenuItem("Health")) {
+          registry.AddComponent<engine::ecs::HealthComponent>(selected);
         }
         ImGui::EndPopup();
       }

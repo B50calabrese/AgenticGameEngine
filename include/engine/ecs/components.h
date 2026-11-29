@@ -42,6 +42,24 @@ struct AudioSourceComponent {
   bool play_on_start = false;
 };
 
+struct RigidBody2DComponent {
+  engine::math::Vector2 velocity{0.0f, 0.0f};
+  float gravity_scale = 0.0f;
+  float drag = 0.0f;
+  bool is_kinematic = false;
+};
+
+struct BoxCollider2DComponent {
+  engine::math::Vector2 size{32.0f, 32.0f};
+  engine::math::Vector2 offset{0.0f, 0.0f};
+  bool is_trigger = false;
+};
+
+struct HealthComponent {
+  float hp = 100.0f;
+  float max_hp = 100.0f;
+};
+
 }  // namespace engine::ecs
 
 #endif  // ENGINE_ECS_COMPONENTS_H_

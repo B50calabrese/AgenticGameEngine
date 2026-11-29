@@ -6,12 +6,14 @@ extern "C" {
 #include <lualib.h>
 }
 
+#include "engine/audio/audio_engine.h"
 #include "engine/core/log.h"
 #include "engine/ecs/components.h"
 #include "engine/ecs/registry.h"
 #include "engine/input/input.h"
 #include "engine/renderer/color.h"
 #include "engine/renderer/primitive_renderer.h"
+#include "engine/serialization/save_state.h"
 
 namespace engine::scripting {
 
@@ -109,6 +111,131 @@ int LuaMoveEntity(lua_State* L) {
     tf->position.y += dy;
   }
   return 0;
+}
+
+int LuaSetVelocity(lua_State* L) {
+  if (g_bound_registry == nullptr) {
+    return 0;
+  }
+  const auto eid = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
+  const float vx = static_cast<float>(luaL_checknumber(L, 2));
+  const float vy = static_cast<float>(luaL_checknumber(L, 3));
+  if (auto* rb =
+          g_bound_registry->TryGetComponent<engine::ecs::RigidBody2DComponent>(
+              eid)) {
+    rb->velocity.x = vx;
+    rb->velocity.y = vy;
+  }
+  return 0;
+}
+
+int LuaGetVelocity(lua_State* L) {
+  if (g_bound_registry == nullptr) {
+    lua_pushnumber(L, 0.0);
+    lua_pushnumber(L, 0.0);
+    return 2;
+  }
+  const auto eid = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
+  if (auto* rb =
+          g_bound_registry->TryGetComponent<engine::ecs::RigidBody2DComponent>(
+              eid)) {
+    lua_pushnumber(L, rb->velocity.x);
+    lua_pushnumber(L, rb->velocity.y);
+    return 2;
+  }
+  lua_pushnumber(L, 0.0);
+  lua_pushnumber(L, 0.0);
+  return 2;
+}
+
+int LuaFindEntity(lua_State* L) {
+  if (g_bound_registry == nullptr) {
+    lua_pushinteger(L, 0);
+    return 1;
+  }
+  const char* target = luaL_checkstring(L, 1);
+  engine::ecs::EntityId found = 0;
+  g_bound_registry->GetView<engine::ecs::TagComponent>().Each(
+      [&](engine::ecs::EntityId eid, const engine::ecs::TagComponent& tag) {
+        if (tag.tag == target) {
+          found = eid;
+        }
+      });
+  lua_pushinteger(L, static_cast<lua_Integer>(found));
+  return 1;
+}
+
+int LuaDestroyEntity(lua_State* L) {
+  if (g_bound_registry != nullptr) {
+    const auto eid = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
+    g_bound_registry->QueueDestroy(eid);
+  }
+  return 0;
+}
+
+int LuaIsColliding(lua_State* L) {
+  if (g_bound_registry == nullptr) {
+    lua_pushboolean(L, 0);
+    return 1;
+  }
+  const auto a = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
+  const auto b = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 2));
+  auto* tfa = g_bound_registry->TryGetComponent<engine::ecs::Transform2DComponent>(a);
+  auto* tfb = g_bound_registry->TryGetComponent<engine::ecs::Transform2DComponent>(b);
+  auto* ca = g_bound_registry->TryGetComponent<engine::ecs::BoxCollider2DComponent>(a);
+  auto* cb = g_bound_registry->TryGetComponent<engine::ecs::BoxCollider2DComponent>(b);
+  if (!tfa || !tfb || !ca || !cb) {
+    lua_pushboolean(L, 0);
+    return 1;
+  }
+  const float ax = tfa->position.x + ca->offset.x;
+  const float ay = tfa->position.y + ca->offset.y;
+  const float bx = tfb->position.x + cb->offset.x;
+  const float by = tfb->position.y + cb->offset.y;
+  const bool hit = ax < bx + cb->size.x && ax + ca->size.x > bx &&
+                   ay < by + cb->size.y && ay + ca->size.y > by;
+  lua_pushboolean(L, hit ? 1 : 0);
+  return 1;
+}
+
+int LuaPlaySfx(lua_State* L) {
+  const char* path = luaL_checkstring(L, 1);
+  const float vol = static_cast<float>(luaL_optnumber(L, 2, 1.0));
+  auto h = engine::audio::AudioEngine::LoadSound(path);
+  engine::audio::AudioEngine::PlaySfx(h, vol);
+  return 0;
+}
+
+int LuaPlayMusic(lua_State* L) {
+  const char* path = luaL_checkstring(L, 1);
+  const bool loop = lua_toboolean(L, 2) != 0;
+  const float vol = static_cast<float>(luaL_optnumber(L, 3, 1.0));
+  engine::audio::AudioEngine::PlayMusic(path, loop, vol);
+  return 0;
+}
+
+int LuaStopMusic(lua_State*) {
+  engine::audio::AudioEngine::StopMusic();
+  return 0;
+}
+
+engine::serialization::SaveState& GetLuaSaveState() {
+  static engine::serialization::SaveState s;
+  return s;
+}
+
+int LuaSaveInt(lua_State* L) {
+  const char* key = luaL_checkstring(L, 1);
+  const int val = static_cast<int>(luaL_checkinteger(L, 2));
+  GetLuaSaveState().SetInt(key, val);
+  return 0;
+}
+
+int LuaLoadInt(lua_State* L) {
+  const char* key = luaL_checkstring(L, 1);
+  const int def = static_cast<int>(luaL_optinteger(L, 2, 0));
+  lua_pushinteger(L, GetLuaSaveState().GetInt(key, def));
+  return 1;
 }
 
 }  // namespace
@@ -227,6 +354,50 @@ void LuaState::RegisterEngineBindings() {
 
   lua_pushcfunction(state_, LuaMoveEntity);
   lua_setfield(state_, -2, "move");
+
+  lua_pushcfunction(state_, LuaSetVelocity);
+  lua_setfield(state_, -2, "set_velocity");
+
+  lua_pushcfunction(state_, LuaGetVelocity);
+  lua_setfield(state_, -2, "get_velocity");
+
+  lua_pushcfunction(state_, LuaFindEntity);
+  lua_setfield(state_, -2, "find_entity");
+
+  lua_pushcfunction(state_, LuaDestroyEntity);
+  lua_setfield(state_, -2, "destroy_entity");
+
+  lua_pushcfunction(state_, LuaIsColliding);
+  lua_setfield(state_, -2, "is_colliding");
+
+  lua_pushcfunction(state_, LuaPlaySfx);
+  lua_setfield(state_, -2, "play_sfx");
+
+  lua_pushcfunction(state_, LuaPlayMusic);
+  lua_setfield(state_, -2, "play_music");
+
+  lua_pushcfunction(state_, LuaStopMusic);
+  lua_setfield(state_, -2, "stop_music");
+
+  lua_pushcfunction(state_, LuaSaveInt);
+  lua_setfield(state_, -2, "save_int");
+
+  lua_pushcfunction(state_, LuaLoadInt);
+  lua_setfield(state_, -2, "load_int");
+
+  auto push_key = [&](const char* name, engine::input::KeyCode k) {
+    lua_pushinteger(state_, static_cast<lua_Integer>(k));
+    lua_setfield(state_, -2, name);
+  };
+  push_key("KEY_W", engine::input::KeyCode::W);
+  push_key("KEY_A", engine::input::KeyCode::A);
+  push_key("KEY_S", engine::input::KeyCode::S);
+  push_key("KEY_D", engine::input::KeyCode::D);
+  push_key("KEY_SPACE", engine::input::KeyCode::Space);
+  push_key("KEY_UP", engine::input::KeyCode::Up);
+  push_key("KEY_DOWN", engine::input::KeyCode::Down);
+  push_key("KEY_LEFT", engine::input::KeyCode::Left);
+  push_key("KEY_RIGHT", engine::input::KeyCode::Right);
 
   lua_setglobal(state_, "engine");
 }
