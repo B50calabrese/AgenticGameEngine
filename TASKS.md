@@ -49,7 +49,7 @@ This document tracks all project milestones, active epics, task states, and cros
   - [x] Scene Hierarchy & ECS Inspector (`EDIT-02`)
   - [x] 2D Viewport Gizmos, Multi-Scene Tabs & Play/Stop (`EDIT-03`)
   - [x] Lua Script & AudioSource Integration (`EDIT-04`)
-  - [ ] Built-in Pixel-Art & Animation Editor (`EDIT-05`)
+  - [x] Built-in Pixel-Art & Animation Editor (`EDIT-05`)
   - [ ] Scene Save/Load (`.scene`) (`EDIT-06`)
 
 ---

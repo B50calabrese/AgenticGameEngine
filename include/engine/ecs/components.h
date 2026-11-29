@@ -7,6 +7,7 @@
 
 #include "engine/math/vector2.h"
 #include "engine/renderer/color.h"
+#include "engine/renderer/sprite_animation.h"
 #include "engine/renderer/texture.h"
 
 namespace engine::ecs {
@@ -25,6 +26,7 @@ struct SpriteComponent {
   engine::math::Vector2 size{32.0f, 32.0f};
   engine::renderer::Color color = engine::renderer::Color::White();
   std::shared_ptr<engine::renderer::Texture2D> texture = nullptr;
+  engine::renderer::SpriteAnimation animation;
 };
 
 struct ScriptComponent {
