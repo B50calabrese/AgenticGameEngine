@@ -33,6 +33,13 @@ struct ScriptComponent {
   std::int64_t last_write_time = 0;
 };
 
+struct AudioSourceComponent {
+  std::string sound_path = "sfx/click.wav";
+  float volume = 1.0f;
+  bool loop = false;
+  bool play_on_start = false;
+};
+
 }  // namespace engine::ecs
 
 #endif  // ENGINE_ECS_COMPONENTS_H_

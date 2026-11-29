@@ -29,6 +29,7 @@ int main(int argc, char** argv) {
     return 1;
   }
 
+  engine::audio::AudioEngine::Initialize();
   engine::renderer::PrimitiveRenderer::Initialize();
   engine::renderer::RenderCommand::SetViewport(0, 0, window->GetWidth(),
                                                window->GetHeight());
@@ -72,6 +73,7 @@ int main(int argc, char** argv) {
   float cam_zoom = 1.0f;
   engine::scripting::LuaState lua_vm;
   lua_vm.RegisterEngineBindings();
+  lua_vm.BindRegistry(&registry);
   std::unordered_map<engine::ecs::EntityId, engine::ecs::Transform2DComponent>
       play_snapshot;
   engine::core::Clock clock;
@@ -96,10 +98,6 @@ int main(int argc, char** argv) {
     const float dt = clock.Tick().GetSeconds();
     const float win_w = static_cast<float>(window->GetWidth());
     const float win_h = static_cast<float>(window->GetHeight());
-
-    if (is_playing) {
-      engine::scripting::ScriptSystem::Update(registry, lua_vm, dt);
-    }
 
     // ImGui Frame
     ImGui_ImplOpenGL3_NewFrame();
@@ -201,6 +199,9 @@ int main(int argc, char** argv) {
                 engine::renderer::Color::Yellow(), 2.0f);
           }
         });
+    if (is_playing) {
+      engine::scripting::ScriptSystem::Update(registry, lua_vm, dt);
+    }
     engine::renderer::PrimitiveRenderer::EndBatch();
 
     ImGuiID dockspace_id = ImGui::DockSpaceOverViewport(
@@ -239,6 +240,15 @@ int main(int argc, char** argv) {
               [&](engine::ecs::EntityId eid,
                   const engine::ecs::Transform2DComponent& tf) {
                 play_snapshot[eid] = tf;
+              });
+          registry.GetView<engine::ecs::AudioSourceComponent>().Each(
+              [](engine::ecs::EntityId,
+                 const engine::ecs::AudioSourceComponent& audio) {
+                if (audio.play_on_start && !audio.sound_path.empty()) {
+                  auto h = engine::audio::AudioEngine::LoadSound(
+                      audio.sound_path);
+                  engine::audio::AudioEngine::PlaySfx(h, audio.volume);
+                }
               });
           is_playing = true;
         } else {
@@ -390,6 +400,38 @@ int main(int argc, char** argv) {
             }
           }
 
+          static int selected_template = 0;
+          const char* template_names[] = {"Select Template...", "Mover (Circle)",
+                                          "Log (Hello)"};
+          if (ImGui::BeginCombo("Template",
+                                template_names[selected_template])) {
+            if (ImGui::Selectable("Mover (Circle)",
+                                  selected_template == 1)) {
+              selected_template = 1;
+              std::snprintf(
+                  code_buf, sizeof(code_buf), "%s",
+                  "t = 0\nfunction on_create()\n  engine.log('Mover ready!')\n"
+                  "end\nfunction on_update()\n  t = t + dt\n"
+                  "  engine.draw_circle(480 + math.sin(t * 2) * 120, 270, 20, "
+                  "1, 0.8, 0.2, 1)\nend\n");
+            }
+            if (ImGui::IsItemHovered()) {
+              ImGui::SetTooltip(
+                  "Animates a yellow circle back and forth using sin(t).");
+            }
+            if (ImGui::Selectable("Log (Hello)", selected_template == 2)) {
+              selected_template = 2;
+              std::snprintf(
+                  code_buf, sizeof(code_buf), "%s",
+                  "function on_create()\n  engine.log('Entity created!')\nend\n"
+                  "function on_update()\nend\n");
+            }
+            if (ImGui::IsItemHovered()) {
+              ImGui::SetTooltip(
+                  "Logs a message to the Console when Play mode starts.");
+            }
+            ImGui::EndCombo();
+          }
           ImGui::InputTextMultiline("##LuaSource", code_buf, sizeof(code_buf),
                                     ImVec2(-FLT_MIN, 160.0f));
           ImGui::TextColored(validation_ok ? ImVec4(0.3f, 0.9f, 0.4f, 1.0f)
@@ -398,6 +440,32 @@ int main(int argc, char** argv) {
 
           if (ImGui::SmallButton("Remove Script")) {
             registry.RemoveComponent<engine::ecs::ScriptComponent>(selected);
+          }
+        }
+      }
+
+      if (auto* au = registry.TryGetComponent<engine::ecs::AudioSourceComponent>(
+              selected)) {
+        if (ImGui::CollapsingHeader("AudioSource",
+                                    ImGuiTreeNodeFlags_DefaultOpen)) {
+          char audio_buf[256] = {};
+          std::snprintf(audio_buf, sizeof(audio_buf), "%s",
+                        au->sound_path.c_str());
+          if (ImGui::InputText("Sound Path", audio_buf, sizeof(audio_buf))) {
+            au->sound_path = audio_buf;
+          }
+          ImGui::SliderFloat("Volume", &au->volume, 0.0f, 1.0f);
+          ImGui::Checkbox("Loop", &au->loop);
+          ImGui::SameLine();
+          ImGui::Checkbox("Play on Start", &au->play_on_start);
+          if (ImGui::Button("Preview SFX")) {
+            auto h = engine::audio::AudioEngine::LoadSound(au->sound_path);
+            engine::audio::AudioEngine::PlaySfx(h, au->volume);
+          }
+          ImGui::SameLine();
+          if (ImGui::SmallButton("Remove AudioSource")) {
+            registry.RemoveComponent<engine::ecs::AudioSourceComponent>(
+                selected);
           }
         }
       }
@@ -418,6 +486,11 @@ int main(int argc, char** argv) {
         if (!registry.HasComponent<engine::ecs::ScriptComponent>(selected) &&
             ImGui::MenuItem("Script (Lua)")) {
           registry.AddComponent<engine::ecs::ScriptComponent>(selected);
+        }
+        if (!registry.HasComponent<engine::ecs::AudioSourceComponent>(
+                selected) &&
+            ImGui::MenuItem("AudioSource")) {
+          registry.AddComponent<engine::ecs::AudioSourceComponent>(selected);
         }
         ImGui::EndPopup();
       }
@@ -465,6 +538,7 @@ int main(int argc, char** argv) {
 
   engine::core::Log::SetSink(nullptr);
   engine::renderer::PrimitiveRenderer::Shutdown();
+  engine::audio::AudioEngine::Shutdown();
   std::cout << "Editor completed (" << frame << " frames)." << std::endl;
   return 0;
 }

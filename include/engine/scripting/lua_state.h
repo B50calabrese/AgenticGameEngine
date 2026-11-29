@@ -5,6 +5,10 @@
 
 struct lua_State;
 
+namespace engine::ecs {
+class Registry;
+}
+
 namespace engine::scripting {
 
 /**
@@ -27,6 +31,7 @@ class LuaState {
                     std::string* out_error = nullptr);
 
   void RegisterEngineBindings();
+  void BindRegistry(engine::ecs::Registry* registry);
 
   double GetGlobalNumber(const std::string& name,
                          double default_val = 0.0) const;

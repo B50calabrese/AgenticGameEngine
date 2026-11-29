@@ -7,6 +7,8 @@ extern "C" {
 }
 
 #include "engine/core/log.h"
+#include "engine/ecs/components.h"
+#include "engine/ecs/registry.h"
 #include "engine/input/input.h"
 #include "engine/renderer/color.h"
 #include "engine/renderer/primitive_renderer.h"
@@ -54,6 +56,59 @@ int LuaIsKeyPressed(lua_State* L) {
       static_cast<engine::input::KeyCode>(key));
   lua_pushboolean(L, pressed ? 1 : 0);
   return 1;
+}
+
+engine::ecs::Registry* g_bound_registry = nullptr;
+
+int LuaSetPosition(lua_State* L) {
+  if (g_bound_registry == nullptr) {
+    return 0;
+  }
+  const auto eid = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
+  const float x = static_cast<float>(luaL_checknumber(L, 2));
+  const float y = static_cast<float>(luaL_checknumber(L, 3));
+  if (auto* tf =
+          g_bound_registry->TryGetComponent<engine::ecs::Transform2DComponent>(
+              eid)) {
+    tf->position.x = x;
+    tf->position.y = y;
+  }
+  return 0;
+}
+
+int LuaGetPosition(lua_State* L) {
+  if (g_bound_registry == nullptr) {
+    lua_pushnumber(L, 0.0);
+    lua_pushnumber(L, 0.0);
+    return 2;
+  }
+  const auto eid = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
+  if (auto* tf =
+          g_bound_registry->TryGetComponent<engine::ecs::Transform2DComponent>(
+              eid)) {
+    lua_pushnumber(L, tf->position.x);
+    lua_pushnumber(L, tf->position.y);
+    return 2;
+  }
+  lua_pushnumber(L, 0.0);
+  lua_pushnumber(L, 0.0);
+  return 2;
+}
+
+int LuaMoveEntity(lua_State* L) {
+  if (g_bound_registry == nullptr) {
+    return 0;
+  }
+  const auto eid = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
+  const float dx = static_cast<float>(luaL_checknumber(L, 2));
+  const float dy = static_cast<float>(luaL_checknumber(L, 3));
+  if (auto* tf =
+          g_bound_registry->TryGetComponent<engine::ecs::Transform2DComponent>(
+              eid)) {
+    tf->position.x += dx;
+    tf->position.y += dy;
+  }
+  return 0;
 }
 
 }  // namespace
@@ -164,7 +219,20 @@ void LuaState::RegisterEngineBindings() {
   lua_pushcfunction(state_, LuaIsKeyPressed);
   lua_setfield(state_, -2, "is_key_pressed");
 
+  lua_pushcfunction(state_, LuaSetPosition);
+  lua_setfield(state_, -2, "set_position");
+
+  lua_pushcfunction(state_, LuaGetPosition);
+  lua_setfield(state_, -2, "get_position");
+
+  lua_pushcfunction(state_, LuaMoveEntity);
+  lua_setfield(state_, -2, "move");
+
   lua_setglobal(state_, "engine");
+}
+
+void LuaState::BindRegistry(engine::ecs::Registry* registry) {
+  g_bound_registry = registry;
 }
 
 double LuaState::GetGlobalNumber(const std::string& name,
