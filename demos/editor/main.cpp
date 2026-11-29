@@ -171,7 +171,7 @@ int main(int argc, char** argv) {
   auto hero = registry.CreateEntity();
   registry.AddComponent<engine::ecs::TagComponent>(hero, "Hero");
   registry.AddComponent<engine::ecs::Transform2DComponent>(
-      hero, engine::math::Vector2(480.0f, 270.0f));
+      hero, engine::math::Vector2(0.0f, 0.0f));
   registry.AddComponent<engine::ecs::SpriteComponent>(
       hero, engine::math::Vector2(48.0f, 48.0f),
       engine::renderer::Color::Green());
@@ -182,8 +182,8 @@ int main(int argc, char** argv) {
   bool show_grid = true;
   bool snap_to_grid = true;
   float grid_size = 32.0f;
-  float cam_x = 0.0f;
-  float cam_y = 0.0f;
+  float cam_x = -640.0f;
+  float cam_y = -360.0f;
   float cam_zoom = 1.0f;
   engine::scripting::LuaState lua_vm;
   lua_vm.RegisterEngineBindings();
@@ -376,39 +376,15 @@ int main(int argc, char** argv) {
         ImGui::EndMenu();
       }
       ImGui::Separator();
-      if (ImGui::Button(is_playing ? "Stop" : "Play")) {
-        if (!is_playing) {
-          play_snapshot.clear();
-          registry.GetView<engine::ecs::Transform2DComponent>().Each(
-              [&](engine::ecs::EntityId eid,
-                  const engine::ecs::Transform2DComponent& tf) {
-                play_snapshot[eid] = tf;
-              });
-          registry.GetView<engine::ecs::AudioSourceComponent>().Each(
-              [](engine::ecs::EntityId,
-                 const engine::ecs::AudioSourceComponent& audio) {
-                if (audio.play_on_start && !audio.sound_path.empty()) {
-                  auto h = engine::audio::AudioEngine::LoadSound(
-                      audio.sound_path);
-                  engine::audio::AudioEngine::PlaySfx(h, audio.volume);
-                }
-              });
-          is_playing = true;
-        } else {
-          for (const auto& [eid, tf] : play_snapshot) {
-            if (auto* cur =
-                    registry.TryGetComponent<engine::ecs::Transform2DComponent>(
-                        eid)) {
-              *cur = tf;
-            }
-            if (auto* sp =
-                    registry.TryGetComponent<engine::ecs::SpriteComponent>(
-                        eid)) {
-              sp->animation.Reset();
-            }
-          }
-          is_playing = false;
-        }
+      if (ImGui::Button("Play Showcase Game")) {
+        (void)std::system(
+            "./build/demos/age_runtime demos/showcase_game/project.age &");
+      }
+      ImGui::SameLine();
+      if (ImGui::Button("Play")) {
+        SaveSceneToFile("/tmp/age_editor_play.scene", registry);
+        (void)std::system(
+            "./build/demos/age_runtime --scene /tmp/age_editor_play.scene &");
       }
       ImGui::Text("  Mode: 2D  |  Zoom: %.2fx", cam_zoom);
       ImGui::Separator();
@@ -836,6 +812,37 @@ int main(int argc, char** argv) {
       ImGui::EndTabBar();
     }
     ImGui::End();
+
+    if (is_playing) {
+      const std::string gs = lua_vm.GetGlobalString("game_state", "playing");
+      if (gs == "title") {
+        ImGui::SetNextWindowPos(ImVec2(win_w * 0.5f - 160.0f, win_h * 0.5f - 80.0f));
+        ImGui::SetNextWindowSize(ImVec2(320, 160));
+        ImGui::Begin("Title Screen", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize);
+        ImGui::Text("SHOWCASE PLATFORMER");
+        ImGui::Text("A/D: Move | Space: Jump");
+        if (ImGui::Button("START GAME", ImVec2(-1, 40))) {
+          lua_vm.ExecuteString("game_state = 'playing'");
+        }
+        ImGui::End();
+      } else if (gs == "win" || gs == "loss") {
+        ImGui::SetNextWindowPos(ImVec2(win_w * 0.5f - 150.0f, win_h * 0.5f - 70.0f));
+        ImGui::SetNextWindowSize(ImVec2(300, 140));
+        ImGui::Begin(gs == "win" ? "VICTORY!" : "GAME OVER", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize);
+        ImGui::Text(gs == "win" ? "You cleared all levels!" : "You hit an enemy!");
+        if (ImGui::Button("Play Again", ImVec2(-1, 36))) {
+          LoadSceneFromFile("demos/editor/level1.scene", registry, &selected);
+          lua_vm.ExecuteString("game_state = 'playing'; current_level = 1");
+        }
+        ImGui::End();
+      } else {
+        const std::string next_lvl = lua_vm.GetGlobalString("load_next_level", "");
+        if (!next_lvl.empty()) {
+          LoadSceneFromFile(next_lvl, registry, &selected);
+          lua_vm.ExecuteString("load_next_level = ''");
+        }
+      }
+    }
 
     ImGui::Render();
     ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());

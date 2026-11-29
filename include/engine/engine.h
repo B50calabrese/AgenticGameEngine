@@ -37,6 +37,7 @@
 #include "engine/renderer/vertex_array.h"
 #include "engine/scripting/lua_state.h"
 #include "engine/scripting/script_system.h"
+#include "engine/serialization/project_manifest.h"
 #include "engine/serialization/save_state.h"
 #include "engine/ui/rect.h"
 #include "engine/ui/ui_context.h"

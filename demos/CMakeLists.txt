@@ -162,3 +162,12 @@ target_link_libraries(editor
         engine::engine
         imgui_docking
 )
+
+# Standalone Game Runtime
+add_executable(age_runtime
+    runtime/main.cpp
+)
+target_link_libraries(age_runtime
+    PRIVATE
+        engine::engine
+)

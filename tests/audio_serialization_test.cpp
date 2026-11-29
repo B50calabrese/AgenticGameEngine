@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 
 #include "engine/audio/audio_engine.h"
+#include "engine/serialization/project_manifest.h"
 #include "engine/serialization/save_state.h"
 
 namespace {
@@ -40,6 +41,21 @@ TEST(SaveStateTest, RoundTripStringSerialization) {
   EXPECT_NEAR(loaded.GetFloat("volume"), 0.6f, 0.001f);
   EXPECT_FALSE(loaded.GetBool("muted"));
   EXPECT_EQ(loaded.GetString("hero"), "Ironclad");
+}
+
+TEST(ProjectManifestTest, SaveAndLoadRoundTrip) {
+  engine::serialization::ProjectManifest m;
+  m.name = "Test Game";
+  m.start_scene = "scenes/title.scene";
+  m.scenes = {"scenes/title.scene", "scenes/level1.scene"};
+  ASSERT_TRUE(m.SaveToFile("/tmp/age_test_project.age"));
+
+  engine::serialization::ProjectManifest loaded;
+  ASSERT_TRUE(loaded.LoadFromFile("/tmp/age_test_project.age"));
+  EXPECT_EQ(loaded.name, "Test Game");
+  EXPECT_EQ(loaded.start_scene, "scenes/title.scene");
+  ASSERT_EQ(loaded.scenes.size(), 2u);
+  EXPECT_EQ(loaded.scenes[1], "scenes/level1.scene");
 }
 
 }  // namespace
