@@ -238,6 +238,24 @@ int LuaLoadInt(lua_State* L) {
   return 1;
 }
 
+int LuaPlayAnim(lua_State* L) {
+  if (g_bound_registry == nullptr) {
+    return 0;
+  }
+  const auto eid = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
+  const char* clip = luaL_checkstring(L, 2);
+  if (auto* sp = g_bound_registry->TryGetComponent<engine::ecs::SpriteComponent>(
+          eid)) {
+    auto it = sp->clips.find(clip);
+    if (it != sp->clips.end() && sp->current_clip != clip) {
+      sp->current_clip = clip;
+      sp->animation = it->second;
+      sp->animation.Reset();
+    }
+  }
+  return 0;
+}
+
 }  // namespace
 
 LuaState::LuaState() {
@@ -384,6 +402,9 @@ void LuaState::RegisterEngineBindings() {
 
   lua_pushcfunction(state_, LuaLoadInt);
   lua_setfield(state_, -2, "load_int");
+
+  lua_pushcfunction(state_, LuaPlayAnim);
+  lua_setfield(state_, -2, "play_anim");
 
   auto push_key = [&](const char* name, engine::input::KeyCode k) {
     lua_pushinteger(state_, static_cast<lua_Integer>(k));

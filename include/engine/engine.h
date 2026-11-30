@@ -25,6 +25,7 @@
 #include "engine/math/vector2.h"
 #include "engine/math/vector3.h"
 #include "engine/math/vector4.h"
+#include "engine/physics/physics_2d.h"
 #include "engine/platform/window.h"
 #include "engine/renderer/buffer.h"
 #include "engine/renderer/color.h"

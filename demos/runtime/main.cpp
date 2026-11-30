@@ -53,6 +53,27 @@ void LoadScene(const std::string& path, engine::ecs::Registry& registry) {
       au.loop = save.GetBool(p + "loop", false);
       au.play_on_start = save.GetBool(p + "pos", false);
     }
+    if (save.GetBool(p + "has_rb", false)) {
+      auto& rb = registry.AddComponent<engine::ecs::RigidBody2DComponent>(eid);
+      rb.velocity.x = save.GetFloat(p + "vx", 0.0f);
+      rb.velocity.y = save.GetFloat(p + "vy", 0.0f);
+      rb.gravity_scale = save.GetFloat(p + "grav", 0.0f);
+      rb.drag = save.GetFloat(p + "drag", 0.0f);
+      rb.is_kinematic = save.GetBool(p + "kin", false);
+    }
+    if (save.GetBool(p + "has_bc", false)) {
+      auto& bc = registry.AddComponent<engine::ecs::BoxCollider2DComponent>(eid);
+      bc.size.x = save.GetFloat(p + "cw", 32.0f);
+      bc.size.y = save.GetFloat(p + "ch", 32.0f);
+      bc.offset.x = save.GetFloat(p + "cox", 0.0f);
+      bc.offset.y = save.GetFloat(p + "coy", 0.0f);
+      bc.is_trigger = save.GetBool(p + "trig", false);
+    }
+    if (save.GetBool(p + "has_hp", false)) {
+      auto& hp = registry.AddComponent<engine::ecs::HealthComponent>(eid);
+      hp.hp = save.GetFloat(p + "hp", 100.0f);
+      hp.max_hp = save.GetFloat(p + "mhp", 100.0f);
+    }
   }
 }
 
@@ -109,7 +130,7 @@ int main(int argc, char** argv) {
       break;
     }
 
-    const float dt = clock.Tick().GetSeconds();
+    const float dt = std::min(clock.Tick().GetSeconds(), 0.033f);
     const float w = static_cast<float>(window->GetWidth());
     const float h = static_cast<float>(window->GetHeight());
 
@@ -140,6 +161,8 @@ int main(int argc, char** argv) {
                 tf.position, {sw, sh}, tf.rotation_radians, sp.color);
           }
         });
+
+    engine::physics::StepPhysics2D(registry, dt);
 
     engine::scripting::ScriptSystem::Update(registry, lua_vm, dt);
     registry.FlushDestroyed();

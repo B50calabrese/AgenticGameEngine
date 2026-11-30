@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <unordered_map>
 
 #include "engine/math/vector2.h"
 #include "engine/renderer/color.h"
@@ -27,6 +28,8 @@ struct SpriteComponent {
   engine::renderer::Color color = engine::renderer::Color::White();
   std::shared_ptr<engine::renderer::Texture2D> texture = nullptr;
   engine::renderer::SpriteAnimation animation;
+  std::unordered_map<std::string, engine::renderer::SpriteAnimation> clips;
+  std::string current_clip = "idle";
 };
 
 struct ScriptComponent {

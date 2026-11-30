@@ -76,6 +76,7 @@ add_library(engine STATIC
     src/engine/input/input.cpp
     src/engine/math/matrix4.cpp
     src/engine/math/transform.cpp
+    src/engine/physics/physics_2d.cpp
     src/engine/platform/glfw_window.cpp
     src/engine/renderer/opengl_buffer.cpp
     src/engine/renderer/opengl_shader.cpp

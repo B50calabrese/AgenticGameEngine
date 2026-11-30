@@ -60,6 +60,32 @@ void SaveSceneToFile(const std::string& path, engine::ecs::Registry& registry) {
           save.SetBool(p + "loop", au->loop);
           save.SetBool(p + "pos", au->play_on_start);
         }
+        if (auto* rb =
+                registry.TryGetComponent<engine::ecs::RigidBody2DComponent>(
+                    eid)) {
+          save.SetBool(p + "has_rb", true);
+          save.SetFloat(p + "vx", rb->velocity.x);
+          save.SetFloat(p + "vy", rb->velocity.y);
+          save.SetFloat(p + "grav", rb->gravity_scale);
+          save.SetFloat(p + "drag", rb->drag);
+          save.SetBool(p + "kin", rb->is_kinematic);
+        }
+        if (auto* bc =
+                registry.TryGetComponent<engine::ecs::BoxCollider2DComponent>(
+                    eid)) {
+          save.SetBool(p + "has_bc", true);
+          save.SetFloat(p + "cw", bc->size.x);
+          save.SetFloat(p + "ch", bc->size.y);
+          save.SetFloat(p + "cox", bc->offset.x);
+          save.SetFloat(p + "coy", bc->offset.y);
+          save.SetBool(p + "trig", bc->is_trigger);
+        }
+        if (auto* hp =
+                registry.TryGetComponent<engine::ecs::HealthComponent>(eid)) {
+          save.SetBool(p + "has_hp", true);
+          save.SetFloat(p + "hp", hp->hp);
+          save.SetFloat(p + "mhp", hp->max_hp);
+        }
         ++idx;
       });
   save.SetInt("count", idx);
@@ -119,6 +145,27 @@ void LoadSceneFromFile(const std::string& path, engine::ecs::Registry& registry,
       au.volume = save.GetFloat(p + "vol", 1.0f);
       au.loop = save.GetBool(p + "loop", false);
       au.play_on_start = save.GetBool(p + "pos", false);
+    }
+    if (save.GetBool(p + "has_rb", false)) {
+      auto& rb = registry.AddComponent<engine::ecs::RigidBody2DComponent>(eid);
+      rb.velocity.x = save.GetFloat(p + "vx", 0.0f);
+      rb.velocity.y = save.GetFloat(p + "vy", 0.0f);
+      rb.gravity_scale = save.GetFloat(p + "grav", 0.0f);
+      rb.drag = save.GetFloat(p + "drag", 0.0f);
+      rb.is_kinematic = save.GetBool(p + "kin", false);
+    }
+    if (save.GetBool(p + "has_bc", false)) {
+      auto& bc = registry.AddComponent<engine::ecs::BoxCollider2DComponent>(eid);
+      bc.size.x = save.GetFloat(p + "cw", 32.0f);
+      bc.size.y = save.GetFloat(p + "ch", 32.0f);
+      bc.offset.x = save.GetFloat(p + "cox", 0.0f);
+      bc.offset.y = save.GetFloat(p + "coy", 0.0f);
+      bc.is_trigger = save.GetBool(p + "trig", false);
+    }
+    if (save.GetBool(p + "has_hp", false)) {
+      auto& hp = registry.AddComponent<engine::ecs::HealthComponent>(eid);
+      hp.hp = save.GetFloat(p + "hp", 100.0f);
+      hp.max_hp = save.GetFloat(p + "mhp", 100.0f);
     }
   }
   ENGINE_LOG_INFO(std::string("Scene loaded from ") + path);
@@ -319,6 +366,18 @@ int main(int argc, char** argv) {
                 engine::renderer::Color::Yellow(), 2.0f);
           }
         });
+    // Draw green BoxCollider2D gizmos
+    registry
+        .GetView<engine::ecs::Transform2DComponent,
+                 engine::ecs::BoxCollider2DComponent>()
+        .Each([&](engine::ecs::EntityId,
+                  const engine::ecs::Transform2DComponent& tf,
+                  const engine::ecs::BoxCollider2DComponent& bc) {
+          engine::renderer::PrimitiveRenderer::DrawRectOutline(
+              tf.position.x + bc.offset.x, tf.position.y + bc.offset.y,
+              bc.size.x, bc.size.y,
+              engine::renderer::Color(0.2f, 0.95f, 0.35f, 0.85f), 1.5f);
+        });
     if (is_playing) {
       registry
           .GetView<engine::ecs::Transform2DComponent,
@@ -407,6 +466,28 @@ int main(int argc, char** argv) {
           e, engine::math::Vector2(40.0f, 40.0f),
           engine::renderer::Color::Cyan());
       selected = e;
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Duplicate") && registry.IsAlive(selected)) {
+      auto dup = registry.CreateEntity();
+      if (auto* t = registry.TryGetComponent<engine::ecs::TagComponent>(selected)) {
+        registry.AddComponent<engine::ecs::TagComponent>(dup, t->tag + "_Copy");
+      }
+      if (auto* tf = registry.TryGetComponent<engine::ecs::Transform2DComponent>(selected)) {
+        auto copy_tf = *tf;
+        copy_tf.position.x += 32.0f;
+        registry.AddComponent<engine::ecs::Transform2DComponent>(dup) = copy_tf;
+      }
+      if (auto* sp = registry.TryGetComponent<engine::ecs::SpriteComponent>(selected)) {
+        registry.AddComponent<engine::ecs::SpriteComponent>(dup) = *sp;
+      }
+      if (auto* rb = registry.TryGetComponent<engine::ecs::RigidBody2DComponent>(selected)) {
+        registry.AddComponent<engine::ecs::RigidBody2DComponent>(dup) = *rb;
+      }
+      if (auto* bc = registry.TryGetComponent<engine::ecs::BoxCollider2DComponent>(selected)) {
+        registry.AddComponent<engine::ecs::BoxCollider2DComponent>(dup) = *bc;
+      }
+      selected = dup;
     }
     ImGui::SameLine();
     if (ImGui::Button("Delete") && registry.IsAlive(selected)) {
@@ -615,8 +696,13 @@ int main(int argc, char** argv) {
 
       if (auto* rb = registry.TryGetComponent<engine::ecs::RigidBody2DComponent>(
               selected)) {
-        if (ImGui::CollapsingHeader("RigidBody2D",
+        if (ImGui::CollapsingHeader("RigidBody2D (?)",
                                     ImGuiTreeNodeFlags_DefaultOpen)) {
+          if (ImGui::IsItemHovered()) {
+            ImGui::SetTooltip(
+                "Applies gravity & velocity in Play mode. Pair with a "
+                "non-trigger BoxCollider2D to stop on floors/walls.");
+          }
           ImGui::DragFloat2("Velocity", &rb->velocity.x, 1.0f);
           ImGui::DragFloat("Gravity Scale", &rb->gravity_scale, 0.05f, 0.0f,
                            10.0f);
@@ -630,8 +716,14 @@ int main(int argc, char** argv) {
       if (auto* bc =
               registry.TryGetComponent<engine::ecs::BoxCollider2DComponent>(
                   selected)) {
-        if (ImGui::CollapsingHeader("BoxCollider2D",
+        if (ImGui::CollapsingHeader("BoxCollider2D (?)",
                                     ImGuiTreeNodeFlags_DefaultOpen)) {
+          if (ImGui::IsItemHovered()) {
+            ImGui::SetTooltip(
+                "Defines a 2D AABB hitbox (green outline). Solid unless 'Is "
+                "Trigger' is checked; queryable in Lua via "
+                "engine.is_colliding(a, b).");
+          }
           ImGui::DragFloat2("Collider Size", &bc->size.x, 1.0f, 1.0f, 512.0f);
           ImGui::DragFloat2("Offset", &bc->offset.x, 1.0f);
           ImGui::Checkbox("Is Trigger", &bc->is_trigger);
@@ -683,7 +775,12 @@ int main(int argc, char** argv) {
         if (!registry.HasComponent<engine::ecs::BoxCollider2DComponent>(
                 selected) &&
             ImGui::MenuItem("BoxCollider2D")) {
-          registry.AddComponent<engine::ecs::BoxCollider2DComponent>(selected);
+          auto& bc = registry.AddComponent<engine::ecs::BoxCollider2DComponent>(
+              selected);
+          if (auto* sp = registry.TryGetComponent<engine::ecs::SpriteComponent>(
+                  selected)) {
+            bc.size = sp->size;
+          }
         }
         if (!registry.HasComponent<engine::ecs::HealthComponent>(selected) &&
             ImGui::MenuItem("Health")) {
@@ -744,6 +841,16 @@ int main(int argc, char** argv) {
         if (ImGui::SmallButton("Clear")) {
           std::fill(frames[active_frame].begin(), frames[active_frame].end(),
                     0x00000000);
+        }
+        ImGui::SameLine();
+        if (ImGui::SmallButton("Sync from Selected") &&
+            registry.IsAlive(selected)) {
+          if (auto* sp = registry.TryGetComponent<engine::ecs::SpriteComponent>(
+                  selected)) {
+            brush_col = ImVec4(sp->color.r, sp->color.g, sp->color.b, sp->color.a);
+            std::fill(frames[active_frame].begin(), frames[active_frame].end(),
+                      ImGui::ColorConvertFloat4ToU32(brush_col));
+          }
         }
         ImGui::SameLine();
         if (ImGui::SmallButton("Apply to Selected") &&
