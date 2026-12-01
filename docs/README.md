@@ -12,8 +12,7 @@ Welcome to the **Agentic Game Engine Wiki**. This wiki serves as the single sour
 docs/
 ├── README.md                      # [You Are Here] Wiki Home & Master Portal
 ├── architecture/                  # High-level architecture & system design
-│   ├── overview.md                # System topology, layers, and data flow
-│   └── cross_platform.md          # Platform abstraction principles
+│   └── overview.md                # System topology, layers, and data flow
 ├── subsystems/                    # Living documentation for each subsystem
 │   ├── core.md                    # Core utilities, logging, version, assertions
 │   ├── input.md                   # Polling keyboard/mouse input & frame clock
@@ -21,8 +20,8 @@ docs/
 │   ├── platform.md                # Window abstraction, events, context lifecycle
 │   ├── renderer.md                # Hardware Abstraction Layer & 2D Primitive Batching
 │   ├── ui.md                      # Immediate-mode 2D UI, Hit-Testing & Textured Widgets
-│   ├── ecs.md                     # Entity Component System (SparseSet, Registry, Views)
-│   ├── audio_serialization.md     # AudioEngine (SFX/Music) & SaveState Serialization
+│   ├── ecs.md                     # Entity Component System (SparseSet, Registry, Components)
+│   ├── audio_serialization.md     # AudioEngine, SaveState & ProjectManifest Serialization
 │   ├── debug.md                   # DevConsole & StatsOverlay
 │   ├── physics.md                 # 2D Physics & AABB Collision Resolution
 │   └── scripting.md               # Lua 5.4 Integration, Bindings & Hot-Reload
@@ -54,3 +53,8 @@ docs/
 * [Wiki Maintenance Protocol](standards/wiki_maintenance.md): Rules for keeping docs in lockstep with code.
 * [C++ Guidelines & Style](standards/cpp_guidelines.md): Google C++ Style Guide rules.
 * [Architecture Decision Records (ADRs)](adr/README.md): Read the history and rationale behind foundational technical choices.
+
+### 🧩 Subsystem Reference
+* [Core](subsystems/core.md) | [Platform](subsystems/platform.md) | [Math](subsystems/math.md) | [Input](subsystems/input.md)
+* [Renderer](subsystems/renderer.md) | [UI](subsystems/ui.md) | [Debug](subsystems/debug.md)
+* [ECS](subsystems/ecs.md) | [Physics (2D)](subsystems/physics.md) | [Scripting (Lua)](subsystems/scripting.md) | [Audio & Serialization](subsystems/audio_serialization.md)

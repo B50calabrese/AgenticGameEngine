@@ -53,6 +53,25 @@ This document tracks all project milestones, active epics, task states, and cros
   - [x] Scene Save/Load (`.scene`) (`EDIT-06`)
 - [x] **Milestone 10: Submodule & Packaging Polish**
   - [x] CMake `install` target, `docs/README.md` sync, and full test verification (`PKG-01`)
+- [ ] **Milestone 11: Engine Architecture Foundations**
+  - [ ] Per-entity isolated Lua `_ENV` environments & `EventBus` signals (`LUA-03`)
+  - [ ] Input Action Mapping (`JustPressed`/`JustReleased`) & Gamepad support (`INP-02`)
+  - [ ] `Framebuffer` (FBO / Render Target) HAL (`REND-05`)
+  - [ ] Centralized `AssetManager` (ref-counted caching & hot-reload) (`CORE-03`)
+- [ ] **Milestone 12: Indie Visuals, World Building & Real Audio**
+  - [ ] Custom 2D `Material` & Shader system with presets + hot-reload (`REND-06`)
+  - [ ] Data-driven 2D `ParticleEmitterComponent` (`REND-07`)
+  - [ ] `TilemapComponent` (batched rendering + merged AABB colliders) (`REND-08`)
+  - [ ] Multi-Clip Animation & State Transitions (`idle`/`run`/`attack` + `on_anim_finished`) (`REND-10`)
+  - [ ] Cross-platform real-time audio mixer (`miniaudio` / OpenAL) (`AUD-02`)
+- [ ] **Milestone 13: Production In-Game UI & Physics**
+  - [ ] Anchored/responsive UI layout, 9-Slice sprites, `ProgressBar`/`Slider`/`TextInput`, focus nav (`UI-02`)
+  - [ ] Collision layers/masks, `on_collision_enter`/`exit`, `Raycast2D` / `OverlapCircle` (`PHYS-02`)
+  - [ ] `Camera2D` component (smooth follow, deadzone, bounds, zoom, screen shake) (`REND-09`)
+- [ ] **Milestone 14: Pro Editor Workflow**
+  - [ ] FBO-backed dockable Scene & Game viewport windows + Asset Browser drag-and-drop (`EDIT-07`)
+  - [ ] Undo/Redo command stack (`Ctrl+Z` / `Ctrl+Y`) (`EDIT-08`)
+  - [ ] Parent-Child Transform Hierarchy (`HierarchyComponent`) & Tilemap Painter (`EDIT-09`)
 
 ---
 
@@ -87,6 +106,23 @@ This document tracks all project milestones, active epics, task states, and cros
 | `DBG-01`  | Implement in-engine Developer Console / Command Bar | Systems / Coding | `DONE` | `UI-01`, `REND-04` |
 | `DBG-02`  | Implement Performance & Render Stats Overlay | Systems / Coding | `DONE` | `REND-04` |
 | `GAME-03` | Build 5-Room Top-Down Action Adventure (`demos/action_adventure`) | Coding / Docs | `DONE` | `UI-01`, `ECS-03`, `AUD-01`, `SER-01`, `LUA-02` |
+| `EDIT-01..06` | Build Dear ImGui 2D Editor, Inspector, Gizmos, Sprite Editor & Scene Save/Load | Systems / Coding | `DONE` | `UI-01`, `ECS-03`, `LUA-02`, `SER-01` |
+| `PKG-01`  | Add CMake `install` target and living wiki sync | Systems / Docs | `DONE` | `EDIT-01..06` |
+| `LUA-03`  | Implement per-entity isolated Lua `_ENV` environments & `EventBus` | Systems / Coding | `TODO` | `LUA-02` |
+| `INP-02`  | Implement Input Action Mapping (`JustPressed`/`JustReleased`) & Gamepad support | Systems / Coding | `TODO` | `INP-01` |
+| `REND-05` | Implement `Framebuffer` (FBO / Render Target) HAL | Systems / Coding | `TODO` | `REND-03` |
+| `CORE-03` | Implement centralized `AssetManager` (caching & hot-reload) | Systems / Coding | `TODO` | `REND-04`, `AUD-01` |
+| `REND-06` | Implement custom 2D `Material` & Shader system with presets + hot-reload | Systems / Coding | `TODO` | `REND-05` |
+| `REND-07` | Implement data-driven 2D `ParticleEmitterComponent` | Systems / Coding | `TODO` | `REND-03`, `ECS-03` |
+| `REND-08` | Implement `TilemapComponent` (batched rendering + merged colliders) | Systems / Coding | `TODO` | `REND-03`, `ECS-03` |
+| `REND-10` | Implement multi-clip Animation & State Transitions (`idle`/`run`/`attack`) | Systems / Coding | `TODO` | `REND-03`, `LUA-03` |
+| `AUD-02`  | Upgrade `AudioEngine` to cross-platform real-time mixer | Systems / Coding | `TODO` | `AUD-01` |
+| `UI-02`   | Implement anchored/responsive UI, 9-Slice sprites, widgets & focus nav | Systems / Coding | `TODO` | `UI-01` |
+| `PHYS-02` | Implement collision layers/masks, enter/exit callbacks & `Raycast2D` | Systems / Coding | `TODO` | `ECS-03` |
+| `REND-09` | Implement `Camera2D` component (follow, deadzone, bounds, screen shake) | Systems / Coding | `TODO` | `CORE-01`, `ECS-03` |
+| `EDIT-07` | Upgrade Editor to FBO-backed Scene/Game viewports & Asset Browser drag-and-drop | Systems / Coding | `TODO` | `REND-05`, `EDIT-01..06` |
+| `EDIT-08` | Implement Editor Undo/Redo command stack (`Ctrl+Z` / `Ctrl+Y`) | Systems / Coding | `TODO` | `EDIT-01..06` |
+| `EDIT-09` | Implement Parent-Child Transform Hierarchy & Tilemap Painter in Editor | Systems / Coding | `TODO` | `REND-08`, `EDIT-07` |
 
 *Status definitions: `TODO`, `IN_PROGRESS`, `REVIEW`, `DONE`, `BLOCKED`.*
 
