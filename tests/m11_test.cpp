@@ -1,0 +1,206 @@
+#include <gtest/gtest.h>
+
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "engine/core/asset_manager.h"
+#include "engine/core/event_bus.h"
+#include "engine/ecs/components.h"
+#include "engine/ecs/registry.h"
+#include "engine/input/input.h"
+#include "engine/renderer/framebuffer.h"
+#include "engine/scripting/lua_state.h"
+
+namespace {
+
+class DummyTexture2D : public engine::renderer::Texture2D {
+ public:
+  explicit DummyTexture2D(std::uint32_t id) : id_(id) {}
+
+  const engine::renderer::TextureSpecification& GetSpecification()
+      const override {
+    return spec_;
+  }
+  std::uint32_t GetWidth() const override { return 16; }
+  std::uint32_t GetHeight() const override { return 16; }
+  std::uint32_t GetRendererId() const override { return id_; }
+  const std::string& GetPath() const override { return path_; }
+  void SetData(const void*, std::uint32_t) override {}
+  void Bind(std::uint32_t) const override {}
+  bool IsLoaded() const override { return true; }
+  bool operator==(const Texture2D& other) const override {
+    return id_ == other.GetRendererId();
+  }
+
+ private:
+  engine::renderer::TextureSpecification spec_;
+  std::string path_ = "dummy";
+  std::uint32_t id_ = 0;
+};
+
+}  // namespace
+
+TEST(EventBusTest, SubscribeEmitAndUnsubscribe) {
+  engine::core::EventBus bus;
+  std::vector<std::string> received;
+
+  const auto id = bus.Subscribe(
+      "score_changed",
+      [&](const std::string& payload) { received.push_back(payload); });
+  EXPECT_EQ(bus.ListenerCount("score_changed"), 1u);
+
+  bus.Emit("score_changed", "+100");
+  bus.Emit("score_changed", "+250");
+  ASSERT_EQ(received.size(), 2u);
+  EXPECT_EQ(received[0], "+100");
+  EXPECT_EQ(received[1], "+250");
+
+  bus.Unsubscribe("score_changed", id);
+  EXPECT_EQ(bus.ListenerCount("score_changed"), 0u);
+
+  bus.Emit("score_changed", "+500");
+  EXPECT_EQ(received.size(), 2u);
+}
+
+TEST(LuaEnvIsolationTest, TwoEntitiesDefineOnUpdateWithoutCollision) {
+  engine::scripting::LuaState lua;
+  ASSERT_TRUE(lua.IsValid());
+  lua.RegisterEngineBindings();
+
+  const std::string script_a = R"(
+    value = 10
+    function on_update()
+      value = value + 1
+    end
+  )";
+
+  const std::string script_b = R"(
+    value = 100
+    function on_update()
+      value = value + 5
+    end
+  )";
+
+  std::string err;
+  ASSERT_TRUE(lua.LoadEntityScriptString(1, script_a, &err)) << err;
+  ASSERT_TRUE(lua.LoadEntityScriptString(2, script_b, &err)) << err;
+
+  ASSERT_TRUE(lua.CallEntityFunction(1, "on_update", &err)) << err;
+  ASSERT_TRUE(lua.CallEntityFunction(1, "on_update", &err)) << err;
+  ASSERT_TRUE(lua.CallEntityFunction(2, "on_update", &err)) << err;
+
+  EXPECT_DOUBLE_EQ(lua.GetEntityNumber(1, "value"), 12.0);
+  EXPECT_DOUBLE_EQ(lua.GetEntityNumber(2, "value"), 105.0);
+
+  lua.DestroyEntityEnv(1);
+  EXPECT_FALSE(lua.CallEntityFunction(1, "on_update"));
+  EXPECT_TRUE(lua.CallEntityFunction(2, "on_update"));
+  EXPECT_DOUBLE_EQ(lua.GetEntityNumber(2, "value"), 110.0);
+}
+
+TEST(LuaEventBusTest, LuaEmitAndOnInteropAndRaiiCleanup) {
+  auto& bus = engine::core::EventBus::Global();
+  bus.Clear();
+
+  std::string cpp_received;
+  bus.Subscribe("lua_ping", [&](const std::string& p) { cpp_received = p; });
+
+  {
+    engine::scripting::LuaState lua;
+    ASSERT_TRUE(lua.IsValid());
+    lua.RegisterEngineBindings();
+
+    std::string err;
+    ASSERT_TRUE(lua.ExecuteString(R"(
+      received_from_cpp = ""
+      engine.on("cpp_pong", function(payload)
+        received_from_cpp = payload
+      end)
+      engine.emit("lua_ping", "hello_from_lua")
+    )",
+                                  &err))
+        << err;
+
+    EXPECT_EQ(cpp_received, "hello_from_lua");
+    EXPECT_EQ(bus.ListenerCount("cpp_pong"), 1u);
+
+    bus.Emit("cpp_pong", "hello_from_cpp");
+    EXPECT_EQ(lua.GetGlobalString("received_from_cpp"), "hello_from_cpp");
+  }
+
+  // LuaState destructor must automatically unsubscribe Lua listeners.
+  EXPECT_EQ(bus.ListenerCount("cpp_pong"), 0u);
+  bus.Clear();
+}
+
+TEST(InputActionTest, EdgeDetectionJustPressedAndJustReleased) {
+  using engine::input::Input;
+  using engine::input::KeyCode;
+
+  Input::ClearActions();
+  Input::ClearSimulatedKeyStates();
+
+  Input::BindAction("jump", {KeyCode::Space, KeyCode::W});
+
+  // Frame 1: released
+  Input::SetSimulatedKeyState(KeyCode::Space, false);
+  Input::Update();
+  EXPECT_FALSE(Input::IsActionPressed("jump"));
+  EXPECT_FALSE(Input::IsActionJustPressed("jump"));
+  EXPECT_FALSE(Input::IsActionJustReleased("jump"));
+
+  // Frame 2: pressed (rising edge)
+  Input::SetSimulatedKeyState(KeyCode::Space, true);
+  Input::Update();
+  EXPECT_TRUE(Input::IsActionPressed("jump"));
+  EXPECT_TRUE(Input::IsActionJustPressed("jump"));
+  EXPECT_FALSE(Input::IsActionJustReleased("jump"));
+
+  // Frame 3: still held (no longer just pressed)
+  Input::Update();
+  EXPECT_TRUE(Input::IsActionPressed("jump"));
+  EXPECT_FALSE(Input::IsActionJustPressed("jump"));
+  EXPECT_FALSE(Input::IsActionJustReleased("jump"));
+
+  // Frame 4: released (falling edge)
+  Input::SetSimulatedKeyState(KeyCode::Space, false);
+  Input::Update();
+  EXPECT_FALSE(Input::IsActionPressed("jump"));
+  EXPECT_FALSE(Input::IsActionJustPressed("jump"));
+  EXPECT_TRUE(Input::IsActionJustReleased("jump"));
+
+  // Frame 5: still released
+  Input::Update();
+  EXPECT_FALSE(Input::IsActionJustReleased("jump"));
+
+  Input::ClearSimulatedKeyStates();
+  Input::ClearActions();
+}
+
+TEST(FramebufferTest, SpecificationDefaults) {
+  engine::renderer::FramebufferSpecification spec;
+  EXPECT_EQ(spec.width, 1280u);
+  EXPECT_EQ(spec.height, 720u);
+  EXPECT_FALSE(spec.swap_chain_target);
+}
+
+TEST(AssetManagerTest, CachesRegisteredTexturesAndTracksHits) {
+  engine::core::AssetManager::Clear();
+
+  auto dummy = std::make_shared<DummyTexture2D>(42);
+  engine::core::AssetManager::RegisterTexture("procedural/hero", dummy);
+
+  EXPECT_TRUE(engine::core::AssetManager::HasTexture("procedural/hero"));
+  EXPECT_EQ(engine::core::AssetManager::GetCachedTextureCount(), 1u);
+
+  auto fetched1 = engine::core::AssetManager::GetTexture("procedural/hero");
+  auto fetched2 = engine::core::AssetManager::GetTexture("procedural/hero");
+  EXPECT_EQ(fetched1.get(), dummy.get());
+  EXPECT_EQ(fetched2.get(), dummy.get());
+  EXPECT_EQ(engine::core::AssetManager::GetCacheHits(), 2u);
+  EXPECT_EQ(engine::core::AssetManager::GetCacheMisses(), 0u);
+
+  engine::core::AssetManager::Clear();
+  EXPECT_EQ(engine::core::AssetManager::GetCachedTextureCount(), 0u);
+}

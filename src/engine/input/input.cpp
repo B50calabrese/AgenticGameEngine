@@ -1,5 +1,8 @@
 #include "engine/input/input.h"
 
+#include <cmath>
+#include <unordered_map>
+
 #include "engine/platform/window.h"
 
 #if defined(ENGINE_ENABLE_GLFW)
@@ -8,22 +11,64 @@
 
 namespace engine::input {
 
-static engine::platform::Window* s_target_window = nullptr;
+namespace {
 
-void Input::SetTargetWindow(engine::platform::Window* window) {
-  s_target_window = window;
+struct GamepadBinding {
+  GamepadButton button = GamepadButton::A;
+  int gamepad_id = 0;
+};
+
+struct ActionState {
+  std::vector<KeyCode> keys;
+  std::vector<GamepadBinding> gamepad_buttons;
+  bool previous = false;
+  bool current = false;
+};
+
+engine::platform::Window* g_target_window = nullptr;
+std::unordered_map<std::string, ActionState> g_actions;
+std::unordered_map<int, bool> g_simulated_keys;
+
+bool EvaluateActionRaw(const ActionState& state) {
+  for (KeyCode key : state.keys) {
+    if (Input::IsKeyPressed(key)) {
+      return true;
+    }
+  }
+  for (const auto& binding : state.gamepad_buttons) {
+    if (Input::IsGamepadButtonPressed(binding.button, binding.gamepad_id)) {
+      return true;
+    }
+  }
+  return false;
 }
 
-engine::platform::Window* Input::GetTargetWindow() {
-  return s_target_window;
+}  // namespace
+
+void Input::SetTargetWindow(engine::platform::Window* window) {
+  g_target_window = window;
+}
+
+engine::platform::Window* Input::GetTargetWindow() { return g_target_window; }
+
+void Input::Update() {
+  for (auto& [name, state] : g_actions) {
+    state.previous = state.current;
+    state.current = EvaluateActionRaw(state);
+  }
 }
 
 bool Input::IsKeyPressed(KeyCode key) {
+  auto sim_it = g_simulated_keys.find(static_cast<int>(key));
+  if (sim_it != g_simulated_keys.end()) {
+    return sim_it->second;
+  }
 #if defined(ENGINE_ENABLE_GLFW)
-  if (!s_target_window) {
+  if (!g_target_window) {
     return false;
   }
-  auto* glfw_window = static_cast<GLFWwindow*>(s_target_window->GetNativeWindow());
+  auto* glfw_window =
+      static_cast<GLFWwindow*>(g_target_window->GetNativeWindow());
   if (!glfw_window) {
     return false;
   }
@@ -37,10 +82,11 @@ bool Input::IsKeyPressed(KeyCode key) {
 
 bool Input::IsMouseButtonPressed(MouseButton button) {
 #if defined(ENGINE_ENABLE_GLFW)
-  if (!s_target_window) {
+  if (!g_target_window) {
     return false;
   }
-  auto* glfw_window = static_cast<GLFWwindow*>(s_target_window->GetNativeWindow());
+  auto* glfw_window =
+      static_cast<GLFWwindow*>(g_target_window->GetNativeWindow());
   if (!glfw_window) {
     return false;
   }
@@ -54,28 +100,124 @@ bool Input::IsMouseButtonPressed(MouseButton button) {
 
 engine::math::Vector2 Input::GetMousePosition() {
 #if defined(ENGINE_ENABLE_GLFW)
-  if (!s_target_window) {
+  if (!g_target_window) {
     return engine::math::Vector2(0.0f, 0.0f);
   }
-  auto* glfw_window = static_cast<GLFWwindow*>(s_target_window->GetNativeWindow());
+  auto* glfw_window =
+      static_cast<GLFWwindow*>(g_target_window->GetNativeWindow());
   if (!glfw_window) {
     return engine::math::Vector2(0.0f, 0.0f);
   }
   double xpos = 0.0;
   double ypos = 0.0;
   glfwGetCursorPos(glfw_window, &xpos, &ypos);
-  return engine::math::Vector2(static_cast<float>(xpos), static_cast<float>(ypos));
+  return engine::math::Vector2(static_cast<float>(xpos),
+                               static_cast<float>(ypos));
 #else
   return engine::math::Vector2(0.0f, 0.0f);
 #endif
 }
 
-float Input::GetMouseX() {
-  return GetMousePosition().x;
+float Input::GetMouseX() { return GetMousePosition().x; }
+
+float Input::GetMouseY() { return GetMousePosition().y; }
+
+void Input::BindAction(const std::string& action,
+                       const std::vector<KeyCode>& keys) {
+  g_actions[action].keys = keys;
 }
 
-float Input::GetMouseY() {
-  return GetMousePosition().y;
+void Input::BindActionGamepad(const std::string& action, GamepadButton button,
+                              int gamepad_id) {
+  g_actions[action].gamepad_buttons.push_back({button, gamepad_id});
 }
+
+void Input::ClearActions() { g_actions.clear(); }
+
+bool Input::IsActionPressed(const std::string& action) {
+  auto it = g_actions.find(action);
+  if (it == g_actions.end()) {
+    return false;
+  }
+  return it->second.current;
+}
+
+bool Input::IsActionJustPressed(const std::string& action) {
+  auto it = g_actions.find(action);
+  if (it == g_actions.end()) {
+    return false;
+  }
+  return it->second.current && !it->second.previous;
+}
+
+bool Input::IsActionJustReleased(const std::string& action) {
+  auto it = g_actions.find(action);
+  if (it == g_actions.end()) {
+    return false;
+  }
+  return !it->second.current && it->second.previous;
+}
+
+bool Input::IsGamepadConnected(int gamepad_id) {
+#if defined(ENGINE_ENABLE_GLFW)
+  if (gamepad_id < GLFW_JOYSTICK_1 || gamepad_id > GLFW_JOYSTICK_LAST) {
+    return false;
+  }
+  return glfwJoystickIsGamepad(gamepad_id) == GLFW_TRUE;
+#else
+  (void)gamepad_id;
+  return false;
+#endif
+}
+
+bool Input::IsGamepadButtonPressed(GamepadButton button, int gamepad_id) {
+#if defined(ENGINE_ENABLE_GLFW)
+  if (!IsGamepadConnected(gamepad_id)) {
+    return false;
+  }
+  GLFWgamepadstate state;
+  if (glfwGetGamepadState(gamepad_id, &state) != GLFW_TRUE) {
+    return false;
+  }
+  const int idx = static_cast<int>(button);
+  if (idx < 0 || idx > GLFW_GAMEPAD_BUTTON_LAST) {
+    return false;
+  }
+  return state.buttons[idx] == GLFW_PRESS;
+#else
+  (void)button;
+  (void)gamepad_id;
+  return false;
+#endif
+}
+
+float Input::GetGamepadAxis(GamepadAxis axis, int gamepad_id, float deadzone) {
+#if defined(ENGINE_ENABLE_GLFW)
+  if (!IsGamepadConnected(gamepad_id)) {
+    return 0.0f;
+  }
+  GLFWgamepadstate state;
+  if (glfwGetGamepadState(gamepad_id, &state) != GLFW_TRUE) {
+    return 0.0f;
+  }
+  const int idx = static_cast<int>(axis);
+  if (idx < 0 || idx > GLFW_GAMEPAD_AXIS_LAST) {
+    return 0.0f;
+  }
+  const float value = state.axes[idx];
+  return std::fabs(value) < deadzone ? 0.0f : value;
+#else
+  (void)axis;
+  (void)gamepad_id;
+  (void)deadzone;
+  return 0.0f;
+#endif
+}
+
+void Input::SetSimulatedKeyState(KeyCode key, bool pressed) {
+  g_simulated_keys[static_cast<int>(key)] = pressed;
+}
+
+void Input::ClearSimulatedKeyStates() { g_simulated_keys.clear(); }
 
 }  // namespace engine::input

@@ -53,11 +53,11 @@ This document tracks all project milestones, active epics, task states, and cros
   - [x] Scene Save/Load (`.scene`) (`EDIT-06`)
 - [x] **Milestone 10: Submodule & Packaging Polish**
   - [x] CMake `install` target, `docs/README.md` sync, and full test verification (`PKG-01`)
-- [ ] **Milestone 11: Engine Architecture Foundations**
-  - [ ] Per-entity isolated Lua `_ENV` environments & `EventBus` signals (`LUA-03`)
-  - [ ] Input Action Mapping (`JustPressed`/`JustReleased`) & Gamepad support (`INP-02`)
-  - [ ] `Framebuffer` (FBO / Render Target) HAL (`REND-05`)
-  - [ ] Centralized `AssetManager` (ref-counted caching & hot-reload) (`CORE-03`)
+- [x] **Milestone 11: Engine Architecture Foundations**
+  - [x] Per-entity isolated Lua `_ENV` environments & `EventBus` signals (`LUA-03`)
+  - [x] Input Action Mapping (`JustPressed`/`JustReleased`) & Gamepad support (`INP-02`)
+  - [x] `Framebuffer` (FBO / Render Target) HAL (`REND-05`)
+  - [x] Centralized `AssetManager` (ref-counted caching & hot-reload) (`CORE-03`)
 - [ ] **Milestone 12: Indie Visuals, World Building & Real Audio**
   - [ ] Custom 2D `Material` & Shader system with presets + hot-reload (`REND-06`)
   - [ ] Data-driven 2D `ParticleEmitterComponent` (`REND-07`)
@@ -108,10 +108,10 @@ This document tracks all project milestones, active epics, task states, and cros
 | `GAME-03` | Build 5-Room Top-Down Action Adventure (`demos/action_adventure`) | Coding / Docs | `DONE` | `UI-01`, `ECS-03`, `AUD-01`, `SER-01`, `LUA-02` |
 | `EDIT-01..06` | Build Dear ImGui 2D Editor, Inspector, Gizmos, Sprite Editor & Scene Save/Load | Systems / Coding | `DONE` | `UI-01`, `ECS-03`, `LUA-02`, `SER-01` |
 | `PKG-01`  | Add CMake `install` target and living wiki sync | Systems / Docs | `DONE` | `EDIT-01..06` |
-| `LUA-03`  | Implement per-entity isolated Lua `_ENV` environments & `EventBus` | Systems / Coding | `TODO` | `LUA-02` |
-| `INP-02`  | Implement Input Action Mapping (`JustPressed`/`JustReleased`) & Gamepad support | Systems / Coding | `TODO` | `INP-01` |
-| `REND-05` | Implement `Framebuffer` (FBO / Render Target) HAL | Systems / Coding | `TODO` | `REND-03` |
-| `CORE-03` | Implement centralized `AssetManager` (caching & hot-reload) | Systems / Coding | `TODO` | `REND-04`, `AUD-01` |
+| `LUA-03`  | Implement per-entity isolated Lua `_ENV` environments & `EventBus` | Systems / Coding | `DONE` | `LUA-02` |
+| `INP-02`  | Implement Input Action Mapping (`JustPressed`/`JustReleased`) & Gamepad support | Systems / Coding | `DONE` | `INP-01` |
+| `REND-05` | Implement `Framebuffer` (FBO / Render Target) HAL | Systems / Coding | `DONE` | `REND-03` |
+| `CORE-03` | Implement centralized `AssetManager` (caching & hot-reload) | Systems / Coding | `DONE` | `REND-04`, `AUD-01` |
 | `REND-06` | Implement custom 2D `Material` & Shader system with presets + hot-reload | Systems / Coding | `TODO` | `REND-05` |
 | `REND-07` | Implement data-driven 2D `ParticleEmitterComponent` | Systems / Coding | `TODO` | `REND-03`, `ECS-03` |
 | `REND-08` | Implement `TilemapComponent` (batched rendering + merged colliders) | Systems / Coding | `TODO` | `REND-03`, `ECS-03` |
@@ -131,6 +131,20 @@ This document tracks all project milestones, active epics, task states, and cros
 ## 3. Session Handoff Log
 
 Use this section to record progress at the end of each session so future sessions resume with zero ambiguity.
+
+### Session: 2026-12-01 (Milestone 11 - Engine Architecture Foundations)
+* **Goal**: Complete **Milestone 11** (`LUA-03`, `INP-02`, `REND-05`, `CORE-03`) with unit tests, a clear interactive demo (`make m11-demo`), and synchronized living wiki documentation.
+* **Completed**:
+  * **`LUA-03`**: Implemented `include/engine/core/event_bus.h` (`EventBus::Global()`), per-entity isolated Lua `_ENV` sandboxes in `LuaState` (`LoadEntityScript`, `CallEntityFunction`, `SetEntityNumber`, `GetEntityNumber`, `DestroyEntityEnv`), `engine.emit`/`engine.on` bindings with RAII listener cleanup, and updated `ScriptSystem::Update`.
+  * **`INP-02`**: Extended `Input` with `Update()` edge tracking, `BindAction`/`BindActionGamepad`, `IsActionPressed`/`IsActionJustPressed`/`IsActionJustReleased`, GLFW gamepad queries (`IsGamepadConnected`, `IsGamepadButtonPressed`, `GetGamepadAxis`), Lua action bindings, and headless test key simulation.
+  * **`REND-05`**: Implemented `Framebuffer` HAL (`include/engine/renderer/framebuffer.h`) and `OpenGLFramebuffer` backend (`src/engine/renderer/opengl_framebuffer.h/.cpp`) with RGBA8 color attachment, depth/stencil renderbuffer, `Resize()`, and `GetColorAttachmentTexture()`.
+  * **`CORE-03`**: Implemented centralized ref-counted `AssetManager` (`include/engine/core/asset_manager.h`, `src/engine/core/asset_manager.cpp`) for `Texture2D` and `Font` caching with hit/miss telemetry.
+  * Added 6 unit tests in `tests/m11_test.cpp` (**63/63 tests passing**).
+  * Built interactive demo `demos/m11_demo/main.cpp` (`make m11-demo`, `--frames N` verified with `FBO=OK`).
+  * Synchronized living wiki pages (`core.md`, `input.md`, `renderer.md`, `scripting.md`).
+* **Immediate Next Steps**:
+  1. User review of local commit before pushing to `origin/main`.
+  2. Proceed to **Milestone 12: Indie Visuals, World Building & Real Audio** (`REND-06`, `REND-07`, `REND-08`, `REND-10`, `AUD-02`).
 
 ### Session: 2026-11-27 (Session 6 - Input System, Frame Clock & Playable Demo Games)
 * **Goal**: Implement `INP-01` (keyboard/mouse polling + `Clock`/`Timestep`) and build two playable demo games (`GAME-01` Breakout and `GAME-02` 2D Platformer) to validate engine ergonomics prior to ECS.

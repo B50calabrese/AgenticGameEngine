@@ -67,6 +67,7 @@ endif()
 # -----------------------------------------------------------------------------
 add_library(engine STATIC
     src/engine/audio/audio_engine.cpp
+    src/engine/core/asset_manager.cpp
     src/engine/core/clock.cpp
     src/engine/core/log.cpp
     src/engine/core/scene_manager.cpp
@@ -79,6 +80,7 @@ add_library(engine STATIC
     src/engine/physics/physics_2d.cpp
     src/engine/platform/glfw_window.cpp
     src/engine/renderer/opengl_buffer.cpp
+    src/engine/renderer/opengl_framebuffer.cpp
     src/engine/renderer/opengl_shader.cpp
     src/engine/renderer/opengl_texture.cpp
     src/engine/renderer/opengl_vertex_array.cpp

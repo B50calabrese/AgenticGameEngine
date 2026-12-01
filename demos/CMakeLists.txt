@@ -171,3 +171,12 @@ target_link_libraries(age_runtime
     PRIVATE
         engine::engine
 )
+
+# Milestone 11 Foundations Demo (Lua _ENV, EventBus, Input Actions, FBO, AssetManager)
+add_executable(m11_demo
+    m11_demo/main.cpp
+)
+target_link_libraries(m11_demo
+    PRIVATE
+        engine::engine
+)

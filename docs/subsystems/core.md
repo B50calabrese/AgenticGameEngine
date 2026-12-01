@@ -1,6 +1,6 @@
 # Core Subsystem
 
-The **Core Subsystem** provides foundational utilities, logging, version metadata, platform detection, and assertion macros utilized across all engine modules.
+The **Core Subsystem** provides foundational utilities, logging, version metadata, platform detection, assertion macros, decoupled publish/subscribe messaging (`EventBus`), and centralized asset caching (`AssetManager`) utilized across all engine modules.
 
 * **Status**: Active & Implemented
 * **Public Headers**: `include/engine/core/`
@@ -53,9 +53,68 @@ The **Core Subsystem** provides foundational utilities, logging, version metadat
   ENGINE_ASSERT(ptr != nullptr, "Pointer must not be null during initialization!");
   ```
 
+### E. EventBus (`event_bus.h`)
+* **Header**: [include/engine/core/event_bus.h](file:///home/antonio/code/AgenticGameEngine/include/engine/core/event_bus.h) (header-only)
+* **Purpose**: Lightweight publish/subscribe message bus for decoupled C++ and Lua communication (`engine.emit` / `engine.on`).
+* **Types**:
+  * `EventBus::Callback` — `std::function<void(const std::string& payload)>`
+  * `EventBus::ListenerId` — `std::uint64_t`
+* **API**:
+  | Method | Signature | Description |
+  | :--- | :--- | :--- |
+  | `Global` | `static EventBus& Global()` | Returns the process-wide singleton `EventBus` instance. |
+  | `Subscribe` | `ListenerId Subscribe(const std::string& event_name, Callback callback)` | Registers a listener for `event_name` and returns a unique `ListenerId`. |
+  | `Unsubscribe` | `void Unsubscribe(const std::string& event_name, ListenerId id)` | Removes a previously registered listener. |
+  | `Emit` | `void Emit(const std::string& event_name, const std::string& payload = "")` | Dispatches `payload` to all current subscribers. Snapshots the subscriber vector before dispatch so callbacks can safely subscribe/unsubscribe during emission. |
+  | `Clear` | `void Clear()` | Removes all subscribers across all event names. |
+  | `ListenerCount` | `std::size_t ListenerCount(const std::string& event_name) const` | Returns the active subscriber count for `event_name`. |
+* **Usage**:
+  ```cpp
+  auto& bus = engine::core::EventBus::Global();
+  auto id = bus.Subscribe("score_changed", [](const std::string& payload) {
+    ENGINE_LOG_INFO("New score: " + payload);
+  });
+  bus.Emit("score_changed", "100");
+  bus.Unsubscribe("score_changed", id);
+  ```
+
+### F. AssetManager (`asset_manager.h`, `CORE-03`)
+* **Header**: [include/engine/core/asset_manager.h](file:///home/antonio/code/AgenticGameEngine/include/engine/core/asset_manager.h)
+* **Implementation**: [src/engine/core/asset_manager.cpp](file:///home/antonio/code/AgenticGameEngine/src/engine/core/asset_manager.cpp)
+* **Purpose**: Centralized reference-counted cache for `Texture2D` and `Font` resources, preventing duplicate disk reads and redundant GPU uploads across entities and systems.
+* **API**:
+  | Method | Signature | Description |
+  | :--- | :--- | :--- |
+  | `GetTexture` | `static std::shared_ptr<engine::renderer::Texture2D> GetTexture(const std::string& path)` | Returns a cached `Texture2D` for `path`, loading from disk on cache miss. |
+  | `RegisterTexture` | `static void RegisterTexture(const std::string& key, std::shared_ptr<engine::renderer::Texture2D> texture)` | Registers an existing `Texture2D` under `key` (useful for procedural textures and tests). |
+  | `GetFont` | `static std::shared_ptr<engine::renderer::Font> GetFont(const std::string& path, int pixel_height)` | Returns a cached `Font` keyed by `(path, pixel_height)`, loading on cache miss. |
+  | `HasTexture` | `static bool HasTexture(const std::string& key)` | Returns `true` if a texture is cached under `key`. |
+  | `HasFont` | `static bool HasFont(const std::string& path, int pixel_height)` | Returns `true` if a font is cached for `(path, pixel_height)`. |
+  | `GetCachedTextureCount` | `static std::size_t GetCachedTextureCount()` | Returns the number of cached textures. |
+  | `GetCachedFontCount` | `static std::size_t GetCachedFontCount()` | Returns the number of cached fonts. |
+  | `GetCacheHits` | `static std::uint64_t GetCacheHits()` | Returns cumulative cache hit count. |
+  | `GetCacheMisses` | `static std::uint64_t GetCacheMisses()` | Returns cumulative cache miss count. |
+  | `Clear` | `static void Clear()` | Releases all cached `Texture2D`/`Font` handles and resets hit/miss counters. |
+* **Usage**:
+  ```cpp
+  auto font = engine::core::AssetManager::GetFont("assets/fonts/Quicksand-Regular.ttf", 18);
+  auto same_font = engine::core::AssetManager::GetFont("assets/fonts/Quicksand-Regular.ttf", 18);
+  // GetCacheMisses() == 1, GetCacheHits() == 1
+  ```
+
 ---
 
 ## 2. Invariants & Rules
 
-1. **Zero External Dependencies**: The Core layer must only depend on the C++ Standard Library. It must never link to OpenGL, GLFW, or third-party libraries.
-2. **Deterministic Startup**: `engine::core::Log::Initialize()` must be invoked before any subsystem logs messages.
+1. **Minimal Core Dependencies**: Foundational core primitives (`base.h`, `version.h`, `log.h`, `assert.h`, `event_bus.h`) depend only on the C++ Standard Library. `AssetManager` bridges core caching with `engine::renderer::Texture2D` and `Font`.
+2. **Deterministic Startup & Shutdown**: `engine::core::Log::Initialize()` must be invoked before any subsystem logs messages. Call `engine::core::AssetManager::Clear()` before destroying the OpenGL context so cached GPU textures and font atlases are released cleanly.
+
+---
+
+## 3. Demo Validation
+
+Run the Milestone 11 demo (`demos/m11_demo/main.cpp`) demonstrating `EventBus` messaging and `AssetManager` cache hit/miss tracking:
+```bash
+make m11-demo
+./build/demos/m11_demo --frames 10
+```

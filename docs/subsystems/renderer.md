@@ -23,9 +23,9 @@ The **Renderer** subsystem provides hardware-accelerated graphics capabilities f
 │   ┌──────────────┐  ┌──────────────┐  ┌───────────────────┐   │
 │   │ VertexArray  │  │ VertexBuffer │  │    IndexBuffer    │   │
 │   └──────────────┘  └──────────────┘  └───────────────────┘   │
-│   ┌──────────────┐  ┌──────────────┐                          │
-│   │    Shader    │  │ RenderCommand│                          │
-│   └──────────────┘  └──────────────┘                          │
+│   ┌──────────────┐  ┌──────────────┐  ┌───────────────────┐   │
+│   │    Shader    │  │ RenderCommand│  │    Framebuffer    │   │
+│   └──────────────┘  └──────────────┘  └───────────────────┘   │
 └───────────────────────────────┬───────────────────────────────┘
                                 │
 ┌───────────────────────────────▼───────────────────────────────┐
@@ -47,6 +47,7 @@ Public headers live exclusively in `include/engine/renderer/`:
 | `vertex_array.h` | `VertexArray` | VAO state binding vertex buffers with attribute pointers and index buffer. |
 | `shader.h` | `Shader` | GLSL program compilation, linking, and uniform dispatch (`SetInt`, `SetFloat`, `SetMat4`). |
 | `texture.h` | `Texture2D`, `TextureSpecification` | 2D GPU texture abstraction supporting procedural memory upload (`SetData`) and image file loading (`stb_image`). |
+| `framebuffer.h` | `Framebuffer`, `FramebufferSpecification` | Off-screen render target (FBO) abstraction for render-to-texture, picture-in-picture cameras, post-processing, and editor viewports (`REND-05`). |
 | `sprite_animation.h` | `SpriteAnimation` | Horizontal sprite-sheet frame stepping and UV sub-rectangle calculation. |
 | `render_command.h` | `RenderCommand` | Low-level context initialization (GLAD), clear color, viewport, and indexed/line draw execution. |
 | `primitive_renderer.h`| `PrimitiveRenderer` | Batched 2D geometry & textured quad renderer (up to 16 texture slots per batch) with frame statistics. |
@@ -65,7 +66,23 @@ Public headers live exclusively in `include/engine/renderer/`:
 
 ---
 
-## 4. Usage Example
+## 4. Off-Screen Framebuffer HAL (`REND-05`)
+
+`include/engine/renderer/framebuffer.h` defines the platform-agnostic `Framebuffer` interface backed by `OpenGLFramebuffer` (`src/engine/renderer/opengl_framebuffer.h/.cpp`):
+
+- **`FramebufferSpecification`**: `{ std::uint32_t width = 1280; std::uint32_t height = 720; bool swap_chain_target = false; }`.
+- **Factory & Lifecycle**: `Framebuffer::Create(spec)` instantiates `OpenGLFramebuffer`, allocating an `RGBA8` color texture attachment (`GL_LINEAR`, `GL_CLAMP_TO_EDGE`) and a `GL_DEPTH24_STENCIL8` depth/stencil renderbuffer.
+- **Methods**:
+  - `Bind()` — binds the FBO as the active render target and updates `glViewport` to `(0, 0, spec.width, spec.height)`.
+  - `Unbind()` — unbinds the FBO, returning rendering to the default backbuffer (FBO `0`). Callers should restore the main window viewport via `RenderCommand::SetViewport(...)`.
+  - `Resize(width, height)` — validates dimensions (`1..8192`) and recreates attachments.
+  - `GetColorAttachmentRendererId()` — returns the GPU texture ID of the RGBA8 color attachment.
+  - `GetColorAttachmentTexture()` — returns a non-owning `std::shared_ptr<Texture2D>` view wrapping the color attachment so it can be drawn directly with `PrimitiveRenderer::DrawTexturedQuad(...)`.
+  - `GetSpecification()` / `IsComplete()` — inspects current dimensions and `GL_FRAMEBUFFER_COMPLETE` status.
+
+---
+
+## 5. Usage Example
 
 ```cpp
 #include "engine/engine.h"
@@ -114,19 +131,48 @@ font->DrawString("Rotated!", {480.0f, 270.0f}, engine::renderer::Color::Yellow()
 engine::renderer::PrimitiveRenderer::EndBatch();
 ```
 
+### Off-Screen Render-to-Texture (`Framebuffer`)
+
+```cpp
+engine::renderer::FramebufferSpecification fbo_spec;
+fbo_spec.width = 320;
+fbo_spec.height = 180;
+auto fbo = engine::renderer::Framebuffer::Create(fbo_spec);
+
+if (fbo->IsComplete()) {
+  // Render scene into off-screen texture
+  fbo->Bind();
+  engine::renderer::RenderCommand::SetClearColor(engine::renderer::Color(0.08f, 0.1f, 0.14f, 1.0f));
+  engine::renderer::RenderCommand::Clear();
+  engine::renderer::PrimitiveRenderer::BeginBatch(320.0f, 180.0f);
+  engine::renderer::PrimitiveRenderer::DrawCircle(160.0f, 90.0f, 40.0f, engine::renderer::Color::Cyan());
+  engine::renderer::PrimitiveRenderer::EndBatch();
+  fbo->Unbind();
+
+  // Composite FBO color attachment onto the main backbuffer
+  engine::renderer::RenderCommand::SetViewport(0, 0, window->GetWidth(), window->GetHeight());
+  engine::renderer::PrimitiveRenderer::BeginBatch(960.0f, 540.0f);
+  engine::renderer::PrimitiveRenderer::DrawTexturedQuad(
+      600.0f, 320.0f, 320.0f, 180.0f, fbo->GetColorAttachmentTexture());
+  engine::renderer::PrimitiveRenderer::EndBatch();
+}
+```
+
 ---
 
-## 5. Demo Validation
+## 6. Demo Validation
 
 Run the renderer demos:
 ```bash
 make primitives-demo
 make textures-demo
 make font-demo
+make m11-demo   # demos/m11_demo/main.cpp (off-screen Framebuffer PIP preview)
 ```
 For automated headless testing:
 ```bash
 ./build/demos/primitives_demo --frames 60
 ./build/demos/textures_demo --frames 10
 ./build/demos/font_demo --frames 10
+./build/demos/m11_demo --frames 10
 ```

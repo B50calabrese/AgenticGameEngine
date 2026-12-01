@@ -115,6 +115,15 @@ target_link_libraries(debug_test
         GTest::gtest_main
 )
 
+add_executable(m11_test
+    m11_test.cpp
+)
+target_link_libraries(m11_test
+    PRIVATE
+        engine::engine
+        GTest::gtest_main
+)
+
 include(GoogleTest)
 gtest_discover_tests(core_test)
 gtest_discover_tests(window_test)
@@ -129,3 +138,4 @@ gtest_discover_tests(scene_tween_test)
 gtest_discover_tests(ecs_test)
 gtest_discover_tests(audio_serialization_test)
 gtest_discover_tests(debug_test)
+gtest_discover_tests(m11_test)
