@@ -28,9 +28,8 @@ class Shader {
   /**
    * @brief Factory creating a Shader program compiled from vertex and fragment GLSL source strings.
    */
-  static std::shared_ptr<Shader> Create(const std::string& name,
-                                       const std::string& vertex_src,
-                                       const std::string& fragment_src);
+  static std::shared_ptr<Shader> Create(const std::string& name, const std::string& vertex_src,
+                                        const std::string& fragment_src);
 
   /**
    * @brief Factory creating a Shader program loaded from a combined or separate GLSL file.

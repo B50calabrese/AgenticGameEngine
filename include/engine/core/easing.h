@@ -12,11 +12,17 @@ namespace engine::core {
  */
 namespace easing {
 
-inline float Linear(float t) { return t; }
+inline float Linear(float t) {
+  return t;
+}
 
-inline float EaseInQuad(float t) { return t * t; }
+inline float EaseInQuad(float t) {
+  return t * t;
+}
 
-inline float EaseOutQuad(float t) { return t * (2.0f - t); }
+inline float EaseOutQuad(float t) {
+  return t * (2.0f - t);
+}
 
 inline float EaseInOutQuad(float t) {
   return t < 0.5f ? 2.0f * t * t : -1.0f + (4.0f - 2.0f * t) * t;
@@ -28,8 +34,7 @@ inline float EaseOutCubic(float t) {
 }
 
 inline float EaseInOutCubic(float t) {
-  return t < 0.5f ? 4.0f * t * t * t
-                  : (t - 1.0f) * (2.0f * t - 2.0f) * (2.0f * t - 2.0f) + 1.0f;
+  return t < 0.5f ? 4.0f * t * t * t : (t - 1.0f) * (2.0f * t - 2.0f) * (2.0f * t - 2.0f) + 1.0f;
 }
 
 inline float EaseOutBack(float t) {
@@ -67,9 +72,13 @@ class Tween {
     return start_ + (end_ - start_) * eased;
   }
 
-  bool IsFinished() const { return elapsed_ >= duration_; }
+  bool IsFinished() const {
+    return elapsed_ >= duration_;
+  }
 
-  void Reset() { elapsed_ = 0.0f; }
+  void Reset() {
+    elapsed_ = 0.0f;
+  }
 
  private:
   T start_;

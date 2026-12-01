@@ -1,11 +1,13 @@
-#include <gtest/gtest.h>
-#include <thread>
+#include "engine/input/input.h"
 
 #include "engine/core/clock.h"
 #include "engine/core/timestep.h"
-#include "engine/input/input.h"
 #include "engine/input/key_codes.h"
 #include "engine/input/mouse_button_codes.h"
+
+#include <thread>
+
+#include <gtest/gtest.h>
 
 namespace {
 

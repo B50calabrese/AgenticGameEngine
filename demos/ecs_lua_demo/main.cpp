@@ -1,9 +1,9 @@
+#include "engine/engine.h"
+
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <string>
-
-#include "engine/engine.h"
 
 int main(int argc, char** argv) {
   int max_frames = -1;
@@ -40,8 +40,7 @@ int main(int argc, char** argv) {
   }
 
   engine::renderer::PrimitiveRenderer::Initialize();
-  engine::renderer::RenderCommand::SetViewport(0, 0, window->GetWidth(),
-                                               window->GetHeight());
+  engine::renderer::RenderCommand::SetViewport(0, 0, window->GetWidth(), window->GetHeight());
 
   engine::scripting::LuaState lua;
   lua.RegisterEngineBindings();
@@ -63,9 +62,8 @@ int main(int argc, char** argv) {
         engine::renderer::Color(0.08f, 0.10f, 0.14f, 1.0f));
     engine::renderer::RenderCommand::Clear();
 
-    engine::renderer::PrimitiveRenderer::BeginBatch(
-        static_cast<float>(window->GetWidth()),
-        static_cast<float>(window->GetHeight()));
+    engine::renderer::PrimitiveRenderer::BeginBatch(static_cast<float>(window->GetWidth()),
+                                                    static_cast<float>(window->GetHeight()));
 
     engine::scripting::ScriptSystem::Update(registry, lua, dt);
 

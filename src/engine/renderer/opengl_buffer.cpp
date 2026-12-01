@@ -77,8 +77,7 @@ std::shared_ptr<VertexBuffer> VertexBuffer::Create(std::uint32_t size) {
   return std::make_shared<OpenGLVertexBuffer>(size);
 }
 
-std::shared_ptr<VertexBuffer> VertexBuffer::Create(const void* vertices,
-                                                   std::uint32_t size) {
+std::shared_ptr<VertexBuffer> VertexBuffer::Create(const void* vertices, std::uint32_t size) {
   return std::make_shared<OpenGLVertexBuffer>(vertices, size);
 }
 
@@ -142,14 +141,12 @@ std::shared_ptr<IndexBuffer> IndexBuffer::Create(const std::uint32_t* indices,
   return std::make_shared<OpenGLIndexBuffer>(indices, count);
 }
 
-OpenGLIndexBuffer::OpenGLIndexBuffer(const std::uint32_t* indices,
-                                     std::uint32_t count)
+OpenGLIndexBuffer::OpenGLIndexBuffer(const std::uint32_t* indices, std::uint32_t count)
     : count_(count) {
 #if defined(ENGINE_ENABLE_OPENGL) || defined(ENGINE_ENABLE_GLFW)
   glGenBuffers(1, &renderer_id_);
   glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, renderer_id_);
-  glBufferData(GL_ELEMENT_ARRAY_BUFFER, count * sizeof(std::uint32_t), indices,
-               GL_STATIC_DRAW);
+  glBufferData(GL_ELEMENT_ARRAY_BUFFER, count * sizeof(std::uint32_t), indices, GL_STATIC_DRAW);
 #else
   (void)indices;
 #endif

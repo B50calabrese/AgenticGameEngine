@@ -23,12 +23,10 @@ struct Color {
   /**
    * @brief Creates a Color from 8-bit integer RGBA components [0, 255].
    */
-  static constexpr Color FromRgba8(std::uint8_t red, std::uint8_t green,
-                                  std::uint8_t blue, std::uint8_t alpha = 255) {
-    return Color(static_cast<float>(red) / 255.0f,
-                 static_cast<float>(green) / 255.0f,
-                 static_cast<float>(blue) / 255.0f,
-                 static_cast<float>(alpha) / 255.0f);
+  static constexpr Color FromRgba8(std::uint8_t red, std::uint8_t green, std::uint8_t blue,
+                                   std::uint8_t alpha = 255) {
+    return Color(static_cast<float>(red) / 255.0f, static_cast<float>(green) / 255.0f,
+                 static_cast<float>(blue) / 255.0f, static_cast<float>(alpha) / 255.0f);
   }
 
   /**
@@ -50,33 +48,55 @@ struct Color {
   }
 
   Color operator+(const Color& other) const {
-    return Color(std::clamp(r + other.r, 0.0f, 1.0f),
-                 std::clamp(g + other.g, 0.0f, 1.0f),
-                 std::clamp(b + other.b, 0.0f, 1.0f),
-                 std::clamp(a + other.a, 0.0f, 1.0f));
+    return Color(std::clamp(r + other.r, 0.0f, 1.0f), std::clamp(g + other.g, 0.0f, 1.0f),
+                 std::clamp(b + other.b, 0.0f, 1.0f), std::clamp(a + other.a, 0.0f, 1.0f));
   }
 
   Color operator*(float scalar) const {
-    return Color(std::clamp(r * scalar, 0.0f, 1.0f),
-                 std::clamp(g * scalar, 0.0f, 1.0f),
-                 std::clamp(b * scalar, 0.0f, 1.0f),
-                 std::clamp(a * scalar, 0.0f, 1.0f));
+    return Color(std::clamp(r * scalar, 0.0f, 1.0f), std::clamp(g * scalar, 0.0f, 1.0f),
+                 std::clamp(b * scalar, 0.0f, 1.0f), std::clamp(a * scalar, 0.0f, 1.0f));
   }
 
   // Predefined standard colors
-  static constexpr Color White() { return Color(1.0f, 1.0f, 1.0f, 1.0f); }
-  static constexpr Color Black() { return Color(0.0f, 0.0f, 0.0f, 1.0f); }
-  static constexpr Color Red() { return Color(1.0f, 0.0f, 0.0f, 1.0f); }
-  static constexpr Color Green() { return Color(0.0f, 1.0f, 0.0f, 1.0f); }
-  static constexpr Color Blue() { return Color(0.0f, 0.0f, 1.0f, 1.0f); }
-  static constexpr Color Yellow() { return Color(1.0f, 1.0f, 0.0f, 1.0f); }
-  static constexpr Color Cyan() { return Color(0.0f, 1.0f, 1.0f, 1.0f); }
-  static constexpr Color Magenta() { return Color(1.0f, 0.0f, 1.0f, 1.0f); }
-  static constexpr Color Orange() { return Color(1.0f, 0.5f, 0.0f, 1.0f); }
-  static constexpr Color Gray() { return Color(0.5f, 0.5f, 0.5f, 1.0f); }
-  static constexpr Color DarkGray() { return Color(0.2f, 0.2f, 0.2f, 1.0f); }
-  static constexpr Color LightGray() { return Color(0.8f, 0.8f, 0.8f, 1.0f); }
-  static constexpr Color Clear() { return Color(0.0f, 0.0f, 0.0f, 0.0f); }
+  static constexpr Color White() {
+    return Color(1.0f, 1.0f, 1.0f, 1.0f);
+  }
+  static constexpr Color Black() {
+    return Color(0.0f, 0.0f, 0.0f, 1.0f);
+  }
+  static constexpr Color Red() {
+    return Color(1.0f, 0.0f, 0.0f, 1.0f);
+  }
+  static constexpr Color Green() {
+    return Color(0.0f, 1.0f, 0.0f, 1.0f);
+  }
+  static constexpr Color Blue() {
+    return Color(0.0f, 0.0f, 1.0f, 1.0f);
+  }
+  static constexpr Color Yellow() {
+    return Color(1.0f, 1.0f, 0.0f, 1.0f);
+  }
+  static constexpr Color Cyan() {
+    return Color(0.0f, 1.0f, 1.0f, 1.0f);
+  }
+  static constexpr Color Magenta() {
+    return Color(1.0f, 0.0f, 1.0f, 1.0f);
+  }
+  static constexpr Color Orange() {
+    return Color(1.0f, 0.5f, 0.0f, 1.0f);
+  }
+  static constexpr Color Gray() {
+    return Color(0.5f, 0.5f, 0.5f, 1.0f);
+  }
+  static constexpr Color DarkGray() {
+    return Color(0.2f, 0.2f, 0.2f, 1.0f);
+  }
+  static constexpr Color LightGray() {
+    return Color(0.8f, 0.8f, 0.8f, 1.0f);
+  }
+  static constexpr Color Clear() {
+    return Color(0.0f, 0.0f, 0.0f, 0.0f);
+  }
 };
 
 }  // namespace engine::renderer

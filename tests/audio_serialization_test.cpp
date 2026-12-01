@@ -1,8 +1,8 @@
-#include <gtest/gtest.h>
-
 #include "engine/audio/audio_engine.h"
 #include "engine/serialization/project_manifest.h"
 #include "engine/serialization/save_state.h"
+
+#include <gtest/gtest.h>
 
 namespace {
 

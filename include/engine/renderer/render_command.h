@@ -1,11 +1,11 @@
 #ifndef ENGINE_RENDERER_RENDER_COMMAND_H_
 #define ENGINE_RENDERER_RENDER_COMMAND_H_
 
-#include <cstdint>
-#include <memory>
-
 #include "engine/renderer/color.h"
 #include "engine/renderer/vertex_array.h"
+
+#include <cstdint>
+#include <memory>
 
 namespace engine::renderer {
 
@@ -23,8 +23,8 @@ class RenderCommand {
   /**
    * @brief Sets the rendering viewport dimensions.
    */
-  static void SetViewport(std::uint32_t x, std::uint32_t y,
-                          std::uint32_t width, std::uint32_t height);
+  static void SetViewport(std::uint32_t x, std::uint32_t y, std::uint32_t width,
+                          std::uint32_t height);
 
   /**
    * @brief Sets the clear color for the frame buffer.

@@ -3,8 +3,7 @@
 namespace engine::core {
 
 Clock::Clock()
-    : start_time_(std::chrono::high_resolution_clock::now()),
-      last_tick_time_(start_time_) {}
+    : start_time_(std::chrono::high_resolution_clock::now()), last_tick_time_(start_time_) {}
 
 Timestep Clock::Tick() {
   auto current_time = std::chrono::high_resolution_clock::now();

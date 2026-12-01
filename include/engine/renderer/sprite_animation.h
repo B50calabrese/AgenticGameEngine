@@ -31,8 +31,7 @@ struct SpriteAnimation {
     }
   }
 
-  void GetFrameUVs(engine::math::Vector2* out_uv_min,
-                   engine::math::Vector2* out_uv_max) const {
+  void GetFrameUVs(engine::math::Vector2* out_uv_min, engine::math::Vector2* out_uv_max) const {
     const int count = frame_count > 0 ? frame_count : 1;
     const float inv = 1.0f / static_cast<float>(count);
     const float u0 = static_cast<float>(current_frame) * inv;

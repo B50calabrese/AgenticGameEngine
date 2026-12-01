@@ -1,13 +1,13 @@
 #ifndef ENGINE_RENDERER_FONT_H_
 #define ENGINE_RENDERER_FONT_H_
 
-#include <memory>
-#include <string>
-#include <unordered_map>
-
 #include "engine/math/vector2.h"
 #include "engine/renderer/color.h"
 #include "engine/renderer/texture.h"
+
+#include <memory>
+#include <string>
+#include <unordered_map>
 
 // No third-party headers in public API!
 
@@ -43,8 +43,8 @@ class Font {
    * @param char_count Number of consecutive codepoints to pack (default 96).
    * @return Shared pointer to Font instance, or nullptr on failure.
    */
-  static std::shared_ptr<Font> Load(const std::string& path, int pixel_height,
-                                    int first_char = 32, int char_count = 96);
+  static std::shared_ptr<Font> Load(const std::string& path, int pixel_height, int first_char = 32,
+                                    int char_count = 96);
 
   /**
    * @brief Render a string at a given position.
@@ -52,19 +52,18 @@ class Font {
    * @param position Bottom‑left corner of the first glyph.
    * @param color Tint to apply.
    */
-  void DrawString(const std::string& text,
-                  const engine::math::Vector2& position,
-                  const Color& color,
-                  float rotation_radians = 0.0f) const;
+  void DrawString(const std::string& text, const engine::math::Vector2& position,
+                  const Color& color, float rotation_radians = 0.0f) const;
 
-  const std::shared_ptr<Texture2D>& GetAtlasTexture() const { return atlas_texture_; }
+  const std::shared_ptr<Texture2D>& GetAtlasTexture() const {
+    return atlas_texture_;
+  }
 
  private:
   // Constructor can be used via std::make_shared; keep it public for simplicity.
   Font() = default;
 
-  bool Initialize(const std::string& path, int pixel_height,
-                  int first_char, int char_count);
+  bool Initialize(const std::string& path, int pixel_height, int first_char, int char_count);
 
   std::shared_ptr<Texture2D> atlas_texture_;
   std::unordered_map<char, GlyphMetrics> glyphs_;

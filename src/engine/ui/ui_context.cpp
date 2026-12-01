@@ -9,13 +9,11 @@ namespace engine::ui {
 void UIContext::BeginFrame(float viewport_height) {
   const auto raw_pos = engine::input::Input::GetMousePosition();
   const engine::math::Vector2 ui_pos(raw_pos.x, viewport_height - raw_pos.y);
-  const bool is_down = engine::input::Input::IsMouseButtonPressed(
-      engine::input::MouseButton::Left);
+  const bool is_down = engine::input::Input::IsMouseButtonPressed(engine::input::MouseButton::Left);
   BeginFrame(ui_pos, is_down);
 }
 
-void UIContext::BeginFrame(const engine::math::Vector2& mouse_pos,
-                           bool mouse_down) {
+void UIContext::BeginFrame(const engine::math::Vector2& mouse_pos, bool mouse_down) {
   prev_mouse_pos_ = mouse_pos_;
   prev_mouse_down_ = mouse_down_;
   mouse_pos_ = mouse_pos;
@@ -46,27 +44,23 @@ bool UIContext::IsDragging(const std::string& id, const Rect& bounds,
   return false;
 }
 
-void UIContext::Panel(const Rect& bounds,
-                      const engine::renderer::Color& bg_color,
-                      const engine::renderer::Color& border_color,
-                      float border_thickness,
+void UIContext::Panel(const Rect& bounds, const engine::renderer::Color& bg_color,
+                      const engine::renderer::Color& border_color, float border_thickness,
                       const std::shared_ptr<engine::renderer::Texture2D>& texture) const {
   if (texture) {
     engine::renderer::PrimitiveRenderer::DrawTexturedQuad(
         {bounds.x, bounds.y}, {bounds.width, bounds.height}, texture, bg_color);
   } else {
-    engine::renderer::PrimitiveRenderer::DrawQuad(
-        {bounds.x, bounds.y}, {bounds.width, bounds.height}, bg_color);
+    engine::renderer::PrimitiveRenderer::DrawQuad({bounds.x, bounds.y},
+                                                  {bounds.width, bounds.height}, bg_color);
   }
   if (border_color.a > 0.0f && border_thickness > 0.0f) {
     engine::renderer::PrimitiveRenderer::DrawRectOutline(
-        bounds.x, bounds.y, bounds.width, bounds.height, border_color,
-        border_thickness);
+        bounds.x, bounds.y, bounds.width, bounds.height, border_color, border_thickness);
   }
 }
 
-void UIContext::Label(const std::string& text,
-                      const engine::math::Vector2& position,
+void UIContext::Label(const std::string& text, const engine::math::Vector2& position,
                       const std::shared_ptr<engine::renderer::Font>& font,
                       const engine::renderer::Color& color) const {
   if (font) {
@@ -74,8 +68,7 @@ void UIContext::Label(const std::string& text,
   }
 }
 
-bool UIContext::Button(const std::string& id, const Rect& bounds,
-                       const std::string& label,
+bool UIContext::Button(const std::string& id, const Rect& bounds, const std::string& label,
                        const std::shared_ptr<engine::renderer::Font>& font,
                        const ButtonStyle& style) {
   const bool hovered = IsHovered(bounds);
@@ -101,8 +94,7 @@ bool UIContext::Button(const std::string& id, const Rect& bounds,
 
   Panel(bounds, fill, style.border_color, 1.5f, style.texture);
   if (font && !label.empty()) {
-    const engine::math::Vector2 text_pos(
-        bounds.x + 12.0f, bounds.y + bounds.height * 0.35f);
+    const engine::math::Vector2 text_pos(bounds.x + 12.0f, bounds.y + bounds.height * 0.35f);
     font->DrawString(label, text_pos, style.text_color);
   }
 

@@ -1,10 +1,10 @@
 #ifndef ENGINE_RENDERER_OPENGL_FRAMEBUFFER_H_
 #define ENGINE_RENDERER_OPENGL_FRAMEBUFFER_H_
 
+#include "engine/renderer/framebuffer.h"
+
 #include <cstdint>
 #include <memory>
-
-#include "engine/renderer/framebuffer.h"
 
 namespace engine::renderer {
 
@@ -29,7 +29,9 @@ class OpenGLFramebuffer : public Framebuffer {
   const FramebufferSpecification& GetSpecification() const override {
     return spec_;
   }
-  bool IsComplete() const override { return is_complete_; }
+  bool IsComplete() const override {
+    return is_complete_;
+  }
 
  private:
   void Invalidate();

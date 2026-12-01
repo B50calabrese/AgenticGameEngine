@@ -1,10 +1,10 @@
 #ifndef ENGINE_RENDERER_VERTEX_ARRAY_H_
 #define ENGINE_RENDERER_VERTEX_ARRAY_H_
 
+#include "engine/renderer/buffer.h"
+
 #include <memory>
 #include <vector>
-
-#include "engine/renderer/buffer.h"
 
 namespace engine::renderer {
 

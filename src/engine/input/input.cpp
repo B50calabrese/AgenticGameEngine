@@ -1,9 +1,9 @@
 #include "engine/input/input.h"
 
+#include "engine/platform/window.h"
+
 #include <cmath>
 #include <unordered_map>
-
-#include "engine/platform/window.h"
 
 #if defined(ENGINE_ENABLE_GLFW)
 #include <GLFW/glfw3.h>
@@ -49,7 +49,9 @@ void Input::SetTargetWindow(engine::platform::Window* window) {
   g_target_window = window;
 }
 
-engine::platform::Window* Input::GetTargetWindow() { return g_target_window; }
+engine::platform::Window* Input::GetTargetWindow() {
+  return g_target_window;
+}
 
 void Input::Update() {
   for (auto& [name, state] : g_actions) {
@@ -67,8 +69,7 @@ bool Input::IsKeyPressed(KeyCode key) {
   if (!g_target_window) {
     return false;
   }
-  auto* glfw_window =
-      static_cast<GLFWwindow*>(g_target_window->GetNativeWindow());
+  auto* glfw_window = static_cast<GLFWwindow*>(g_target_window->GetNativeWindow());
   if (!glfw_window) {
     return false;
   }
@@ -85,8 +86,7 @@ bool Input::IsMouseButtonPressed(MouseButton button) {
   if (!g_target_window) {
     return false;
   }
-  auto* glfw_window =
-      static_cast<GLFWwindow*>(g_target_window->GetNativeWindow());
+  auto* glfw_window = static_cast<GLFWwindow*>(g_target_window->GetNativeWindow());
   if (!glfw_window) {
     return false;
   }
@@ -103,36 +103,38 @@ engine::math::Vector2 Input::GetMousePosition() {
   if (!g_target_window) {
     return engine::math::Vector2(0.0f, 0.0f);
   }
-  auto* glfw_window =
-      static_cast<GLFWwindow*>(g_target_window->GetNativeWindow());
+  auto* glfw_window = static_cast<GLFWwindow*>(g_target_window->GetNativeWindow());
   if (!glfw_window) {
     return engine::math::Vector2(0.0f, 0.0f);
   }
   double xpos = 0.0;
   double ypos = 0.0;
   glfwGetCursorPos(glfw_window, &xpos, &ypos);
-  return engine::math::Vector2(static_cast<float>(xpos),
-                               static_cast<float>(ypos));
+  return engine::math::Vector2(static_cast<float>(xpos), static_cast<float>(ypos));
 #else
   return engine::math::Vector2(0.0f, 0.0f);
 #endif
 }
 
-float Input::GetMouseX() { return GetMousePosition().x; }
+float Input::GetMouseX() {
+  return GetMousePosition().x;
+}
 
-float Input::GetMouseY() { return GetMousePosition().y; }
+float Input::GetMouseY() {
+  return GetMousePosition().y;
+}
 
-void Input::BindAction(const std::string& action,
-                       const std::vector<KeyCode>& keys) {
+void Input::BindAction(const std::string& action, const std::vector<KeyCode>& keys) {
   g_actions[action].keys = keys;
 }
 
-void Input::BindActionGamepad(const std::string& action, GamepadButton button,
-                              int gamepad_id) {
+void Input::BindActionGamepad(const std::string& action, GamepadButton button, int gamepad_id) {
   g_actions[action].gamepad_buttons.push_back({button, gamepad_id});
 }
 
-void Input::ClearActions() { g_actions.clear(); }
+void Input::ClearActions() {
+  g_actions.clear();
+}
 
 bool Input::IsActionPressed(const std::string& action) {
   auto it = g_actions.find(action);
@@ -218,6 +220,8 @@ void Input::SetSimulatedKeyState(KeyCode key, bool pressed) {
   g_simulated_keys[static_cast<int>(key)] = pressed;
 }
 
-void Input::ClearSimulatedKeyStates() { g_simulated_keys.clear(); }
+void Input::ClearSimulatedKeyStates() {
+  g_simulated_keys.clear();
+}
 
 }  // namespace engine::input

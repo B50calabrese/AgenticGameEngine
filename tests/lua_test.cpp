@@ -1,6 +1,6 @@
-#include <gtest/gtest.h>
-
 #include "engine/scripting/lua_state.h"
+
+#include <gtest/gtest.h>
 
 namespace engine::scripting {
 namespace {
@@ -33,7 +33,9 @@ TEST(LuaStateTest, CallFunctionAndEngineBindings) {
       counter = counter + 1
       engine.log("tick from lua")
     end
-  )", &err)) << err;
+  )",
+                                &err))
+      << err;
 
   EXPECT_TRUE(lua.CallFunction("on_tick", &err)) << err;
   EXPECT_DOUBLE_EQ(lua.GetGlobalNumber("counter"), 1.0);

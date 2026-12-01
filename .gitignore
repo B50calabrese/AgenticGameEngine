@@ -15,6 +15,7 @@ CTestTestfile.cmake
 *.swp
 *.swo
 *~
+imgui.ini
 
 # Compiled object and archive files
 *.o

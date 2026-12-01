@@ -1,11 +1,11 @@
 ---
 name: google-cpp-style
-description: Comprehensive Google C++ Style Guide rules, formatting standards, naming conventions, and memory safety mandates for engine development.
+description: Canonical Google C++17 Style Guide rules, naming, formatting, header isolation, and RAII memory ownership standards for engine code.
 ---
 
 # Google C++ Style Guide for Game Engine Development
 
-All C++ source and header files must conform to Google's C++ best practices.
+This skill is the **single source of truth** for C++17 coding conventions across `include/`, `src/`, `tests/`, and `demos/`.
 
 ---
 
@@ -13,75 +13,49 @@ All C++ source and header files must conform to Google's C++ best practices.
 
 | Entity | Convention | Example |
 | :--- | :--- | :--- |
-| **Types / Classes / Structs** | `PascalCase` | `class RenderQueue;`, `struct TransformComponent;` |
+| **Types / Classes / Structs / Enums** | `PascalCase` | `class RenderQueue;`, `struct TransformComponent;` |
 | **Functions / Methods** | `PascalCase` | `void Initialize();`, `EntityID CreateEntity();` |
-| **Variables / Locals** | `snake_case` | `float delta_time = 0.016f;`, `size_t entity_count;` |
-| **Parameters** | `snake_case` | `void SetPosition(const Vector3& position);` |
+| **Variables / Locals / Parameters** | `snake_case` | `float delta_time = 0.016f;`, `const Vector3& position` |
 | **Private / Protected Members** | `snake_case_` (trailing underscore) | `std::vector<EntityID> active_entities_;` |
-| **Constants & Enum Values** | `kPascalCase` | `constexpr size_t kMaxBatchQuads = 10000;` |
+| **Constants & Enumerators** | `kPascalCase` | `constexpr size_t kMaxBatchQuads = 10000;`, `State::kIdle` |
 | **Namespaces** | `snake_case` | `namespace engine::ecs { ... }` |
+| **Macros** | `ALL_CAPS` (keep to minimum) | `ENGINE_ASSERT`, `ENGINE_LOG_INFO` |
 | **Source / Header Files** | `snake_case` | `batch_renderer.h`, `transform_component.cpp` |
-| **Directories** | Pure lowercase alphabet (no underscores/hyphens) | `include/engine/renderer/`, `src/engine/ecs/` |
+| **Engine Subsystem Directories** | Pure lowercase alphabet (no hyphens/underscores) | `include/engine/renderer/`, `src/engine/ecs/` |
 
 ---
 
 ## 2. Formatting & Control Flow
 
-1. **Always Use Braces**:
-   Never omit curly braces on single-line control structures:
-   ```cpp
-   // CORRECT:
-   if (!is_initialized_) {
-     return false;
-   }
-
-   // FORBIDDEN:
-   if (!is_initialized_) return false;
-   ```
-2. **Column Limit & Indentation**:
-   * Indent by 2 spaces (no tabs).
-   * Column limit: 80-100 characters.
-3. **Automated Formatting**:
-   * Format all changes using `.clang-format`:
-     ```bash
-     find include src tests demos -name "*.h" -o -name "*.cpp" | xargs clang-format -i
-     ```
+1. **Always Use Braces**: Never omit curly braces `{}` on `if`, `else`, `for`, or `while` statements, even for single-line bodies.
+2. **Indentation & Width**: 2-space indentation (no tabs), 100-character column limit (enforced by `.clang-format`).
+3. **Automated Formatting**: Run `make format` (or `clang-format --dry-run --Werror` in CI) across `include/`, `src/`, `tests/`, and `demos/`.
 
 ---
 
 ## 3. Function Parameters & Output Semantics
 
-* **Input parameters**: Pass value types (`int`, `float`, `enum`) by value. Pass objects by `const T&`.
-* **Output parameters**: Use non-const pointers (`T*`), never non-const references (`T&`):
-  ```cpp
-  // CORRECT:
-  bool QueryIntersection(const Ray& ray, HitResult* out_hit);
-
-  // FORBIDDEN:
-  bool QueryIntersection(const Ray& ray, HitResult& out_hit);
-  ```
-* Callers can immediately see at the call site that an argument may be mutated:
-  `QueryIntersection(ray, &hit_result);`
+* **Inputs**: Pass cheap primitives (`int`, `float`, `enum`) by value; pass objects by `const T&`.
+* **Outputs**: Pass mutated output parameters as non-const pointers (`T* out_value`), never non-const references (`T&`), so mutation is explicit at call sites (`QueryIntersection(ray, &hit)`).
 
 ---
 
-## 4. Header Files & Namespaces
+## 4. Header Isolation & Namespaces
 
-1. **Include Guards**:
-   Use standard path-based `#ifndef` / `#define` / `#endif` or `#pragma once`.
-2. **Order of Includes**:
-   * Related header (`#include "engine/renderer/batch_renderer.h"`)
-   * C system headers (`<cstdint>`, `<cmath>`)
-   * C++ standard library headers (`<vector>`, `<memory>`, `<string>`)
-   * Third-party library headers (`<glad/glad.h>`, `<GLFW/glfw3.h>`)
-   * Project internal headers (`#include "engine/core/log.h"`)
-3. **No `using namespace` in Headers**:
-   Never write `using namespace std;` or `using namespace engine;` in header files. Use explicit scoping (`std::string`, `engine::ecs::Registry`).
+1. **Include Guards**: Use path-based `#ifndef` / `#define` / `#endif` or `#pragma once`.
+2. **Include Order** (enforced by `.clang-format`):
+   1. Related engine header (`"engine/..."`)
+   2. C/C++ standard library headers (`<cstdint>`, `<memory>`, `<vector>`)
+   3. Third-party headers (`<glad/glad.h>`, `<GLFW/glfw3.h>` — **`src/` only, forbidden in `include/engine/`**)
+3. **Namespaces**: Encapsulate engine code in `namespace engine` (or `engine::<subsystem>`). `using namespace` directives in header files are **strictly forbidden**.
+4. **Doxygen Comments**: Public APIs in `include/engine/` must carry `/** ... */` Doxygen comments documenting parameters, return values, and ownership invariants.
 
 ---
 
-## 5. Memory Management & RAII
+## 5. Memory Ownership & RAII
 
-* Every resource (OpenGL texture ID, shader program, window handle, file handle) must be encapsulated in an RAII wrapper with clear move semantics and deleted copy constructors if unique.
-* Use `std::unique_ptr` for exclusive ownership.
-* Avoid raw owning pointers (`new` / `delete`).
+* **Strict RAII**: Wrap every OS handle, OpenGL buffer/shader/texture ID, file stream, or Lua state in an RAII type with explicit move semantics and deleted copy operations where unique.
+* **Smart vs. Observer Pointers**:
+  * Exclusive ownership: `std::unique_ptr<T>`
+  * Shared ownership: `std::shared_ptr<T>` (use intentionally; avoid cycles)
+  * Non-owning access: raw observer pointer (`T*`) or reference (`const T&`); **never `new` or `delete` raw owning pointers**.

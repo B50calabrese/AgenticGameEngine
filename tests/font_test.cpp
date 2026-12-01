@@ -1,7 +1,8 @@
-#include <filesystem>
-#include <gtest/gtest.h>
-
 #include "engine/renderer/font.h"
+
+#include <filesystem>
+
+#include <gtest/gtest.h>
 
 namespace engine::renderer {
 namespace {

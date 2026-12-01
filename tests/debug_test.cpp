@@ -1,7 +1,7 @@
-#include <gtest/gtest.h>
-
 #include "engine/debug/dev_console.h"
 #include "engine/debug/stats_overlay.h"
+
+#include <gtest/gtest.h>
 
 namespace engine::debug {
 namespace {
@@ -9,13 +9,12 @@ namespace {
 TEST(DevConsoleTest, RegisterAndExecuteCommands) {
   DevConsole console;
   int value = 0;
-  console.RegisterCommand("set", "Set value",
-                          [&](const std::vector<std::string>& args) {
-                            if (!args.empty()) {
-                              value = std::stoi(args[0]);
-                            }
-                            return "ok";
-                          });
+  console.RegisterCommand("set", "Set value", [&](const std::vector<std::string>& args) {
+    if (!args.empty()) {
+      value = std::stoi(args[0]);
+    }
+    return "ok";
+  });
 
   EXPECT_TRUE(console.Execute("set 42"));
   EXPECT_EQ(value, 42);

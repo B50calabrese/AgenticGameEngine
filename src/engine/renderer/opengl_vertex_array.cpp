@@ -62,8 +62,7 @@ void OpenGLVertexArray::Unbind() const {
 #endif
 }
 
-void OpenGLVertexArray::AddVertexBuffer(
-    const std::shared_ptr<VertexBuffer>& vertex_buffer) {
+void OpenGLVertexArray::AddVertexBuffer(const std::shared_ptr<VertexBuffer>& vertex_buffer) {
   ENGINE_ASSERT(!vertex_buffer->GetLayout().GetElements().empty(),
                 "Vertex Buffer has no layout specified!");
 
@@ -75,12 +74,9 @@ void OpenGLVertexArray::AddVertexBuffer(
   for (const auto& element : layout) {
     glEnableVertexAttribArray(vertex_buffer_index_);
     glVertexAttribPointer(
-        vertex_buffer_index_,
-        static_cast<GLint>(element.GetComponentCount()),
-        ShaderDataTypeToOpenGLBaseType(element.type),
-        element.normalized ? GL_TRUE : GL_FALSE,
-        static_cast<GLsizei>(layout.GetStride()),
-        reinterpret_cast<const void*>(element.offset));
+        vertex_buffer_index_, static_cast<GLint>(element.GetComponentCount()),
+        ShaderDataTypeToOpenGLBaseType(element.type), element.normalized ? GL_TRUE : GL_FALSE,
+        static_cast<GLsizei>(layout.GetStride()), reinterpret_cast<const void*>(element.offset));
     ++vertex_buffer_index_;
   }
 #endif
@@ -88,8 +84,7 @@ void OpenGLVertexArray::AddVertexBuffer(
   vertex_buffers_.push_back(vertex_buffer);
 }
 
-void OpenGLVertexArray::SetIndexBuffer(
-    const std::shared_ptr<IndexBuffer>& index_buffer) {
+void OpenGLVertexArray::SetIndexBuffer(const std::shared_ptr<IndexBuffer>& index_buffer) {
 #if defined(ENGINE_ENABLE_OPENGL) || defined(ENGINE_ENABLE_GLFW)
   glBindVertexArray(renderer_id_);
   index_buffer->Bind();

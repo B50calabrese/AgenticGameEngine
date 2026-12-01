@@ -23,8 +23,7 @@ inline std::uint32_t EntityGeneration(EntityId id) {
 }
 
 inline EntityId MakeEntityId(std::uint32_t index, std::uint32_t generation) {
-  return (index & kEntityIndexMask) |
-         ((generation & kEntityGenMask) << kEntityIndexBits);
+  return (index & kEntityIndexMask) | ((generation & kEntityGenMask) << kEntityIndexBits);
 }
 
 /**
@@ -66,7 +65,9 @@ class EntityManager {
     return generations_[index] == EntityGeneration(id);
   }
 
-  std::size_t AliveCount() const { return alive_count_; }
+  std::size_t AliveCount() const {
+    return alive_count_;
+  }
 
  private:
   std::vector<std::uint32_t> generations_;

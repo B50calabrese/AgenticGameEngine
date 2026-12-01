@@ -1,9 +1,9 @@
+#include "engine/engine.h"
+#include "engine/renderer/font.h"
+
 #include <cstdlib>
 #include <iostream>
 #include <string>
-
-#include "engine/engine.h"
-#include "engine/renderer/font.h"
 
 int main(int argc, char** argv) {
   int max_frames = -1;
@@ -24,8 +24,7 @@ int main(int argc, char** argv) {
   }
 
   engine::renderer::PrimitiveRenderer::Initialize();
-  engine::renderer::RenderCommand::SetViewport(0, 0, window->GetWidth(),
-                                               window->GetHeight());
+  engine::renderer::RenderCommand::SetViewport(0, 0, window->GetWidth(), window->GetHeight());
 
   const std::string font_path = "thirdparty/fonts/Quicksand-Regular.ttf";
   auto font_large = engine::renderer::Font::Load(font_path, 48);
@@ -50,18 +49,17 @@ int main(int argc, char** argv) {
     engine::renderer::RenderCommand::Clear();
 
     engine::renderer::PrimitiveRenderer::ResetStats();
-    engine::renderer::PrimitiveRenderer::BeginBatch(
-        static_cast<float>(window->GetWidth()),
-        static_cast<float>(window->GetHeight()));
+    engine::renderer::PrimitiveRenderer::BeginBatch(static_cast<float>(window->GetWidth()),
+                                                    static_cast<float>(window->GetHeight()));
 
     font_large->DrawString("Agentic Game Engine", {80.0f, 400.0f},
                            engine::renderer::Color::White());
-    font_small->DrawString("TrueType Font & Glyph Atlas Rendering (REND-04)",
-                           {80.0f, 340.0f}, engine::renderer::Color::Cyan());
-    font_small->DrawString("ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789 !@#$%",
-                           {80.0f, 260.0f}, engine::renderer::Color::Yellow());
-    font_small->DrawString("Rotated Text!", {600.0f, 160.0f},
-                           engine::renderer::Color::Green(), 0.25f);
+    font_small->DrawString("TrueType Font & Glyph Atlas Rendering (REND-04)", {80.0f, 340.0f},
+                           engine::renderer::Color::Cyan());
+    font_small->DrawString("ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789 !@#$%", {80.0f, 260.0f},
+                           engine::renderer::Color::Yellow());
+    font_small->DrawString("Rotated Text!", {600.0f, 160.0f}, engine::renderer::Color::Green(),
+                           0.25f);
 
     engine::renderer::PrimitiveRenderer::EndBatch();
     window->OnUpdate();

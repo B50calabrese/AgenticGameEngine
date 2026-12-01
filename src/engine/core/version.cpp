@@ -13,8 +13,7 @@ Version GetVersion() {
 }
 
 std::string GetVersionString() {
-  return std::to_string(kVersionMajor) + "." +
-         std::to_string(kVersionMinor) + "." +
+  return std::to_string(kVersionMajor) + "." + std::to_string(kVersionMinor) + "." +
          std::to_string(kVersionPatch);
 }
 

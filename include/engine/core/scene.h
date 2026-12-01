@@ -1,11 +1,11 @@
 #ifndef ENGINE_CORE_SCENE_H_
 #define ENGINE_CORE_SCENE_H_
 
+#include "engine/core/timestep.h"
+
 #include <memory>
 #include <string>
 #include <unordered_map>
-
-#include "engine/core/timestep.h"
 
 namespace engine::core {
 
@@ -18,7 +18,9 @@ class Scene {
 
   virtual void OnEnter() {}
   virtual void OnExit() {}
-  virtual void OnUpdate(Timestep dt) { (void)dt; }
+  virtual void OnUpdate(Timestep dt) {
+    (void)dt;
+  }
   virtual void OnRender() {}
 };
 
@@ -33,8 +35,12 @@ class SceneManager {
   void Update(Timestep dt);
   void Render();
 
-  const std::string& GetCurrentSceneName() const { return current_name_; }
-  Scene* GetCurrentScene() const { return current_scene_; }
+  const std::string& GetCurrentSceneName() const {
+    return current_name_;
+  }
+  Scene* GetCurrentScene() const {
+    return current_scene_;
+  }
 
  private:
   std::unordered_map<std::string, std::unique_ptr<Scene>> scenes_;

@@ -1,14 +1,14 @@
-#include <chrono>
-#include <cmath>
-#include <iostream>
-#include <string>
-#include <thread>
-
 #include "engine/engine.h"
 #include "engine/platform/window.h"
 #include "engine/renderer/color.h"
 #include "engine/renderer/primitive_renderer.h"
 #include "engine/renderer/render_command.h"
+
+#include <chrono>
+#include <cmath>
+#include <iostream>
+#include <string>
+#include <thread>
 
 int main(int argc, char** argv) {
   engine::core::Log::Initialize();
@@ -42,8 +42,7 @@ int main(int argc, char** argv) {
     return 1;
   }
 
-  engine::renderer::RenderCommand::SetViewport(0, 0, window->GetWidth(),
-                                              window->GetHeight());
+  engine::renderer::RenderCommand::SetViewport(0, 0, window->GetWidth(), window->GetHeight());
 
   ENGINE_LOG_INFO("Rendering primitives demo running...");
   if (max_frames > 0) {
@@ -63,10 +62,9 @@ int main(int argc, char** argv) {
 
     // 2. Begin 2D primitive batch with native Matrix4 orthographic projection
     engine::renderer::PrimitiveRenderer::ResetStats();
-    auto ortho = engine::math::Matrix4::Orthographic(
-        0.0f, static_cast<float>(window->GetWidth()),
-        0.0f, static_cast<float>(window->GetHeight()),
-        -1.0f, 1.0f);
+    auto ortho =
+        engine::math::Matrix4::Orthographic(0.0f, static_cast<float>(window->GetWidth()), 0.0f,
+                                            static_cast<float>(window->GetHeight()), -1.0f, 1.0f);
     engine::renderer::PrimitiveRenderer::BeginBatch(ortho);
 
     // Grid lines / background axes
@@ -78,32 +76,29 @@ int main(int argc, char** argv) {
         engine::renderer::Color(0.18f, 0.22f, 0.28f, 1.0f), 2.0f);
 
     // Left Quadrant: Static Quads & Outlines
-    engine::renderer::PrimitiveRenderer::DrawQuad(
-        engine::math::Vector2(60.0f, 320.0f), engine::math::Vector2(140.0f, 100.0f),
-        engine::renderer::Color::Red());
-    engine::renderer::PrimitiveRenderer::DrawQuad(
-        engine::math::Vector2(220.0f, 320.0f), engine::math::Vector2(140.0f, 100.0f),
-        engine::renderer::Color::Green());
-    engine::renderer::PrimitiveRenderer::DrawRectOutline(
-        50.0f, 310.0f, 320.0f, 120.0f,
-        engine::renderer::Color::Yellow(), 2.0f);
+    engine::renderer::PrimitiveRenderer::DrawQuad(engine::math::Vector2(60.0f, 320.0f),
+                                                  engine::math::Vector2(140.0f, 100.0f),
+                                                  engine::renderer::Color::Red());
+    engine::renderer::PrimitiveRenderer::DrawQuad(engine::math::Vector2(220.0f, 320.0f),
+                                                  engine::math::Vector2(140.0f, 100.0f),
+                                                  engine::renderer::Color::Green());
+    engine::renderer::PrimitiveRenderer::DrawRectOutline(50.0f, 310.0f, 320.0f, 120.0f,
+                                                         engine::renderer::Color::Yellow(), 2.0f);
 
     // Center: Animated Rotated Quad
     rotation += 0.02f;
-    engine::renderer::PrimitiveRenderer::DrawRotatedQuad(
-        engine::math::Vector2(480.0f, 270.0f), engine::math::Vector2(120.0f, 120.0f),
-        rotation, engine::renderer::Color::Cyan());
+    engine::renderer::PrimitiveRenderer::DrawRotatedQuad(engine::math::Vector2(480.0f, 270.0f),
+                                                         engine::math::Vector2(120.0f, 120.0f),
+                                                         rotation, engine::renderer::Color::Cyan());
     engine::renderer::PrimitiveRenderer::DrawRotatedQuad(
         engine::math::Vector2(480.0f, 270.0f), engine::math::Vector2(80.0f, 80.0f),
         -rotation * 1.5f, engine::renderer::Color::Magenta());
 
     // Right Quadrant: Circles
-    engine::renderer::PrimitiveRenderer::DrawCircle(
-        engine::math::Vector2(750.0f, 370.0f), 50.0f,
-        engine::renderer::Color::Orange(), 40);
-    engine::renderer::PrimitiveRenderer::DrawCircle(
-        engine::math::Vector2(830.0f, 320.0f), 30.0f,
-        engine::renderer::Color::Blue(), 32);
+    engine::renderer::PrimitiveRenderer::DrawCircle(engine::math::Vector2(750.0f, 370.0f), 50.0f,
+                                                    engine::renderer::Color::Orange(), 40);
+    engine::renderer::PrimitiveRenderer::DrawCircle(engine::math::Vector2(830.0f, 320.0f), 30.0f,
+                                                    engine::renderer::Color::Blue(), 32);
 
     // Bottom Left: Geometric Triangles
     engine::renderer::PrimitiveRenderer::DrawTriangle(
@@ -122,8 +117,7 @@ int main(int argc, char** argv) {
       float ex = center_x + std::cos(angle) * 70.0f;
       float ey = center_y + std::sin(angle) * 70.0f;
       engine::renderer::PrimitiveRenderer::DrawLine(
-          center_x, center_y, ex, ey,
-          engine::renderer::Color(0.7f, 0.3f, 0.9f, 0.8f), 2.0f);
+          center_x, center_y, ex, ey, engine::renderer::Color(0.7f, 0.3f, 0.9f, 0.8f), 2.0f);
     }
 
     // End batch and flush to GPU
@@ -136,10 +130,10 @@ int main(int argc, char** argv) {
     if (max_frames > 0 && frame_count >= max_frames) {
       const auto& stats = engine::renderer::PrimitiveRenderer::GetStats();
       ENGINE_LOG_INFO("Reached target frame limit: " + std::to_string(max_frames));
-      ENGINE_LOG_INFO("Batch Stats: " + std::to_string(stats.draw_calls) +
-                      " draw call(s), " + std::to_string(stats.quad_count) +
-                      " quads, " + std::to_string(stats.triangle_count) +
-                      " triangles, " + std::to_string(stats.line_count) + " lines");
+      ENGINE_LOG_INFO("Batch Stats: " + std::to_string(stats.draw_calls) + " draw call(s), " +
+                      std::to_string(stats.quad_count) + " quads, " +
+                      std::to_string(stats.triangle_count) + " triangles, " +
+                      std::to_string(stats.line_count) + " lines");
       break;
     }
 
@@ -147,7 +141,7 @@ int main(int argc, char** argv) {
   }
 
   engine::renderer::PrimitiveRenderer::Shutdown();
-  ENGINE_LOG_INFO("Primitives demo exited cleanly after " +
-                  std::to_string(frame_count) + " frames.");
+  ENGINE_LOG_INFO("Primitives demo exited cleanly after " + std::to_string(frame_count) +
+                  " frames.");
   return 0;
 }

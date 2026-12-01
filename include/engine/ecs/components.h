@@ -1,15 +1,15 @@
 #ifndef ENGINE_ECS_COMPONENTS_H_
 #define ENGINE_ECS_COMPONENTS_H_
 
-#include <cstdint>
-#include <memory>
-#include <string>
-#include <unordered_map>
-
 #include "engine/math/vector2.h"
 #include "engine/renderer/color.h"
 #include "engine/renderer/sprite_animation.h"
 #include "engine/renderer/texture.h"
+
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <unordered_map>
 
 namespace engine::ecs {
 

@@ -1,10 +1,10 @@
-#include <gtest/gtest.h>
-
 #include "engine/renderer/buffer.h"
 #include "engine/renderer/color.h"
 #include "engine/renderer/primitive_renderer.h"
 #include "engine/renderer/render_queue.h"
 #include "engine/renderer/sprite_animation.h"
+
+#include <gtest/gtest.h>
 
 namespace {
 
@@ -118,10 +118,10 @@ TEST(RenderQueueTest, SubmitAndClearManagesCommandCount) {
   engine::renderer::RenderQueue queue;
   EXPECT_EQ(queue.GetCommandCount(), 0u);
 
-  queue.SubmitQuad(engine::math::Vector2(0.0f, 0.0f),
-                   engine::math::Vector2(10.0f, 10.0f), Color::Red(), 1.0f);
-  queue.SubmitQuad(engine::math::Vector2(5.0f, 5.0f),
-                   engine::math::Vector2(10.0f, 10.0f), Color::Blue(), 0.0f);
+  queue.SubmitQuad(engine::math::Vector2(0.0f, 0.0f), engine::math::Vector2(10.0f, 10.0f),
+                   Color::Red(), 1.0f);
+  queue.SubmitQuad(engine::math::Vector2(5.0f, 5.0f), engine::math::Vector2(10.0f, 10.0f),
+                   Color::Blue(), 0.0f);
   EXPECT_EQ(queue.GetCommandCount(), 2u);
 
   queue.Clear();

@@ -4,11 +4,11 @@
 #include <glad/glad.h>
 #endif
 
-#include <stb_image.h>
-
 #include "engine/core/assert.h"
 #include "engine/core/log.h"
 #include "engine/renderer/render_command.h"
+
+#include <stb_image.h>
 
 namespace engine::renderer {
 
@@ -60,8 +60,7 @@ std::uint32_t BytesPerPixel(TextureFormat format) {
 
 }  // namespace
 
-std::shared_ptr<Texture2D> Texture2D::Create(
-    const TextureSpecification& specification) {
+std::shared_ptr<Texture2D> Texture2D::Create(const TextureSpecification& specification) {
   return std::make_shared<OpenGLTexture2D>(specification);
 }
 
@@ -70,9 +69,7 @@ std::shared_ptr<Texture2D> Texture2D::Create(const std::string& path) {
 }
 
 OpenGLTexture2D::OpenGLTexture2D(const TextureSpecification& specification)
-    : specification_(specification),
-      width_(specification.width),
-      height_(specification.height) {
+    : specification_(specification), width_(specification.width), height_(specification.height) {
 #if defined(ENGINE_ENABLE_OPENGL) || defined(ENGINE_ENABLE_GLFW)
   if (!RenderCommand::IsInitialized()) {
     return;
@@ -89,9 +86,8 @@ OpenGLTexture2D::OpenGLTexture2D(const TextureSpecification& specification)
 
   GLenum internal_format = TextureFormatToOpenGLInternal(specification_.format);
   GLenum data_format = TextureFormatToOpenGLData(specification_.format);
-  glTexImage2D(GL_TEXTURE_2D, 0, static_cast<GLint>(internal_format),
-               static_cast<GLsizei>(width_), static_cast<GLsizei>(height_), 0,
-               data_format, GL_UNSIGNED_BYTE, nullptr);
+  glTexImage2D(GL_TEXTURE_2D, 0, static_cast<GLint>(internal_format), static_cast<GLsizei>(width_),
+               static_cast<GLsizei>(height_), 0, data_format, GL_UNSIGNED_BYTE, nullptr);
 
   is_loaded_ = true;
 #endif
@@ -140,8 +136,8 @@ OpenGLTexture2D::OpenGLTexture2D(const std::string& path) : path_(path) {
     GLenum internal_format = TextureFormatToOpenGLInternal(specification_.format);
     GLenum data_format = TextureFormatToOpenGLData(specification_.format);
     glTexImage2D(GL_TEXTURE_2D, 0, static_cast<GLint>(internal_format),
-                 static_cast<GLsizei>(width_), static_cast<GLsizei>(height_), 0,
-                 data_format, GL_UNSIGNED_BYTE, data);
+                 static_cast<GLsizei>(width_), static_cast<GLsizei>(height_), 0, data_format,
+                 GL_UNSIGNED_BYTE, data);
     glGenerateMipmap(GL_TEXTURE_2D);
 
     is_loaded_ = true;
@@ -173,8 +169,7 @@ void OpenGLTexture2D::SetData(const void* data, std::uint32_t size) {
   glBindTexture(GL_TEXTURE_2D, renderer_id_);
   GLenum data_format = TextureFormatToOpenGLData(specification_.format);
   glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, static_cast<GLsizei>(width_),
-                  static_cast<GLsizei>(height_), data_format, GL_UNSIGNED_BYTE,
-                  data);
+                  static_cast<GLsizei>(height_), data_format, GL_UNSIGNED_BYTE, data);
   if (specification_.generate_mips) {
     glGenerateMipmap(GL_TEXTURE_2D);
   }

@@ -1,22 +1,21 @@
 #include "engine/renderer/font.h"
-#include "engine/renderer/texture.h"
+
 #include "engine/renderer/primitive_renderer.h"
+#include "engine/renderer/texture.h"
 
 #include <cmath>
+#include <cstring>
 #include <fstream>
 #include <vector>
-#include <cstring>
 
 // stb_truetype implementation
 // #define STB_TRUETYPE_IMPLEMENTATION
 #include "stb_truetype.h"
 
-#include "stb_truetype.h"
-
 namespace engine::renderer {
 
-std::shared_ptr<Font> Font::Load(const std::string& path, int pixel_height,
-                                 int first_char, int char_count) {
+std::shared_ptr<Font> Font::Load(const std::string& path, int pixel_height, int first_char,
+                                 int char_count) {
   auto font = std::shared_ptr<Font>(new Font());
   if (font->Initialize(path, pixel_height, first_char, char_count)) {
     return font;
@@ -24,8 +23,7 @@ std::shared_ptr<Font> Font::Load(const std::string& path, int pixel_height,
   return nullptr;
 }
 
-bool Font::Initialize(const std::string& path, int pixel_height,
-                      int first_char, int char_count) {
+bool Font::Initialize(const std::string& path, int pixel_height, int first_char, int char_count) {
   // Load file into memory
   std::ifstream file(path, std::ios::binary);
   if (!file) {
@@ -36,7 +34,8 @@ bool Font::Initialize(const std::string& path, int pixel_height,
   file.seekg(0, std::ios::beg);
   std::vector<unsigned char> font_data(size);
   file.read(reinterpret_cast<char*>(font_data.data()), size);
-  if (!file) return false;
+  if (!file)
+    return false;
 
   // Init font info
   stbtt_fontinfo font_info;
@@ -80,10 +79,10 @@ bool Font::Initialize(const std::string& path, int pixel_height,
   std::vector<unsigned char> tex_data(pixel_count * 4);
   for (size_t i = 0; i < pixel_count; ++i) {
     unsigned char a = bitmap[i];
-    tex_data[i * 4 + 0] = 255; // R
-    tex_data[i * 4 + 1] = 255; // G
-    tex_data[i * 4 + 2] = 255; // B
-    tex_data[i * 4 + 3] = a;   // A
+    tex_data[i * 4 + 0] = 255;  // R
+    tex_data[i * 4 + 1] = 255;  // G
+    tex_data[i * 4 + 2] = 255;  // B
+    tex_data[i * 4 + 3] = a;    // A
   }
 
   // Create the texture
@@ -93,25 +92,30 @@ bool Font::Initialize(const std::string& path, int pixel_height,
   spec.format = TextureFormat::RGBA8;
   spec.generate_mips = false;
   atlas_texture_ = Texture2D::Create(spec);
-  if (!atlas_texture_) return false;
+  if (!atlas_texture_)
+    return false;
   atlas_texture_->SetData(tex_data.data(), static_cast<std::uint32_t>(tex_data.size()));
 
   // Store glyph metrics
   for (int i = 0; i < char_count; ++i) {
     char c = static_cast<char>(first_char + i);
     const auto& pc = packed_chars[i];
-    glyphs_[c] = {static_cast<float>(pc.x0), static_cast<float>(pc.y0),
-                  static_cast<float>(pc.x1), static_cast<float>(pc.y1),
-                  pc.xoff, pc.yoff, pc.xoff2, pc.yoff2, pc.xadvance};
+    glyphs_[c] = {static_cast<float>(pc.x0),
+                  static_cast<float>(pc.y0),
+                  static_cast<float>(pc.x1),
+                  static_cast<float>(pc.y1),
+                  pc.xoff,
+                  pc.yoff,
+                  pc.xoff2,
+                  pc.yoff2,
+                  pc.xadvance};
   }
 
   return true;
 }
 
-void Font::DrawString(const std::string& text,
-                      const engine::math::Vector2& position,
-                      const Color& color,
-                      float rotation_radians) const {
+void Font::DrawString(const std::string& text, const engine::math::Vector2& position,
+                      const Color& color, float rotation_radians) const {
   float cursor_x = 0.0f;
   const float inv_w = 1.0f / static_cast<float>(atlas_width_);
   const float inv_h = 1.0f / static_cast<float>(atlas_height_);
@@ -133,16 +137,14 @@ void Font::DrawString(const std::string& text,
       const float local_y = -g.yoff2;
       const float rot_x = local_x * cos_r - local_y * sin_r;
       const float rot_y = local_x * sin_r + local_y * cos_r;
-      const engine::math::Vector2 glyph_pos(position.x + rot_x,
-                                            position.y + rot_y);
+      const engine::math::Vector2 glyph_pos(position.x + rot_x, position.y + rot_y);
       const engine::math::Vector2 uv_min(g.x0 * inv_w, g.y1 * inv_h);
       const engine::math::Vector2 uv_max(g.x1 * inv_w, g.y0 * inv_h);
-      PrimitiveRenderer::DrawTexturedQuad(glyph_pos, {w, h}, atlas_texture_,
-                                          uv_min, uv_max, rotation_radians,
-                                          color);
+      PrimitiveRenderer::DrawTexturedQuad(glyph_pos, {w, h}, atlas_texture_, uv_min, uv_max,
+                                          rotation_radians, color);
     }
     cursor_x += g.xadvance;
   }
 }
 
-} // namespace engine::renderer
+}  // namespace engine::renderer

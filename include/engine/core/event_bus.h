@@ -49,8 +49,7 @@ class EventBus {
     }
     auto& vec = it->second;
     vec.erase(
-        std::remove_if(vec.begin(), vec.end(),
-                       [id](const Entry& entry) { return entry.id == id; }),
+        std::remove_if(vec.begin(), vec.end(), [id](const Entry& entry) { return entry.id == id; }),
         vec.end());
     if (vec.empty()) {
       listeners_.erase(it);
@@ -78,7 +77,9 @@ class EventBus {
   /**
    * @brief Removes all subscribers across all events.
    */
-  void Clear() { listeners_.clear(); }
+  void Clear() {
+    listeners_.clear();
+  }
 
   /**
    * @brief Returns the number of active listeners for the named event.

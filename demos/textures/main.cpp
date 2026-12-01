@@ -1,8 +1,8 @@
+#include "engine/engine.h"
+
 #include <cstdint>
 #include <string>
 #include <vector>
-
-#include "engine/engine.h"
 
 namespace {
 
@@ -36,8 +36,7 @@ std::shared_ptr<Texture2D> CreateCheckerboardTexture(std::uint32_t size) {
   }
 
   auto tex = Texture2D::Create(spec);
-  tex->SetData(pixels.data(),
-               static_cast<std::uint32_t>(pixels.size() * sizeof(std::uint32_t)));
+  tex->SetData(pixels.data(), static_cast<std::uint32_t>(pixels.size() * sizeof(std::uint32_t)));
   return tex;
 }
 
@@ -57,14 +56,12 @@ std::shared_ptr<Texture2D> CreateGradientTexture(std::uint32_t size) {
       std::uint8_t a = 255;
       pixels[y * size + x] = (static_cast<std::uint32_t>(a) << 24) |
                              (static_cast<std::uint32_t>(b) << 16) |
-                             (static_cast<std::uint32_t>(g) << 8) |
-                             static_cast<std::uint32_t>(r);
+                             (static_cast<std::uint32_t>(g) << 8) | static_cast<std::uint32_t>(r);
     }
   }
 
   auto tex = Texture2D::Create(spec);
-  tex->SetData(pixels.data(),
-               static_cast<std::uint32_t>(pixels.size() * sizeof(std::uint32_t)));
+  tex->SetData(pixels.data(), static_cast<std::uint32_t>(pixels.size() * sizeof(std::uint32_t)));
   return tex;
 }
 
@@ -125,33 +122,27 @@ int main(int argc, char** argv) {
 
     PrimitiveRenderer::ResetStats();
 
-    auto ortho = Matrix4::Orthographic(
-        0.0f, static_cast<float>(window->GetWidth()),
-        0.0f, static_cast<float>(window->GetHeight()), -1.0f, 1.0f);
+    auto ortho = Matrix4::Orthographic(0.0f, static_cast<float>(window->GetWidth()), 0.0f,
+                                       static_cast<float>(window->GetHeight()), -1.0f, 1.0f);
 
     // Submit out of Z-order to demonstrate RenderQueue Z-sorting:
     // Front-most (z = 2.0) submitted FIRST
-    render_queue.SubmitTexturedQuad(
-        Vector2(420.0f, 210.0f), Vector2(140.0f, 140.0f),
-        checker_tex, Color::Cyan(), /*z_index=*/2.0f, angle);
+    render_queue.SubmitTexturedQuad(Vector2(420.0f, 210.0f), Vector2(140.0f, 140.0f), checker_tex,
+                                    Color::Cyan(), /*z_index=*/2.0f, angle);
 
     // Background (z = 0.0) submitted SECOND
-    render_queue.SubmitTexturedQuad(
-        Vector2(340.0f, 150.0f), Vector2(280.0f, 240.0f),
-        gradient_tex, Color::White(), /*z_index=*/0.0f, 0.0f);
+    render_queue.SubmitTexturedQuad(Vector2(340.0f, 150.0f), Vector2(280.0f, 240.0f), gradient_tex,
+                                    Color::White(), /*z_index=*/0.0f, 0.0f);
 
     // Middle layer (z = 1.0) submitted LAST
-    render_queue.SubmitQuad(
-        Vector2(390.0f, 190.0f), Vector2(180.0f, 180.0f),
-        Color(0.95f, 0.25f, 0.35f, 0.85f), /*z_index=*/1.0f, -angle * 0.5f);
+    render_queue.SubmitQuad(Vector2(390.0f, 190.0f), Vector2(180.0f, 180.0f),
+                            Color(0.95f, 0.25f, 0.35f, 0.85f), /*z_index=*/1.0f, -angle * 0.5f);
 
     // Side-by-side tinted checkerboards
-    render_queue.SubmitTexturedQuad(
-        Vector2(80.0f, 190.0f), Vector2(160.0f, 160.0f),
-        checker_tex, Color::White(), 0.0f);
-    render_queue.SubmitTexturedQuad(
-        Vector2(720.0f, 190.0f), Vector2(160.0f, 160.0f),
-        gradient_tex, Color::Yellow(), 0.0f, -angle);
+    render_queue.SubmitTexturedQuad(Vector2(80.0f, 190.0f), Vector2(160.0f, 160.0f), checker_tex,
+                                    Color::White(), 0.0f);
+    render_queue.SubmitTexturedQuad(Vector2(720.0f, 190.0f), Vector2(160.0f, 160.0f), gradient_tex,
+                                    Color::Yellow(), 0.0f, -angle);
 
     render_queue.Flush(ortho);
 
@@ -161,8 +152,8 @@ int main(int argc, char** argv) {
     if (max_frames > 0 && frame_count >= max_frames) {
       const auto& stats = PrimitiveRenderer::GetStats();
       ENGINE_LOG_INFO("Textures demo reached target frame limit: " + std::to_string(max_frames));
-      ENGINE_LOG_INFO("Batch Stats: " + std::to_string(stats.draw_calls) +
-                      " draw call(s), " + std::to_string(stats.quad_count) + " quads");
+      ENGINE_LOG_INFO("Batch Stats: " + std::to_string(stats.draw_calls) + " draw call(s), " +
+                      std::to_string(stats.quad_count) + " quads");
       break;
     }
   }

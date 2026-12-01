@@ -1,9 +1,9 @@
+#include "engine/engine.h"
+
 #include <algorithm>
 #include <cmath>
 #include <string>
 #include <vector>
-
-#include "engine/engine.h"
 
 namespace {
 
@@ -35,9 +35,8 @@ struct Ball {
   bool stuck_to_paddle = true;
 };
 
-bool CheckCircleAabb(const Vector2& center, float radius,
-                     const Vector2& box_pos, const Vector2& box_size,
-                     Vector2* out_closest) {
+bool CheckCircleAabb(const Vector2& center, float radius, const Vector2& box_pos,
+                     const Vector2& box_size, Vector2* out_closest) {
   float closest_x = Clamp(center.x, box_pos.x, box_pos.x + box_size.x);
   float closest_y = Clamp(center.y, box_pos.y, box_pos.y + box_size.y);
   *out_closest = Vector2(closest_x, closest_y);
@@ -46,8 +45,8 @@ bool CheckCircleAabb(const Vector2& center, float radius,
   return diff.LengthSquared() <= (radius * radius);
 }
 
-void ResetLevel(std::vector<Brick>* bricks, Vector2* paddle_pos, Ball* ball,
-                int* score, int* lives, bool* game_over, bool* won) {
+void ResetLevel(std::vector<Brick>* bricks, Vector2* paddle_pos, Ball* ball, int* score, int* lives,
+                bool* game_over, bool* won) {
   bricks->clear();
   const int rows = 5;
   const int cols = 12;
@@ -57,15 +56,13 @@ void ResetLevel(std::vector<Brick>* bricks, Vector2* paddle_pos, Ball* ball,
   const float brick_w = (kScreenWidth - 2.0f * margin_x - (cols - 1) * padding) / cols;
   const float brick_h = 22.0f;
 
-  const Color row_colors[rows] = {
-      Color::Red(), Color::Orange(), Color::Yellow(), Color::Green(), Color::Cyan()
-  };
+  const Color row_colors[rows] = {Color::Red(), Color::Orange(), Color::Yellow(), Color::Green(),
+                                  Color::Cyan()};
 
   for (int r = 0; r < rows; ++r) {
     for (int c = 0; c < cols; ++c) {
       Brick b;
-      b.position = Vector2(margin_x + c * (brick_w + padding),
-                           top_y - r * (brick_h + padding));
+      b.position = Vector2(margin_x + c * (brick_w + padding), top_y - r * (brick_h + padding));
       b.size = Vector2(brick_w, brick_h);
       b.color = row_colors[r];
       b.alive = true;
@@ -188,7 +185,8 @@ int main(int argc, char** argv) {
           ENGINE_LOG_INFO("Ball missed! Lives remaining: " + std::to_string(lives));
           if (lives <= 0) {
             game_over = true;
-            ENGINE_LOG_WARN("GAME OVER! Final Score: " + std::to_string(score) + " (Press R to restart)");
+            ENGINE_LOG_WARN("GAME OVER! Final Score: " + std::to_string(score) +
+                            " (Press R to restart)");
           } else {
             ball.stuck_to_paddle = true;
             ball.velocity = Vector2(220.0f, 320.0f);
@@ -205,7 +203,8 @@ int main(int argc, char** argv) {
 
           float speed = ball.velocity.Length();
           ball.velocity.x = hit_offset * speed * 0.75f;
-          ball.velocity.y = std::sqrt(std::max(100.0f, speed * speed - ball.velocity.x * ball.velocity.x));
+          ball.velocity.y =
+              std::sqrt(std::max(100.0f, speed * speed - ball.velocity.x * ball.velocity.x));
           ball.position.y = paddle_pos.y + paddle_size.y + ball.radius;
         }
 
@@ -218,7 +217,8 @@ int main(int argc, char** argv) {
           ++alive_count;
 
           Vector2 brick_closest;
-          if (CheckCircleAabb(ball.position, ball.radius, brick.position, brick.size, &brick_closest)) {
+          if (CheckCircleAabb(ball.position, ball.radius, brick.position, brick.size,
+                              &brick_closest)) {
             brick.alive = false;
             --alive_count;
             score += 100;
@@ -235,7 +235,8 @@ int main(int argc, char** argv) {
 
         if (alive_count == 0) {
           won = true;
-          ENGINE_LOG_INFO("YOU WIN! Final Score: " + std::to_string(score) + " (Press R to play again)");
+          ENGINE_LOG_INFO("YOU WIN! Final Score: " + std::to_string(score) +
+                          " (Press R to play again)");
         }
       }
     }
@@ -253,17 +254,16 @@ int main(int argc, char** argv) {
 
     // Life indicators (top-left)
     for (int i = 0; i < lives; ++i) {
-      PrimitiveRenderer::DrawCircle(Vector2(24.0f + i * 22.0f, kScreenHeight - 24.0f),
-                                    7.0f, Color::White(), 16);
+      PrimitiveRenderer::DrawCircle(Vector2(24.0f + i * 22.0f, kScreenHeight - 24.0f), 7.0f,
+                                    Color::White(), 16);
     }
 
     // Bricks
     for (const auto& brick : bricks) {
       if (brick.alive) {
         PrimitiveRenderer::DrawQuad(brick.position, brick.size, brick.color);
-        PrimitiveRenderer::DrawRectOutline(brick.position.x, brick.position.y,
-                                           brick.size.x, brick.size.y,
-                                           Color(0.05f, 0.05f, 0.08f, 0.6f), 1.5f);
+        PrimitiveRenderer::DrawRectOutline(brick.position.x, brick.position.y, brick.size.x,
+                                           brick.size.y, Color(0.05f, 0.05f, 0.08f, 0.6f), 1.5f);
       }
     }
 

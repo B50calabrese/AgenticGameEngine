@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential \
+            cmake \
+            libglfw3-dev \
+            libgl-dev \
+            clang-format
+
+      - name: Check C++ formatting (clang-format)
+        run: |
+          find include src tests demos \( -name '*.h' -o -name '*.cpp' \) -print0 \
+            | xargs -0 clang-format --dry-run --Werror
+
+      - name: Configure CMake
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build engine, tests, and demos
+        run: cmake --build build --parallel "$(nproc)"
+
+      - name: Run unit tests (CTest)
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Verify feature spec gate on pull requests
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: origin/${{ github.base_ref }}
+        run: |
+          SPEC_DIFF="$(git diff --name-only "${BASE_REF}...HEAD" -- 'docs/specs/*.md' | grep -Ev '^docs/specs/(README|TEMPLATE)\.md$' || true)"
+          if [[ -n "${SPEC_DIFF}" ]]; then
+            ./scripts/check_spec_gate.sh
+          else
+            echo "No feature spec (docs/specs/<feature>.md) in PR diff; skipping spec gate."
+          fi

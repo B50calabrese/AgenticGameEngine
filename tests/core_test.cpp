@@ -1,9 +1,9 @@
-#include <gtest/gtest.h>
-
 #include "engine/core/base.h"
 #include "engine/core/log.h"
 #include "engine/core/version.h"
 #include "engine/engine.h"
+
+#include <gtest/gtest.h>
 
 TEST(CoreTest, VersionMatchesSemanticFormat) {
   auto version = engine::GetVersion();
@@ -22,7 +22,8 @@ TEST(CoreTest, LoggingLevelFilter) {
 }
 
 TEST(CoreTest, PlatformDetectionDefined) {
-#if defined(ENGINE_PLATFORM_LINUX) || defined(ENGINE_PLATFORM_WINDOWS) || defined(ENGINE_PLATFORM_MACOS)
+#if defined(ENGINE_PLATFORM_LINUX) || defined(ENGINE_PLATFORM_WINDOWS) || \
+    defined(ENGINE_PLATFORM_MACOS)
   SUCCEED();
 #else
   FAIL() << "No valid platform detected!";

@@ -1,8 +1,8 @@
-#include <gtest/gtest.h>
+#include "engine/renderer/texture.h"
 
 #include <cstdint>
 
-#include "engine/renderer/texture.h"
+#include <gtest/gtest.h>
 
 namespace {
 

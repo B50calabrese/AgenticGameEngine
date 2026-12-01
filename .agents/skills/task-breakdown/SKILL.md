@@ -1,57 +1,47 @@
 ---
 name: task-breakdown
-description: Protocol for decomposing complex engine features and milestones into sized, dependency-mapped, interface-first work packages.
+description: Protocol for decomposing engine milestones and features into bounded, interface-first spec files under docs/specs/.
 ---
 
-# Task Breakdown Skill
+# Task Breakdown & Spec Scoping Skill
 
-This skill guides agents (particularly the **Orchestrator** and **Systems Agent**) in breaking large milestones and complex engine features into smaller, verifiable, and parallelizable tasks.
-
----
-
-## 1. Principles of Task Decomposition
-
-1. **Interface-First (Contract Before Code)**:
-   Never write implementation code before the interface header (`include/engine/...`) and data structures are defined and reviewed.
-2. **Atomic & Independent**:
-   Tasks should be scoped so that an individual subagent can implement, test, and verify them in a single focused cycle.
-3. **Explicit Verification Criteria**:
-   Every task must state its definition of done (e.g., "Compiles cleanly under `-Wall -Wextra`, passes unit tests in `tests/ecs_test.cpp`").
-4. **Sizing Guardrails**:
-   * If a task touches more than 3-4 files or crosses subsystem boundaries, it is too large and must be decomposed further.
+This skill guides the **Orchestrator** in decomposing milestones and features from `TASKS.md` into bounded, atomic feature specs (`docs/specs/<feature>.md`) for the 4-agent pipeline.
 
 ---
 
-## 2. Standard 4-Phase Decomposition Cycle
+## 1. Principles of Spec Decomposition
 
-For any major engine feature (e.g., "Add Batch Sprite Renderer" or "Implement Spatial Grid"):
+1. **Contract Before Code**:
+   Any work touching public headers (`include/engine/`), build targets, or subsystem architecture starts at `status: NEEDS_DESIGN` (`owner: systems`) so public interfaces and ADRs are locked before implementation. Only isolated internal bug fixes skip straight to `status: READY_FOR_CODE` (`owner: coding`).
+2. **Bounded `allowed_paths`**:
+   Every spec declares explicit `allowed_paths` in YAML frontmatter. Keep each spec narrow (ideally one subsystem or feature slice) so `coding` and `reviewer` operate with minimal blast radius.
+3. **Measurable Acceptance Criteria**:
+   Every spec's `## Goal & Acceptance Criteria` must specify observable functional behavior, non-functional budgets, edge cases/failure modes, required Google Test coverage, and headless demo expectations (`--frames N` when applicable).
+
+---
+
+## 2. 4-Agent Execution Flow
 
 ```text
-[Phase 1: Architecture & Interface]
-  │   - Systems Agent defines public header contracts in `include/engine/`
-  │   - Systems/Docs agent records ADR if a novel pattern is introduced
+[1. Plan: orchestrator]
+  │  Dissects task, writes docs/specs/<feature>.md + allowed_paths
+  │  Sets status: NEEDS_DESIGN (owner: systems) or READY_FOR_CODE (owner: coding)
   ▼
-[Phase 2: Test Specification]
-  │   - Coding Agent writes failing unit tests / mocks in `tests/`
+[2. Design: systems]
+  │  Defines include/engine/ headers, CMake/Makefile updates, and ADR (if needed)
+  │  Locks Architecture & Public API Contract -> status: READY_FOR_CODE (owner: coding)
   ▼
-[Phase 3: Core Implementation]
-  │   - Coding Agent writes implementation in `src/engine/`
-  │   - Coding Agent formats with clang-format
+[3. Implement: coding]
+  │  Implements src/engine/, tests/, demos/ within allowed_paths
+  │  Passes make build, make test, make format -> status: READY_FOR_REVIEW (owner: reviewer)
   ▼
-[Phase 4: Optimization & Verification]
-      - Optimizer Agent inspects cache efficiency and loop overhead
-      - Orchestrator runs build and test suite, marking task DONE in TASKS.md
+[4. Verify & Finalize: reviewer -> orchestrator]
+     reviewer audits diff vs REVIEW.md -> APPROVED (or CHANGES_REQUESTED -> coding)
+     orchestrator runs engine-documentation skill, updates TASKS.md, commits locally
 ```
 
 ---
 
-## 3. Formatting Tasks for `TASKS.md`
+## 3. Tracking Active Work in `TASKS.md`
 
-When adding tasks to the board, format them with consistent IDs and explicit dependencies:
-
-| Task ID | Task Description | Owner | Status | Dependencies |
-| :--- | :--- | :--- | :--- | :--- |
-| `SUBSYS-01` | Define `ComponentStorage<T>` header and memory layout | Systems | `TODO` | None |
-| `SUBSYS-02` | Implement `ComponentStorage<T>` unit tests in Google Test | Coding | `TODO` | `SUBSYS-01` |
-| `SUBSYS-03` | Implement `ComponentStorage<T>` contiguous array storage | Coding | `TODO` | `SUBSYS-02` |
-| `SUBSYS-04` | Benchmark storage reallocation and cache hit rate | Optimizer | `TODO` | `SUBSYS-03` |
+Keep `TASKS.md` concise (under 3 KB): list only active/upcoming roadmap items with links to active `docs/specs/<feature>.md` files, and archive completed milestones/logs to `docs/archive/tasks_archive.md`.

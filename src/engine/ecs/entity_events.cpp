@@ -1,16 +1,15 @@
 #include "engine/ecs/entity_events.h"
 
+#include "engine/ecs/hierarchy.h"
+#include "engine/ecs/registry.h"
+
 #include <algorithm>
 #include <utility>
 #include <vector>
 
-#include "engine/ecs/hierarchy.h"
-#include "engine/ecs/registry.h"
-
 namespace engine::ecs {
 
-EntityEvents::ListenerId EntityEvents::Subscribe(EntityId entity,
-                                                 const std::string& name,
+EntityEvents::ListenerId EntityEvents::Subscribe(EntityId entity, const std::string& name,
                                                  Handler handler) {
   if (registry_ != nullptr && !registry_->IsAlive(entity)) {
     return 0;
@@ -40,8 +39,7 @@ void EntityEvents::Unsubscribe(ListenerId id) {
   }
   auto& vec = name_it->second;
   vec.erase(
-      std::remove_if(vec.begin(), vec.end(),
-                     [id](const Entry& entry) { return entry.id == id; }),
+      std::remove_if(vec.begin(), vec.end(), [id](const Entry& entry) { return entry.id == id; }),
       vec.end());
   if (vec.empty()) {
     entity_it->second.erase(name_it);
@@ -95,8 +93,7 @@ bool EntityEvents::DispatchOnEntity(EntityId entity, EntityEvent* event) {
   return event->consumed;
 }
 
-bool EntityEvents::EmitTo(EntityId target, const std::string& name,
-                          const std::string& payload) {
+bool EntityEvents::EmitTo(EntityId target, const std::string& name, const std::string& payload) {
   if (registry_ == nullptr || !registry_->IsAlive(target)) {
     return false;
   }
@@ -104,8 +101,7 @@ bool EntityEvents::EmitTo(EntityId target, const std::string& name,
   return DispatchOnEntity(target, &event);
 }
 
-bool EntityEvents::EmitUp(EntityId target, const std::string& name,
-                          const std::string& payload) {
+bool EntityEvents::EmitUp(EntityId target, const std::string& name, const std::string& payload) {
   if (registry_ == nullptr || !registry_->IsAlive(target)) {
     return false;
   }
@@ -121,8 +117,7 @@ bool EntityEvents::EmitUp(EntityId target, const std::string& name,
   return event.consumed;
 }
 
-bool EntityEvents::EmitDown(EntityId root, const std::string& name,
-                            const std::string& payload) {
+bool EntityEvents::EmitDown(EntityId root, const std::string& name, const std::string& payload) {
   if (registry_ == nullptr || !registry_->IsAlive(root)) {
     return false;
   }
@@ -139,8 +134,7 @@ bool EntityEvents::EmitDown(EntityId root, const std::string& name,
   return any_consumed;
 }
 
-std::size_t EntityEvents::ListenerCount(EntityId entity,
-                                        const std::string& name) const {
+std::size_t EntityEvents::ListenerCount(EntityId entity, const std::string& name) const {
   auto entity_it = listeners_.find(entity);
   if (entity_it == listeners_.end()) {
     return 0;

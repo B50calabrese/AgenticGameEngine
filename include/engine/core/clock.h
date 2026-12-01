@@ -1,9 +1,9 @@
 #ifndef ENGINE_CORE_CLOCK_H_
 #define ENGINE_CORE_CLOCK_H_
 
-#include <chrono>
-
 #include "engine/core/timestep.h"
+
+#include <chrono>
 
 namespace engine::core {
 

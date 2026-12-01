@@ -1,12 +1,12 @@
 #ifndef ENGINE_ECS_HIERARCHY_H_
 #define ENGINE_ECS_HIERARCHY_H_
 
-#include <cstdint>
-#include <vector>
-
 #include "engine/ecs/entity.h"
 #include "engine/ecs/registry.h"
 #include "engine/math/vector2.h"
+
+#include <cstdint>
+#include <vector>
 
 namespace engine::ecs {
 
@@ -55,15 +55,12 @@ class Hierarchy {
    * @brief Detaches `child` from its current parent so it becomes a root
    * entity.
    */
-  static void ClearParent(Registry& registry, EntityId child,
-                          bool keep_world_transform = false);
+  static void ClearParent(Registry& registry, EntityId child, bool keep_world_transform = false);
 
   static EntityId GetParent(const Registry& registry, EntityId entity);
   static EntityId GetRoot(const Registry& registry, EntityId entity);
-  static std::vector<EntityId> GetChildren(const Registry& registry,
-                                           EntityId entity);
-  static bool IsDescendantOf(const Registry& registry, EntityId entity,
-                             EntityId ancestor);
+  static std::vector<EntityId> GetChildren(const Registry& registry, EntityId entity);
+  static bool IsDescendantOf(const Registry& registry, EntityId entity, EntityId ancestor);
 
   /**
    * @brief Pre-order depth-first traversal starting at `root`.
@@ -96,8 +93,7 @@ class Hierarchy {
    * @brief Computes the world-space transform of `entity` on demand by walking
    * up to its root.
    */
-  static WorldTransform2DComponent ComputeWorldTransform(
-      const Registry& registry, EntityId entity);
+  static WorldTransform2DComponent ComputeWorldTransform(const Registry& registry, EntityId entity);
 };
 
 /**

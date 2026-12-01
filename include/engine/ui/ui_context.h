@@ -1,14 +1,14 @@
 #ifndef ENGINE_UI_UI_CONTEXT_H_
 #define ENGINE_UI_UI_CONTEXT_H_
 
-#include <memory>
-#include <string>
-
 #include "engine/math/vector2.h"
 #include "engine/renderer/color.h"
 #include "engine/renderer/font.h"
 #include "engine/renderer/texture.h"
 #include "engine/ui/rect.h"
+
+#include <memory>
+#include <string>
 
 namespace engine::ui {
 
@@ -45,7 +45,8 @@ class UIContext {
                   engine::math::Vector2* out_delta = nullptr);
 
   void Panel(const Rect& bounds, const engine::renderer::Color& bg_color,
-             const engine::renderer::Color& border_color = engine::renderer::Color(0.0f, 0.0f, 0.0f, 0.0f),
+             const engine::renderer::Color& border_color = engine::renderer::Color(0.0f, 0.0f, 0.0f,
+                                                                                   0.0f),
              float border_thickness = 1.0f,
              const std::shared_ptr<engine::renderer::Texture2D>& texture = nullptr) const;
 
@@ -57,8 +58,12 @@ class UIContext {
               const std::shared_ptr<engine::renderer::Font>& font,
               const ButtonStyle& style = ButtonStyle{});
 
-  const engine::math::Vector2& GetMousePosition() const { return mouse_pos_; }
-  bool IsMouseDown() const { return mouse_down_; }
+  const engine::math::Vector2& GetMousePosition() const {
+    return mouse_pos_;
+  }
+  bool IsMouseDown() const {
+    return mouse_down_;
+  }
 
  private:
   engine::math::Vector2 mouse_pos_{0.0f, 0.0f};

@@ -1,43 +1,31 @@
 ---
 name: engine-documentation
-description: Standards and procedures for maintaining the living documentation wiki, ADRs, Doxygen comments, and consumer guides.
+description: Post-approval skill (invoked after status: APPROVED) for synchronizing the living documentation wiki, subsystem pages, consumer guides, and Doxygen comments.
 ---
 
-# Engine Documentation & Living Wiki Protocol Skill
+# Engine Documentation & Living Wiki Skill
 
-This skill guides the **Documentation Agent**, **Orchestrator**, and contributors in authoring, organizing, and maintaining the engine's documentation as a living wiki.
+This post-approval skill is invoked by `orchestrator` **after** a spec reaches `status: APPROVED` (`owner: orchestrator`) whenever a change introduces a new subsystem, modifies public APIs in `include/engine/`, alters architecture, or updates build/submodule behavior. It is the **single source of truth** for wiki maintenance.
 
 ---
 
-## 1. The Living Wiki Structure (`docs/`)
-
-The `docs/` directory is organized as an interconnected, navigable knowledge base:
+## 1. Living Wiki Layout (`docs/`)
 
 ```text
 docs/
-├── README.md                  # Master Wiki Portal & Category Index
-├── architecture/              # High-level system topology and layer interactions
-│   └── overview.md
-├── subsystems/                # Deep-dive pages for every engine subsystem
-│   ├── core.md
-│   ├── ecs.md (upcoming)
-│   ├── renderer.md (upcoming)
-│   └── ...
-├── guides/                    # Practical guides for consumers and contributors
-│   └── submodule_guide.md
-├── standards/                 # Quality, style, and maintenance standards
-│   ├── cpp_guidelines.md
-│   └── wiki_maintenance.md
-└── adr/                       # Architectural Decision Records
-    ├── README.md
-    └── XXXX-title.md
+├── README.md                  # Master Wiki Portal & Navigation Index
+├── architecture/              # High-level topology & layer boundaries (overview.md)
+├── subsystems/                # Per-subsystem API, usage, & invariant pages
+├── guides/                    # Downstream integration guides (submodule_guide.md)
+├── specs/                     # Feature spec state machine (README.md, TEMPLATE.md, <feature>.md)
+├── archive/                   # Archived milestones & historical session logs (tasks_archive.md)
+├── standards/                 # Thin pointers to canonical skills & REVIEW.md
+└── adr/                       # Architecture Decision Records (README.md, XXXX-title.md)
 ```
 
 ---
 
-## 2. Standard Subsystem Wiki Template
-
-Every subsystem document in `docs/subsystems/<name>.md` must follow this structure:
+## 2. Standard Subsystem Wiki Template (`docs/subsystems/<name>.md`)
 
 ```markdown
 # [Subsystem Name] Subsystem
@@ -52,27 +40,20 @@ Every subsystem document in `docs/subsystems/<name>.md` must follow this structu
 ---
 
 ## 1. Architectural Role & Responsibilities
-[Why this subsystem exists and what it owns]
-
 ## 2. Public API & Key Classes
-[Descriptions of primary classes and methods]
-
-## 3. Usage Example
-[Compilable, clean C++ code snippet demonstrating typical usage]
-
+## 3. Usage Example (compilable C++17 snippet)
 ## 4. Invariants, Threading & Memory Ownership
-[Rules, allocation patterns, and lifecycle constraints]
-
 ## 5. Related ADRs
-- [Link to relevant ADRs]
 ```
 
 ---
 
-## 3. Definition of Done: Wiki Synchronization
+## 3. Post-Approval Synchronization Checklist
 
-Before any epic, milestone, or major feature is marked `DONE`:
-1. **Subsystem Page**: Created or updated in `docs/subsystems/`.
-2. **Master Index**: Checked in `docs/README.md` to ensure the link is present.
-3. **Consumer Impact**: If public API changed, update `docs/guides/submodule_guide.md`.
-4. **ADR Written**: If a foundational decision was made, document in `docs/adr/`.
+Before closing an `APPROVED` feature in `TASKS.md`:
+
+1. **Subsystem Page (`docs/subsystems/<name>.md`)**: Document purpose, public headers, compilable C++17 usage snippet, and ownership/lifetime invariants.
+2. **Architecture Overview (`docs/architecture/overview.md`)**: Update if subsystem layering or data flow changed.
+3. **Master Portal (`docs/README.md`)**: Ensure every new or renamed doc page is linked using valid **relative markdown links** (e.g., `[Core](subsystems/core.md)`).
+4. **Consumer Impact (`docs/guides/submodule_guide.md` / `README.md`)**: Update if CMake options, targets, or initialization APIs changed.
+5. **ADR Verification (`docs/adr/README.md`)**: Confirm any ADR created during `NEEDS_DESIGN` is indexed.

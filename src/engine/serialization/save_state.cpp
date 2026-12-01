@@ -59,8 +59,7 @@ bool SaveState::GetBool(const std::string& key, bool default_val) const {
   return default_val;
 }
 
-std::string SaveState::GetString(const std::string& key,
-                                 const std::string& default_val) const {
+std::string SaveState::GetString(const std::string& key, const std::string& default_val) const {
   auto it = entries_.find(key);
   return it != entries_.end() ? it->second : default_val;
 }
@@ -69,7 +68,9 @@ bool SaveState::HasKey(const std::string& key) const {
   return entries_.find(key) != entries_.end();
 }
 
-void SaveState::Clear() { entries_.clear(); }
+void SaveState::Clear() {
+  entries_.clear();
+}
 
 std::string SaveState::SerializeToString() const {
   std::ostringstream out;

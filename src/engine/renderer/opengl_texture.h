@@ -1,10 +1,10 @@
 #ifndef ENGINE_RENDERER_OPENGL_TEXTURE_H_
 #define ENGINE_RENDERER_OPENGL_TEXTURE_H_
 
+#include "engine/renderer/texture.h"
+
 #include <cstdint>
 #include <string>
-
-#include "engine/renderer/texture.h"
 
 namespace engine::renderer {
 
@@ -18,15 +18,25 @@ class OpenGLTexture2D : public Texture2D {
     return specification_;
   }
 
-  std::uint32_t GetWidth() const override { return width_; }
-  std::uint32_t GetHeight() const override { return height_; }
-  std::uint32_t GetRendererId() const override { return renderer_id_; }
-  const std::string& GetPath() const override { return path_; }
+  std::uint32_t GetWidth() const override {
+    return width_;
+  }
+  std::uint32_t GetHeight() const override {
+    return height_;
+  }
+  std::uint32_t GetRendererId() const override {
+    return renderer_id_;
+  }
+  const std::string& GetPath() const override {
+    return path_;
+  }
 
   void SetData(const void* data, std::uint32_t size) override;
   void Bind(std::uint32_t slot = 0) const override;
 
-  bool IsLoaded() const override { return is_loaded_; }
+  bool IsLoaded() const override {
+    return is_loaded_;
+  }
 
   bool operator==(const Texture2D& other) const override {
     return renderer_id_ == other.GetRendererId();

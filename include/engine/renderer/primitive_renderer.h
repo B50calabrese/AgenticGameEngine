@@ -1,12 +1,12 @@
 #ifndef ENGINE_RENDERER_PRIMITIVE_RENDERER_H_
 #define ENGINE_RENDERER_PRIMITIVE_RENDERER_H_
 
+#include "engine/renderer/color.h"
+#include "engine/renderer/texture.h"
+
 #include <cstdint>
 #include <memory>
 #include <vector>
-
-#include "engine/renderer/color.h"
-#include "engine/renderer/texture.h"
 
 namespace engine::math {
 struct Vector2;
@@ -80,10 +80,9 @@ class PrimitiveRenderer {
   /**
    * @brief Draws a solid colored axis-aligned rectangle (quad).
    */
-  static void DrawQuad(float x, float y, float width, float height,
+  static void DrawQuad(float x, float y, float width, float height, const Color& color);
+  static void DrawQuad(const engine::math::Vector2& position, const engine::math::Vector2& size,
                        const Color& color);
-  static void DrawQuad(const engine::math::Vector2& position,
-                       const engine::math::Vector2& size, const Color& color);
 
   /**
    * @brief Draws a solid colored quad rotated around its center.
@@ -95,43 +94,41 @@ class PrimitiveRenderer {
    * @param rotation_radians Angle in radians.
    * @param color Fill color.
    */
-  static void DrawRotatedQuad(float x, float y, float width, float height,
-                              float rotation_radians, const Color& color);
+  static void DrawRotatedQuad(float x, float y, float width, float height, float rotation_radians,
+                              const Color& color);
   static void DrawRotatedQuad(const engine::math::Vector2& position,
-                              const engine::math::Vector2& size,
-                              float rotation_radians, const Color& color);
+                              const engine::math::Vector2& size, float rotation_radians,
+                              const Color& color);
 
   /**
    * @brief Draws a solid colored triangle.
    */
-  static void DrawTriangle(float x1, float y1, float x2, float y2,
-                           float x3, float y3, const Color& color);
-  static void DrawTriangle(const engine::math::Vector2& p1,
-                           const engine::math::Vector2& p2,
+  static void DrawTriangle(float x1, float y1, float x2, float y2, float x3, float y3,
+                           const Color& color);
+  static void DrawTriangle(const engine::math::Vector2& p1, const engine::math::Vector2& p2,
                            const engine::math::Vector2& p3, const Color& color);
 
   /**
    * @brief Draws a line between two points.
    */
-  static void DrawLine(float x1, float y1, float x2, float y2,
-                       const Color& color, float line_width = 1.0f);
-  static void DrawLine(const engine::math::Vector2& start,
-                       const engine::math::Vector2& end,
+  static void DrawLine(float x1, float y1, float x2, float y2, const Color& color,
+                       float line_width = 1.0f);
+  static void DrawLine(const engine::math::Vector2& start, const engine::math::Vector2& end,
                        const Color& color, float line_width = 1.0f);
 
   /**
    * @brief Draws an unfilled rectangle outline using lines.
    */
-  static void DrawRectOutline(float x, float y, float width, float height,
-                              const Color& color, float line_width = 1.0f);
+  static void DrawRectOutline(float x, float y, float width, float height, const Color& color,
+                              float line_width = 1.0f);
 
   /**
    * @brief Draws a filled or outlined regular circle.
    */
-  static void DrawCircle(float center_x, float center_y, float radius,
-                         const Color& color, std::uint32_t segments = 32);
-  static void DrawCircle(const engine::math::Vector2& center, float radius,
-                         const Color& color, std::uint32_t segments = 32);
+  static void DrawCircle(float center_x, float center_y, float radius, const Color& color,
+                         std::uint32_t segments = 32);
+  static void DrawCircle(const engine::math::Vector2& center, float radius, const Color& color,
+                         std::uint32_t segments = 32);
 
   /**
    * @brief Draws a textured quad.
@@ -146,8 +143,7 @@ class PrimitiveRenderer {
    */
   static void DrawTexturedQuad(const engine::math::Vector2& position,
                                const engine::math::Vector2& size,
-                               const std::shared_ptr<Texture2D>& texture,
-                               float rotation_radians,
+                               const std::shared_ptr<Texture2D>& texture, float rotation_radians,
                                const Color& tint = Color::White());
 
   /**
@@ -157,8 +153,7 @@ class PrimitiveRenderer {
                                const engine::math::Vector2& size,
                                const std::shared_ptr<Texture2D>& texture,
                                const engine::math::Vector2& uv_min,
-                               const engine::math::Vector2& uv_max,
-                               float rotation_radians = 0.0f,
+                               const engine::math::Vector2& uv_max, float rotation_radians = 0.0f,
                                const Color& tint = Color::White());
 
   // --- Statistics ---

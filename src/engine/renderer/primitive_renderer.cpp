@@ -1,17 +1,17 @@
 #include "engine/renderer/primitive_renderer.h"
 
-#include <algorithm>
-#include <array>
-#include <cmath>
-#include <cstring>
-#include <vector>
-
 #include "engine/core/assert.h"
 #include "engine/core/log.h"
 #include "engine/math/matrix4.h"
 #include "engine/math/vector2.h"
 #include "engine/renderer/render_command.h"
 #include "engine/renderer/shader.h"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstring>
+#include <vector>
 
 namespace engine::renderer {
 
@@ -97,12 +97,8 @@ struct RendererData {
   std::array<std::shared_ptr<Texture2D>, kMaxTextureSlots> texture_slots;
   std::uint32_t texture_slot_index = 1;  // Slot 0 reserved for white_texture
 
-  float current_view_projection[16] = {
-      1.0f, 0.0f, 0.0f, 0.0f,
-      0.0f, 1.0f, 0.0f, 0.0f,
-      0.0f, 0.0f, 1.0f, 0.0f,
-      0.0f, 0.0f, 0.0f, 1.0f
-  };
+  float current_view_projection[16] = {1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f,
+                                       0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f};
 
   PrimitiveRenderer::Statistics stats;
   bool is_initialized = false;
@@ -149,12 +145,10 @@ bool PrimitiveRenderer::Initialize() {
   s_data.vertex_array = VertexArray::Create();
 
   s_data.vertex_buffer = VertexBuffer::Create(kMaxVertices * sizeof(PrimitiveVertex));
-  s_data.vertex_buffer->SetLayout({
-      {ShaderDataType::Float2, "a_Position"},
-      {ShaderDataType::Float4, "a_Color"},
-      {ShaderDataType::Float2, "a_TexCoord"},
-      {ShaderDataType::Float,  "a_TexIndex"}
-  });
+  s_data.vertex_buffer->SetLayout({{ShaderDataType::Float2, "a_Position"},
+                                   {ShaderDataType::Float4, "a_Color"},
+                                   {ShaderDataType::Float2, "a_TexCoord"},
+                                   {ShaderDataType::Float, "a_TexIndex"}});
   s_data.vertex_array->AddVertexBuffer(s_data.vertex_buffer);
 
   s_data.vertex_buffer_cpu.reserve(kMaxVertices);
@@ -186,13 +180,12 @@ bool PrimitiveRenderer::Initialize() {
   s_data.white_texture->SetData(&white_pixel, sizeof(white_pixel));
   s_data.texture_slots[0] = s_data.white_texture;
 
-  s_data.shader = Shader::Create("PrimitiveShader", kPrimitiveVertexShader,
-                                 kPrimitiveFragmentShader);
+  s_data.shader =
+      Shader::Create("PrimitiveShader", kPrimitiveVertexShader, kPrimitiveFragmentShader);
   if (s_data.shader) {
     s_data.shader->Bind();
     for (std::uint32_t i = 0; i < kMaxTextureSlots; ++i) {
-      s_data.shader->SetInt("u_Textures[" + std::to_string(i) + "]",
-                            static_cast<int>(i));
+      s_data.shader->SetInt("u_Textures[" + std::to_string(i) + "]", static_cast<int>(i));
     }
   }
 
@@ -279,16 +272,19 @@ void PrimitiveRenderer::NextBatch() {
   s_data.texture_slot_index = 1;
 }
 
-void PrimitiveRenderer::DrawQuad(float x, float y, float width, float height,
-                                 const Color& color) {
+void PrimitiveRenderer::DrawQuad(float x, float y, float width, float height, const Color& color) {
   if (s_data.index_count + 6 > kMaxIndices) {
     NextBatch();
   }
 
-  s_data.vertex_buffer_cpu.push_back({{x, y}, {color.r, color.g, color.b, color.a}, {0.0f, 0.0f}, 0.0f});
-  s_data.vertex_buffer_cpu.push_back({{x + width, y}, {color.r, color.g, color.b, color.a}, {1.0f, 0.0f}, 0.0f});
-  s_data.vertex_buffer_cpu.push_back({{x + width, y + height}, {color.r, color.g, color.b, color.a}, {1.0f, 1.0f}, 0.0f});
-  s_data.vertex_buffer_cpu.push_back({{x, y + height}, {color.r, color.g, color.b, color.a}, {0.0f, 1.0f}, 0.0f});
+  s_data.vertex_buffer_cpu.push_back(
+      {{x, y}, {color.r, color.g, color.b, color.a}, {0.0f, 0.0f}, 0.0f});
+  s_data.vertex_buffer_cpu.push_back(
+      {{x + width, y}, {color.r, color.g, color.b, color.a}, {1.0f, 0.0f}, 0.0f});
+  s_data.vertex_buffer_cpu.push_back(
+      {{x + width, y + height}, {color.r, color.g, color.b, color.a}, {1.0f, 1.0f}, 0.0f});
+  s_data.vertex_buffer_cpu.push_back(
+      {{x, y + height}, {color.r, color.g, color.b, color.a}, {0.0f, 1.0f}, 0.0f});
 
   s_data.index_count += 6;
   ++s_data.stats.quad_count;
@@ -322,8 +318,8 @@ void PrimitiveRenderer::DrawRotatedQuad(float x, float y, float width, float hei
   ++s_data.stats.quad_count;
 }
 
-void PrimitiveRenderer::DrawTriangle(float x1, float y1, float x2, float y2,
-                                     float x3, float y3, const Color& color) {
+void PrimitiveRenderer::DrawTriangle(float x1, float y1, float x2, float y2, float x3, float y3,
+                                     const Color& color) {
   if (s_data.index_count + 6 > kMaxIndices) {
     NextBatch();
   }
@@ -342,8 +338,8 @@ void PrimitiveRenderer::DrawTriangle(float x1, float y1, float x2, float y2,
   ++s_data.stats.triangle_count;
 }
 
-void PrimitiveRenderer::DrawLine(float x1, float y1, float x2, float y2,
-                                 const Color& color, float line_width) {
+void PrimitiveRenderer::DrawLine(float x1, float y1, float x2, float y2, const Color& color,
+                                 float line_width) {
   float dx = x2 - x1;
   float dy = y2 - y1;
   float length = std::sqrt(dx * dx + dy * dy);
@@ -359,10 +355,14 @@ void PrimitiveRenderer::DrawLine(float x1, float y1, float x2, float y2,
   float ny = dx / length;
   float hw = line_width * 0.5f;
 
-  s_data.vertex_buffer_cpu.push_back({{x1 - nx * hw, y1 - ny * hw}, {color.r, color.g, color.b, color.a}, {0.0f, 0.0f}, 0.0f});
-  s_data.vertex_buffer_cpu.push_back({{x2 - nx * hw, y2 - ny * hw}, {color.r, color.g, color.b, color.a}, {1.0f, 0.0f}, 0.0f});
-  s_data.vertex_buffer_cpu.push_back({{x2 + nx * hw, y2 + ny * hw}, {color.r, color.g, color.b, color.a}, {1.0f, 1.0f}, 0.0f});
-  s_data.vertex_buffer_cpu.push_back({{x1 + nx * hw, y1 + ny * hw}, {color.r, color.g, color.b, color.a}, {0.0f, 1.0f}, 0.0f});
+  s_data.vertex_buffer_cpu.push_back(
+      {{x1 - nx * hw, y1 - ny * hw}, {color.r, color.g, color.b, color.a}, {0.0f, 0.0f}, 0.0f});
+  s_data.vertex_buffer_cpu.push_back(
+      {{x2 - nx * hw, y2 - ny * hw}, {color.r, color.g, color.b, color.a}, {1.0f, 0.0f}, 0.0f});
+  s_data.vertex_buffer_cpu.push_back(
+      {{x2 + nx * hw, y2 + ny * hw}, {color.r, color.g, color.b, color.a}, {1.0f, 1.0f}, 0.0f});
+  s_data.vertex_buffer_cpu.push_back(
+      {{x1 + nx * hw, y1 + ny * hw}, {color.r, color.g, color.b, color.a}, {0.0f, 1.0f}, 0.0f});
 
   s_data.index_count += 6;
   ++s_data.stats.line_count;
@@ -376,8 +376,8 @@ void PrimitiveRenderer::DrawRectOutline(float x, float y, float width, float hei
   DrawLine(x, y + height, x, y, color, line_width);
 }
 
-void PrimitiveRenderer::DrawCircle(float center_x, float center_y, float radius,
-                                   const Color& color, std::uint32_t segments) {
+void PrimitiveRenderer::DrawCircle(float center_x, float center_y, float radius, const Color& color,
+                                   std::uint32_t segments) {
   segments = std::clamp(segments, 8u, 128u);
   constexpr float kTwoPi = 6.28318530718f;
   float step = kTwoPi / static_cast<float>(segments);
@@ -400,34 +400,30 @@ void PrimitiveRenderer::BeginBatch(const engine::math::Matrix4& view_projection)
 }
 
 void PrimitiveRenderer::DrawQuad(const engine::math::Vector2& position,
-                                 const engine::math::Vector2& size,
-                                 const Color& color) {
+                                 const engine::math::Vector2& size, const Color& color) {
   DrawQuad(position.x, position.y, size.x, size.y, color);
 }
 
 void PrimitiveRenderer::DrawRotatedQuad(const engine::math::Vector2& position,
-                                        const engine::math::Vector2& size,
-                                        float rotation_radians,
+                                        const engine::math::Vector2& size, float rotation_radians,
                                         const Color& color) {
   DrawRotatedQuad(position.x, position.y, size.x, size.y, rotation_radians, color);
 }
 
 void PrimitiveRenderer::DrawTriangle(const engine::math::Vector2& p1,
                                      const engine::math::Vector2& p2,
-                                     const engine::math::Vector2& p3,
-                                     const Color& color) {
+                                     const engine::math::Vector2& p3, const Color& color) {
   DrawTriangle(p1.x, p1.y, p2.x, p2.y, p3.x, p3.y, color);
 }
 
 void PrimitiveRenderer::DrawLine(const engine::math::Vector2& start,
-                                 const engine::math::Vector2& end,
-                                 const Color& color, float line_width) {
+                                 const engine::math::Vector2& end, const Color& color,
+                                 float line_width) {
   DrawLine(start.x, start.y, end.x, end.y, color, line_width);
 }
 
-void PrimitiveRenderer::DrawCircle(const engine::math::Vector2& center,
-                                   float radius, const Color& color,
-                                   std::uint32_t segments) {
+void PrimitiveRenderer::DrawCircle(const engine::math::Vector2& center, float radius,
+                                   const Color& color, std::uint32_t segments) {
   DrawCircle(center.x, center.y, radius, color, segments);
 }
 
@@ -435,18 +431,15 @@ void PrimitiveRenderer::DrawTexturedQuad(const engine::math::Vector2& position,
                                          const engine::math::Vector2& size,
                                          const std::shared_ptr<Texture2D>& texture,
                                          const Color& tint) {
-  DrawTexturedQuad(position, size, texture,
-                   engine::math::Vector2(0.0f, 0.0f),
+  DrawTexturedQuad(position, size, texture, engine::math::Vector2(0.0f, 0.0f),
                    engine::math::Vector2(1.0f, 1.0f), 0.0f, tint);
 }
 
 void PrimitiveRenderer::DrawTexturedQuad(const engine::math::Vector2& position,
                                          const engine::math::Vector2& size,
                                          const std::shared_ptr<Texture2D>& texture,
-                                         float rotation_radians,
-                                         const Color& tint) {
-  DrawTexturedQuad(position, size, texture,
-                   engine::math::Vector2(0.0f, 0.0f),
+                                         float rotation_radians, const Color& tint) {
+  DrawTexturedQuad(position, size, texture, engine::math::Vector2(0.0f, 0.0f),
                    engine::math::Vector2(1.0f, 1.0f), rotation_radians, tint);
 }
 
@@ -455,8 +448,7 @@ void PrimitiveRenderer::DrawTexturedQuad(const engine::math::Vector2& position,
                                          const std::shared_ptr<Texture2D>& texture,
                                          const engine::math::Vector2& uv_min,
                                          const engine::math::Vector2& uv_max,
-                                         float rotation_radians,
-                                         const Color& tint) {
+                                         float rotation_radians, const Color& tint) {
   if (s_data.index_count + 6 > kMaxIndices) {
     NextBatch();
   }
@@ -473,19 +465,13 @@ void PrimitiveRenderer::DrawTexturedQuad(const engine::math::Vector2& position,
 
   float offsets[4][2] = {{-hw, -hh}, {hw, -hh}, {hw, hh}, {-hw, hh}};
   float uvs[4][2] = {
-      {uv_min.x, uv_min.y},
-      {uv_max.x, uv_min.y},
-      {uv_max.x, uv_max.y},
-      {uv_min.x, uv_max.y}
-  };
+      {uv_min.x, uv_min.y}, {uv_max.x, uv_min.y}, {uv_max.x, uv_max.y}, {uv_min.x, uv_max.y}};
 
   for (int i = 0; i < 4; ++i) {
-    float rx = (rotation_radians != 0.0f)
-                   ? (cx + offsets[i][0] * cos_r - offsets[i][1] * sin_r)
-                   : (cx + offsets[i][0]);
-    float ry = (rotation_radians != 0.0f)
-                   ? (cy + offsets[i][0] * sin_r + offsets[i][1] * cos_r)
-                   : (cy + offsets[i][1]);
+    float rx = (rotation_radians != 0.0f) ? (cx + offsets[i][0] * cos_r - offsets[i][1] * sin_r)
+                                          : (cx + offsets[i][0]);
+    float ry = (rotation_radians != 0.0f) ? (cy + offsets[i][0] * sin_r + offsets[i][1] * cos_r)
+                                          : (cy + offsets[i][1]);
 
     s_data.vertex_buffer_cpu.push_back(
         {{rx, ry}, {tint.r, tint.g, tint.b, tint.a}, {uvs[i][0], uvs[i][1]}, tex_index});

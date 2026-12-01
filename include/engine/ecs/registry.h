@@ -1,6 +1,10 @@
 #ifndef ENGINE_ECS_REGISTRY_H_
 #define ENGINE_ECS_REGISTRY_H_
 
+#include "engine/ecs/entity.h"
+#include "engine/ecs/entity_events.h"
+#include "engine/ecs/sparse_set.h"
+
 #include <algorithm>
 #include <functional>
 #include <limits>
@@ -10,10 +14,6 @@
 #include <unordered_map>
 #include <utility>
 #include <vector>
-
-#include "engine/ecs/entity.h"
-#include "engine/ecs/entity_events.h"
-#include "engine/ecs/sparse_set.h"
 
 namespace engine::ecs {
 
@@ -71,9 +71,13 @@ class Registry {
     return *this;
   }
 
-  std::shared_ptr<Registry*> LifetimeHandle() const { return life_; }
+  std::shared_ptr<Registry*> LifetimeHandle() const {
+    return life_;
+  }
 
-  EntityId CreateEntity() { return entities_.Create(); }
+  EntityId CreateEntity() {
+    return entities_.Create();
+  }
 
   /**
    * @brief Immediately destroys `entity` and all of its hierarchy descendants
@@ -82,7 +86,9 @@ class Registry {
    */
   void DestroyEntity(EntityId entity);
 
-  void QueueDestroy(EntityId entity) { destroy_queue_.push_back(entity); }
+  void QueueDestroy(EntityId entity) {
+    destroy_queue_.push_back(entity);
+  }
 
   void FlushDestroyed() {
     std::vector<EntityId> pending;
@@ -94,11 +100,19 @@ class Registry {
     }
   }
 
-  bool IsAlive(EntityId entity) const { return entities_.IsAlive(entity); }
-  std::size_t AliveCount() const { return entities_.AliveCount(); }
+  bool IsAlive(EntityId entity) const {
+    return entities_.IsAlive(entity);
+  }
+  std::size_t AliveCount() const {
+    return entities_.AliveCount();
+  }
 
-  EntityEvents& Events() { return events_; }
-  const EntityEvents& Events() const { return events_; }
+  EntityEvents& Events() {
+    return events_;
+  }
+  const EntityEvents& Events() const {
+    return events_;
+  }
 
   /**
    * @brief Registers a callback invoked once whenever any entity is destroyed,
@@ -110,8 +124,7 @@ class Registry {
 
   template <typename T, typename... Args>
   T& AddComponent(EntityId entity, Args&&... args) {
-    T& comp =
-        GetOrCreatePool<T>()->Emplace(entity, std::forward<Args>(args)...);
+    T& comp = GetOrCreatePool<T>()->Emplace(entity, std::forward<Args>(args)...);
     auto it = on_construct_.find(std::type_index(typeid(T)));
     if (it != on_construct_.end()) {
       for (auto& cb : it->second) {
@@ -204,7 +217,7 @@ class Registry {
 
    private:
     std::tuple<SparseSet<Ts>*...> pools_;
-   };
+  };
 
   template <typename... Ts>
   View<Ts...> GetView() {
@@ -239,8 +252,7 @@ class Registry {
 
   EntityManager entities_;
   std::unordered_map<std::type_index, std::unique_ptr<ISparseSet>> pools_;
-  std::unordered_map<std::type_index, std::vector<SignalCallback>>
-      on_construct_;
+  std::unordered_map<std::type_index, std::vector<SignalCallback>> on_construct_;
   std::unordered_map<std::type_index, std::vector<SignalCallback>> on_destroy_;
   std::vector<SignalCallback> on_entity_destroyed_;
   std::vector<EntityId> destroy_queue_;

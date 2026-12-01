@@ -1,9 +1,9 @@
+#include "engine/engine.h"
+
 #include <algorithm>
 #include <cmath>
 #include <string>
 #include <vector>
-
-#include "engine/engine.h"
 
 namespace {
 
@@ -44,27 +44,32 @@ struct Player {
   bool is_grounded = false;
 };
 
-bool AabbOverlap(const Vector2& a_pos, const Vector2& a_size,
-                 const Vector2& b_pos, const Vector2& b_size) {
+bool AabbOverlap(const Vector2& a_pos, const Vector2& a_size, const Vector2& b_pos,
+                 const Vector2& b_size) {
   return (a_pos.x < b_pos.x + b_size.x) && (a_pos.x + a_size.x > b_pos.x) &&
          (a_pos.y < b_pos.y + b_size.y) && (a_pos.y + a_size.y > b_pos.y);
 }
 
-void ResetLevel(Player* player, std::vector<Platform>* platforms,
-                std::vector<Coin>* coins, int* score, bool* won) {
+void ResetLevel(Player* player, std::vector<Platform>* platforms, std::vector<Coin>* coins,
+                int* score, bool* won) {
   player->position = Vector2(60.0f, 80.0f);
   player->velocity = Vector2::Zero();
   player->is_grounded = false;
 
   platforms->clear();
   // Ground segments (with a gap to jump over)
-  platforms->push_back({Vector2(0.0f, 0.0f), Vector2(420.0f, 40.0f), Color(0.25f, 0.55f, 0.30f, 1.0f)});
-  platforms->push_back({Vector2(520.0f, 0.0f), Vector2(440.0f, 40.0f), Color(0.25f, 0.55f, 0.30f, 1.0f)});
+  platforms->push_back(
+      {Vector2(0.0f, 0.0f), Vector2(420.0f, 40.0f), Color(0.25f, 0.55f, 0.30f, 1.0f)});
+  platforms->push_back(
+      {Vector2(520.0f, 0.0f), Vector2(440.0f, 40.0f), Color(0.25f, 0.55f, 0.30f, 1.0f)});
 
   // Stepping platforms
-  platforms->push_back({Vector2(180.0f, 110.0f), Vector2(140.0f, 20.0f), Color(0.35f, 0.45f, 0.65f, 1.0f)});
-  platforms->push_back({Vector2(380.0f, 190.0f), Vector2(140.0f, 20.0f), Color(0.35f, 0.45f, 0.65f, 1.0f)});
-  platforms->push_back({Vector2(600.0f, 150.0f), Vector2(140.0f, 20.0f), Color(0.35f, 0.45f, 0.65f, 1.0f)});
+  platforms->push_back(
+      {Vector2(180.0f, 110.0f), Vector2(140.0f, 20.0f), Color(0.35f, 0.45f, 0.65f, 1.0f)});
+  platforms->push_back(
+      {Vector2(380.0f, 190.0f), Vector2(140.0f, 20.0f), Color(0.35f, 0.45f, 0.65f, 1.0f)});
+  platforms->push_back(
+      {Vector2(600.0f, 150.0f), Vector2(140.0f, 20.0f), Color(0.35f, 0.45f, 0.65f, 1.0f)});
 
   // Moving platform
   Platform moving;
@@ -78,8 +83,10 @@ void ResetLevel(Player* player, std::vector<Platform>* platforms,
   platforms->push_back(moving);
 
   // High goal platform
-  platforms->push_back({Vector2(120.0f, 340.0f), Vector2(200.0f, 24.0f), Color(0.55f, 0.35f, 0.75f, 1.0f)});
-  platforms->push_back({Vector2(420.0f, 310.0f), Vector2(150.0f, 20.0f), Color(0.35f, 0.45f, 0.65f, 1.0f)});
+  platforms->push_back(
+      {Vector2(120.0f, 340.0f), Vector2(200.0f, 24.0f), Color(0.55f, 0.35f, 0.75f, 1.0f)});
+  platforms->push_back(
+      {Vector2(420.0f, 310.0f), Vector2(150.0f, 20.0f), Color(0.35f, 0.45f, 0.65f, 1.0f)});
 
   coins->clear();
   coins->push_back({Vector2(250.0f, 150.0f)});
@@ -161,8 +168,8 @@ int main(int argc, char** argv) {
     // Update moving platforms
     for (auto& plat : platforms) {
       if (plat.is_moving) {
-        plat.position.x = plat.move_origin_x +
-                          std::sin(elapsed * plat.move_speed) * plat.move_range;
+        plat.position.x =
+            plat.move_origin_x + std::sin(elapsed * plat.move_speed) * plat.move_range;
       }
     }
 
@@ -177,8 +184,7 @@ int main(int argc, char** argv) {
 
     // Jump
     if (player.is_grounded &&
-        (Input::IsKeyPressed(KeyCode::Space) ||
-         Input::IsKeyPressed(KeyCode::W) ||
+        (Input::IsKeyPressed(KeyCode::Space) || Input::IsKeyPressed(KeyCode::W) ||
          Input::IsKeyPressed(KeyCode::Up))) {
       player.velocity.y = jump_velocity;
       player.is_grounded = false;
@@ -254,8 +260,7 @@ int main(int argc, char** argv) {
     // Platforms
     for (const auto& plat : platforms) {
       PrimitiveRenderer::DrawQuad(plat.position, plat.size, plat.color);
-      PrimitiveRenderer::DrawRectOutline(plat.position.x, plat.position.y,
-                                         plat.size.x, plat.size.y,
+      PrimitiveRenderer::DrawRectOutline(plat.position.x, plat.position.y, plat.size.x, plat.size.y,
                                          Color(1.0f, 1.0f, 1.0f, 0.25f), 1.5f);
     }
 
@@ -263,18 +268,16 @@ int main(int argc, char** argv) {
     for (const auto& coin : coins) {
       if (!coin.collected) {
         float bob = std::sin(elapsed * 4.0f + coin.position.x * 0.05f) * 4.0f;
-        PrimitiveRenderer::DrawCircle(
-            Vector2(coin.position.x, coin.position.y + bob),
-            coin.radius, Color::Yellow(), 20);
+        PrimitiveRenderer::DrawCircle(Vector2(coin.position.x, coin.position.y + bob), coin.radius,
+                                      Color::Yellow(), 20);
       }
     }
 
     // Player
     Color player_color = won ? Color::Green() : Color::Cyan();
     PrimitiveRenderer::DrawQuad(player.position, player.size, player_color);
-    PrimitiveRenderer::DrawRectOutline(player.position.x, player.position.y,
-                                       player.size.x, player.size.y,
-                                       Color::White(), 1.5f);
+    PrimitiveRenderer::DrawRectOutline(player.position.x, player.position.y, player.size.x,
+                                       player.size.y, Color::White(), 1.5f);
 
     PrimitiveRenderer::EndBatch();
 

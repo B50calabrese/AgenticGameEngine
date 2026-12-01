@@ -6,10 +6,6 @@ extern "C" {
 #include <lualib.h>
 }
 
-#include <algorithm>
-#include <unordered_map>
-#include <vector>
-
 #include "engine/audio/audio_engine.h"
 #include "engine/core/event_bus.h"
 #include "engine/core/log.h"
@@ -21,6 +17,10 @@ extern "C" {
 #include "engine/renderer/color.h"
 #include "engine/renderer/primitive_renderer.h"
 #include "engine/serialization/save_state.h"
+
+#include <algorithm>
+#include <unordered_map>
+#include <vector>
 
 namespace engine::scripting {
 
@@ -61,24 +61,22 @@ struct LuaState::EventBridge {
 
   void CleanupEntity(engine::ecs::EntityId entity) {
     DestroyEntityEnv(entity);
-    entity_listeners.erase(
-        std::remove_if(entity_listeners.begin(), entity_listeners.end(),
-                       [&](const EntityListenerEntry& entry) {
-                         if (entry.entity != entity) {
-                           return false;
-                         }
-                         if (state != nullptr && entry.lua_ref != LUA_NOREF) {
-                           luaL_unref(state, LUA_REGISTRYINDEX, entry.lua_ref);
-                         }
-                         return true;
-                       }),
-        entity_listeners.end());
+    entity_listeners.erase(std::remove_if(entity_listeners.begin(), entity_listeners.end(),
+                                          [&](const EntityListenerEntry& entry) {
+                                            if (entry.entity != entity) {
+                                              return false;
+                                            }
+                                            if (state != nullptr && entry.lua_ref != LUA_NOREF) {
+                                              luaL_unref(state, LUA_REGISTRYINDEX, entry.lua_ref);
+                                            }
+                                            return true;
+                                          }),
+                           entity_listeners.end());
   }
 
   void ClearListeners() {
     for (const auto& entry : global_listeners) {
-      engine::core::EventBus::Global().Unsubscribe(entry.event_name,
-                                                   entry.listener_id);
+      engine::core::EventBus::Global().Unsubscribe(entry.event_name, entry.listener_id);
       if (state != nullptr && entry.lua_ref != LUA_NOREF) {
         luaL_unref(state, LUA_REGISTRYINDEX, entry.lua_ref);
       }
@@ -127,8 +125,7 @@ int LuaDrawQuad(lua_State* L) {
   const float g = static_cast<float>(luaL_optnumber(L, 6, 1.0));
   const float b = static_cast<float>(luaL_optnumber(L, 7, 1.0));
   const float a = static_cast<float>(luaL_optnumber(L, 8, 1.0));
-  engine::renderer::PrimitiveRenderer::DrawQuad(
-      x, y, w, h, engine::renderer::Color(r, g, b, a));
+  engine::renderer::PrimitiveRenderer::DrawQuad(x, y, w, h, engine::renderer::Color(r, g, b, a));
   return 0;
 }
 
@@ -140,15 +137,14 @@ int LuaDrawCircle(lua_State* L) {
   const float g = static_cast<float>(luaL_optnumber(L, 5, 1.0));
   const float b = static_cast<float>(luaL_optnumber(L, 6, 1.0));
   const float a = static_cast<float>(luaL_optnumber(L, 7, 1.0));
-  engine::renderer::PrimitiveRenderer::DrawCircle(
-      x, y, radius, engine::renderer::Color(r, g, b, a));
+  engine::renderer::PrimitiveRenderer::DrawCircle(x, y, radius,
+                                                  engine::renderer::Color(r, g, b, a));
   return 0;
 }
 
 int LuaIsKeyPressed(lua_State* L) {
   const int key = static_cast<int>(luaL_checkinteger(L, 1));
-  const bool pressed = engine::input::Input::IsKeyPressed(
-      static_cast<engine::input::KeyCode>(key));
+  const bool pressed = engine::input::Input::IsKeyPressed(static_cast<engine::input::KeyCode>(key));
   lua_pushboolean(L, pressed ? 1 : 0);
   return 1;
 }
@@ -161,15 +157,13 @@ int LuaIsActionPressed(lua_State* L) {
 
 int LuaIsActionJustPressed(lua_State* L) {
   const char* action = luaL_checkstring(L, 1);
-  lua_pushboolean(L,
-                  engine::input::Input::IsActionJustPressed(action) ? 1 : 0);
+  lua_pushboolean(L, engine::input::Input::IsActionJustPressed(action) ? 1 : 0);
   return 1;
 }
 
 int LuaIsActionJustReleased(lua_State* L) {
   const char* action = luaL_checkstring(L, 1);
-  lua_pushboolean(L,
-                  engine::input::Input::IsActionJustReleased(action) ? 1 : 0);
+  lua_pushboolean(L, engine::input::Input::IsActionJustReleased(action) ? 1 : 0);
   return 1;
 }
 
@@ -189,9 +183,7 @@ int LuaSetPosition(lua_State* L) {
   const auto eid = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
   const float x = static_cast<float>(luaL_checknumber(L, 2));
   const float y = static_cast<float>(luaL_checknumber(L, 3));
-  if (auto* tf =
-          g_bound_registry->TryGetComponent<engine::ecs::Transform2DComponent>(
-              eid)) {
+  if (auto* tf = g_bound_registry->TryGetComponent<engine::ecs::Transform2DComponent>(eid)) {
     tf->position.x = x;
     tf->position.y = y;
   }
@@ -205,9 +197,7 @@ int LuaGetPosition(lua_State* L) {
     return 2;
   }
   const auto eid = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
-  if (auto* tf =
-          g_bound_registry->TryGetComponent<engine::ecs::Transform2DComponent>(
-              eid)) {
+  if (auto* tf = g_bound_registry->TryGetComponent<engine::ecs::Transform2DComponent>(eid)) {
     lua_pushnumber(L, tf->position.x);
     lua_pushnumber(L, tf->position.y);
     return 2;
@@ -224,9 +214,7 @@ int LuaMoveEntity(lua_State* L) {
   const auto eid = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
   const float dx = static_cast<float>(luaL_checknumber(L, 2));
   const float dy = static_cast<float>(luaL_checknumber(L, 3));
-  if (auto* tf =
-          g_bound_registry->TryGetComponent<engine::ecs::Transform2DComponent>(
-              eid)) {
+  if (auto* tf = g_bound_registry->TryGetComponent<engine::ecs::Transform2DComponent>(eid)) {
     tf->position.x += dx;
     tf->position.y += dy;
   }
@@ -240,9 +228,7 @@ int LuaSetVelocity(lua_State* L) {
   const auto eid = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
   const float vx = static_cast<float>(luaL_checknumber(L, 2));
   const float vy = static_cast<float>(luaL_checknumber(L, 3));
-  if (auto* rb =
-          g_bound_registry->TryGetComponent<engine::ecs::RigidBody2DComponent>(
-              eid)) {
+  if (auto* rb = g_bound_registry->TryGetComponent<engine::ecs::RigidBody2DComponent>(eid)) {
     rb->velocity.x = vx;
     rb->velocity.y = vy;
   }
@@ -256,9 +242,7 @@ int LuaGetVelocity(lua_State* L) {
     return 2;
   }
   const auto eid = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
-  if (auto* rb =
-          g_bound_registry->TryGetComponent<engine::ecs::RigidBody2DComponent>(
-              eid)) {
+  if (auto* rb = g_bound_registry->TryGetComponent<engine::ecs::RigidBody2DComponent>(eid)) {
     lua_pushnumber(L, rb->velocity.x);
     lua_pushnumber(L, rb->velocity.y);
     return 2;
@@ -287,8 +271,7 @@ int LuaFindEntity(lua_State* L) {
 
 int LuaDestroyEntity(lua_State* L) {
   if (g_bound_registry != nullptr) {
-    const auto eid =
-        static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
+    const auto eid = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
     g_bound_registry->QueueDestroy(eid);
   }
   return 0;
@@ -301,14 +284,10 @@ int LuaIsColliding(lua_State* L) {
   }
   const auto a = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
   const auto b = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 2));
-  auto* tfa =
-      g_bound_registry->TryGetComponent<engine::ecs::Transform2DComponent>(a);
-  auto* tfb =
-      g_bound_registry->TryGetComponent<engine::ecs::Transform2DComponent>(b);
-  auto* ca =
-      g_bound_registry->TryGetComponent<engine::ecs::BoxCollider2DComponent>(a);
-  auto* cb =
-      g_bound_registry->TryGetComponent<engine::ecs::BoxCollider2DComponent>(b);
+  auto* tfa = g_bound_registry->TryGetComponent<engine::ecs::Transform2DComponent>(a);
+  auto* tfb = g_bound_registry->TryGetComponent<engine::ecs::Transform2DComponent>(b);
+  auto* ca = g_bound_registry->TryGetComponent<engine::ecs::BoxCollider2DComponent>(a);
+  auto* cb = g_bound_registry->TryGetComponent<engine::ecs::BoxCollider2DComponent>(b);
   if (!tfa || !tfb || !ca || !cb) {
     lua_pushboolean(L, 0);
     return 1;
@@ -317,8 +296,8 @@ int LuaIsColliding(lua_State* L) {
   const float ay = tfa->position.y + ca->offset.y;
   const float bx = tfb->position.x + cb->offset.x;
   const float by = tfb->position.y + cb->offset.y;
-  const bool hit = ax < bx + cb->size.x && ax + ca->size.x > bx &&
-                   ay < by + cb->size.y && ay + ca->size.y > by;
+  const bool hit =
+      ax < bx + cb->size.x && ax + ca->size.x > bx && ay < by + cb->size.y && ay + ca->size.y > by;
   lua_pushboolean(L, hit ? 1 : 0);
   return 1;
 }
@@ -369,8 +348,7 @@ int LuaPlayAnim(lua_State* L) {
   }
   const auto eid = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
   const char* clip = luaL_checkstring(L, 2);
-  if (auto* sp = g_bound_registry->TryGetComponent<engine::ecs::SpriteComponent>(
-          eid)) {
+  if (auto* sp = g_bound_registry->TryGetComponent<engine::ecs::SpriteComponent>(eid)) {
     auto it = sp->clips.find(clip);
     if (it != sp->clips.end() && sp->current_clip != clip) {
       sp->current_clip = clip;
@@ -384,8 +362,7 @@ int LuaPlayAnim(lua_State* L) {
 }  // namespace
 
 int LuaState::LuaOnEvent(lua_State* L) {
-  auto* bridge = static_cast<LuaState::EventBridge*>(
-      lua_touserdata(L, lua_upvalueindex(1)));
+  auto* bridge = static_cast<LuaState::EventBridge*>(lua_touserdata(L, lua_upvalueindex(1)));
   if (bridge == nullptr) {
     return 0;
   }
@@ -401,8 +378,7 @@ int LuaState::LuaOnEvent(lua_State* L) {
         lua_pushlstring(L, payload.data(), payload.size());
         if (lua_pcall(L, 1, 0, 0) != LUA_OK) {
           const char* err = lua_tostring(L, -1);
-          ENGINE_LOG_ERROR(std::string("[Lua EventBus] ") +
-                           (err ? err : "unknown error"));
+          ENGINE_LOG_ERROR(std::string("[Lua EventBus] ") + (err ? err : "unknown error"));
           lua_pop(L, 1);
         }
       });
@@ -412,12 +388,9 @@ int LuaState::LuaOnEvent(lua_State* L) {
 }
 
 int LuaState::LuaOnSelfEvent(lua_State* L) {
-  auto* bridge = static_cast<LuaState::EventBridge*>(
-      lua_touserdata(L, lua_upvalueindex(1)));
-  if (bridge == nullptr ||
-      bridge->current_entity == engine::ecs::kNullEntity) {
-    return luaL_error(
-        L, "engine.on_self() must be called from an entity script context");
+  auto* bridge = static_cast<LuaState::EventBridge*>(lua_touserdata(L, lua_upvalueindex(1)));
+  if (bridge == nullptr || bridge->current_entity == engine::ecs::kNullEntity) {
+    return luaL_error(L, "engine.on_self() must be called from an entity script context");
   }
   engine::ecs::Registry* reg = bridge->ActiveRegistry();
   if (reg == nullptr) {
@@ -432,8 +405,7 @@ int LuaState::LuaOnSelfEvent(lua_State* L) {
   const int fn_ref = luaL_ref(L, LUA_REGISTRYINDEX);
 
   const auto listener_id = reg->Events().Subscribe(
-      entity, event_name,
-      [bridge, L, fn_ref](engine::ecs::EntityEvent& ev) {
+      entity, event_name, [bridge, L, fn_ref](engine::ecs::EntityEvent& ev) {
         if (bridge->state == nullptr) {
           return;
         }
@@ -445,8 +417,7 @@ int LuaState::LuaOnSelfEvent(lua_State* L) {
         lua_pushinteger(L, static_cast<lua_Integer>(ev.target));
         if (lua_pcall(L, 2, 1, 0) != LUA_OK) {
           const char* err = lua_tostring(L, -1);
-          ENGINE_LOG_ERROR(std::string("[Lua EntityEvents] ") +
-                           (err ? err : "unknown error"));
+          ENGINE_LOG_ERROR(std::string("[Lua EntityEvents] ") + (err ? err : "unknown error"));
           lua_pop(L, 1);
         } else {
           if (lua_toboolean(L, -1) != 0) {
@@ -467,8 +438,7 @@ int LuaState::LuaOnSelfEvent(lua_State* L) {
 }
 
 int LuaState::LuaOnEntityEvent(lua_State* L) {
-  auto* bridge = static_cast<LuaState::EventBridge*>(
-      lua_touserdata(L, lua_upvalueindex(1)));
+  auto* bridge = static_cast<LuaState::EventBridge*>(lua_touserdata(L, lua_upvalueindex(1)));
   if (bridge == nullptr) {
     return 0;
   }
@@ -477,8 +447,7 @@ int LuaState::LuaOnEntityEvent(lua_State* L) {
     return 0;
   }
 
-  const auto entity =
-      static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
+  const auto entity = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
   const char* event_name = luaL_checkstring(L, 2);
   luaL_checktype(L, 3, LUA_TFUNCTION);
 
@@ -486,8 +455,7 @@ int LuaState::LuaOnEntityEvent(lua_State* L) {
   const int fn_ref = luaL_ref(L, LUA_REGISTRYINDEX);
 
   const auto listener_id = reg->Events().Subscribe(
-      entity, event_name,
-      [bridge, L, fn_ref](engine::ecs::EntityEvent& ev) {
+      entity, event_name, [bridge, L, fn_ref](engine::ecs::EntityEvent& ev) {
         if (bridge->state == nullptr) {
           return;
         }
@@ -499,8 +467,7 @@ int LuaState::LuaOnEntityEvent(lua_State* L) {
         lua_pushinteger(L, static_cast<lua_Integer>(ev.target));
         if (lua_pcall(L, 2, 1, 0) != LUA_OK) {
           const char* err = lua_tostring(L, -1);
-          ENGINE_LOG_ERROR(std::string("[Lua EntityEvents] ") +
-                           (err ? err : "unknown error"));
+          ENGINE_LOG_ERROR(std::string("[Lua EntityEvents] ") + (err ? err : "unknown error"));
           lua_pop(L, 1);
         } else {
           if (lua_toboolean(L, -1) != 0) {
@@ -521,16 +488,13 @@ int LuaState::LuaOnEntityEvent(lua_State* L) {
 }
 
 int LuaState::LuaEmitTo(lua_State* L) {
-  auto* bridge = static_cast<LuaState::EventBridge*>(
-      lua_touserdata(L, lua_upvalueindex(1)));
-  engine::ecs::Registry* reg =
-      (bridge != nullptr) ? bridge->ActiveRegistry() : nullptr;
+  auto* bridge = static_cast<LuaState::EventBridge*>(lua_touserdata(L, lua_upvalueindex(1)));
+  engine::ecs::Registry* reg = (bridge != nullptr) ? bridge->ActiveRegistry() : nullptr;
   if (reg == nullptr) {
     lua_pushboolean(L, 0);
     return 1;
   }
-  const auto target =
-      static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
+  const auto target = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
   const char* name = luaL_checkstring(L, 2);
   const char* payload = luaL_optstring(L, 3, "");
   lua_pushboolean(L, reg->Events().EmitTo(target, name, payload) ? 1 : 0);
@@ -538,16 +502,13 @@ int LuaState::LuaEmitTo(lua_State* L) {
 }
 
 int LuaState::LuaEmitUp(lua_State* L) {
-  auto* bridge = static_cast<LuaState::EventBridge*>(
-      lua_touserdata(L, lua_upvalueindex(1)));
-  engine::ecs::Registry* reg =
-      (bridge != nullptr) ? bridge->ActiveRegistry() : nullptr;
+  auto* bridge = static_cast<LuaState::EventBridge*>(lua_touserdata(L, lua_upvalueindex(1)));
+  engine::ecs::Registry* reg = (bridge != nullptr) ? bridge->ActiveRegistry() : nullptr;
   if (reg == nullptr) {
     lua_pushboolean(L, 0);
     return 1;
   }
-  const auto target =
-      static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
+  const auto target = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
   const char* name = luaL_checkstring(L, 2);
   const char* payload = luaL_optstring(L, 3, "");
   lua_pushboolean(L, reg->Events().EmitUp(target, name, payload) ? 1 : 0);
@@ -555,16 +516,13 @@ int LuaState::LuaEmitUp(lua_State* L) {
 }
 
 int LuaState::LuaEmitDown(lua_State* L) {
-  auto* bridge = static_cast<LuaState::EventBridge*>(
-      lua_touserdata(L, lua_upvalueindex(1)));
-  engine::ecs::Registry* reg =
-      (bridge != nullptr) ? bridge->ActiveRegistry() : nullptr;
+  auto* bridge = static_cast<LuaState::EventBridge*>(lua_touserdata(L, lua_upvalueindex(1)));
+  engine::ecs::Registry* reg = (bridge != nullptr) ? bridge->ActiveRegistry() : nullptr;
   if (reg == nullptr) {
     lua_pushboolean(L, 0);
     return 1;
   }
-  const auto root =
-      static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
+  const auto root = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
   const char* name = luaL_checkstring(L, 2);
   const char* payload = luaL_optstring(L, 3, "");
   lua_pushboolean(L, reg->Events().EmitDown(root, name, payload) ? 1 : 0);
@@ -572,52 +530,39 @@ int LuaState::LuaEmitDown(lua_State* L) {
 }
 
 int LuaState::LuaSetParent(lua_State* L) {
-  auto* bridge = static_cast<LuaState::EventBridge*>(
-      lua_touserdata(L, lua_upvalueindex(1)));
-  engine::ecs::Registry* reg =
-      (bridge != nullptr) ? bridge->ActiveRegistry() : nullptr;
+  auto* bridge = static_cast<LuaState::EventBridge*>(lua_touserdata(L, lua_upvalueindex(1)));
+  engine::ecs::Registry* reg = (bridge != nullptr) ? bridge->ActiveRegistry() : nullptr;
   if (reg == nullptr) {
     lua_pushboolean(L, 0);
     return 1;
   }
-  const auto child =
-      static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
-  const auto parent =
-      static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 2));
+  const auto child = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
+  const auto parent = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 2));
   const bool keep_world = lua_toboolean(L, 3) != 0;
-  lua_pushboolean(
-      L, engine::ecs::Hierarchy::SetParent(*reg, child, parent, keep_world)
-             ? 1
-             : 0);
+  lua_pushboolean(L, engine::ecs::Hierarchy::SetParent(*reg, child, parent, keep_world) ? 1 : 0);
   return 1;
 }
 
 int LuaState::LuaClearParent(lua_State* L) {
-  auto* bridge = static_cast<LuaState::EventBridge*>(
-      lua_touserdata(L, lua_upvalueindex(1)));
-  engine::ecs::Registry* reg =
-      (bridge != nullptr) ? bridge->ActiveRegistry() : nullptr;
+  auto* bridge = static_cast<LuaState::EventBridge*>(lua_touserdata(L, lua_upvalueindex(1)));
+  engine::ecs::Registry* reg = (bridge != nullptr) ? bridge->ActiveRegistry() : nullptr;
   if (reg == nullptr) {
     return 0;
   }
-  const auto child =
-      static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
+  const auto child = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
   const bool keep_world = lua_toboolean(L, 2) != 0;
   engine::ecs::Hierarchy::ClearParent(*reg, child, keep_world);
   return 0;
 }
 
 int LuaState::LuaGetParent(lua_State* L) {
-  auto* bridge = static_cast<LuaState::EventBridge*>(
-      lua_touserdata(L, lua_upvalueindex(1)));
-  engine::ecs::Registry* reg =
-      (bridge != nullptr) ? bridge->ActiveRegistry() : nullptr;
+  auto* bridge = static_cast<LuaState::EventBridge*>(lua_touserdata(L, lua_upvalueindex(1)));
+  engine::ecs::Registry* reg = (bridge != nullptr) ? bridge->ActiveRegistry() : nullptr;
   if (reg == nullptr) {
     lua_pushnil(L);
     return 1;
   }
-  const auto entity =
-      static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
+  const auto entity = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
   const auto parent = engine::ecs::Hierarchy::GetParent(*reg, entity);
   if (parent == engine::ecs::kNullEntity) {
     lua_pushnil(L);
@@ -628,16 +573,13 @@ int LuaState::LuaGetParent(lua_State* L) {
 }
 
 int LuaState::LuaGetChildren(lua_State* L) {
-  auto* bridge = static_cast<LuaState::EventBridge*>(
-      lua_touserdata(L, lua_upvalueindex(1)));
+  auto* bridge = static_cast<LuaState::EventBridge*>(lua_touserdata(L, lua_upvalueindex(1)));
   lua_newtable(L);
-  engine::ecs::Registry* reg =
-      (bridge != nullptr) ? bridge->ActiveRegistry() : nullptr;
+  engine::ecs::Registry* reg = (bridge != nullptr) ? bridge->ActiveRegistry() : nullptr;
   if (reg == nullptr) {
     return 1;
   }
-  const auto entity =
-      static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
+  const auto entity = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
   const auto children = engine::ecs::Hierarchy::GetChildren(*reg, entity);
   for (std::size_t i = 0; i < children.size(); ++i) {
     lua_pushinteger(L, static_cast<lua_Integer>(children[i]));
@@ -647,19 +589,15 @@ int LuaState::LuaGetChildren(lua_State* L) {
 }
 
 int LuaState::LuaGetWorldPosition(lua_State* L) {
-  auto* bridge = static_cast<LuaState::EventBridge*>(
-      lua_touserdata(L, lua_upvalueindex(1)));
-  engine::ecs::Registry* reg =
-      (bridge != nullptr) ? bridge->ActiveRegistry() : nullptr;
+  auto* bridge = static_cast<LuaState::EventBridge*>(lua_touserdata(L, lua_upvalueindex(1)));
+  engine::ecs::Registry* reg = (bridge != nullptr) ? bridge->ActiveRegistry() : nullptr;
   if (reg == nullptr) {
     lua_pushnumber(L, 0.0);
     lua_pushnumber(L, 0.0);
     return 2;
   }
-  const auto entity =
-      static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
-  const auto world =
-      engine::ecs::Hierarchy::ComputeWorldTransform(*reg, entity);
+  const auto entity = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
+  const auto world = engine::ecs::Hierarchy::ComputeWorldTransform(*reg, entity);
   lua_pushnumber(L, world.position.x);
   lua_pushnumber(L, world.position.y);
   return 2;
@@ -673,7 +611,9 @@ LuaState::LuaState() : event_bridge_(std::make_shared<EventBridge>()) {
   }
 }
 
-LuaState::~LuaState() { ReleaseResources(); }
+LuaState::~LuaState() {
+  ReleaseResources();
+}
 
 LuaState::LuaState(LuaState&& other) noexcept
     : state_(other.state_), event_bridge_(std::move(other.event_bridge_)) {
@@ -792,8 +732,7 @@ int LuaState::CreateOrResetEntityEnv(std::uint32_t entity_id) {
   return ref;
 }
 
-bool LuaState::LoadEntityScript(std::uint32_t entity_id,
-                                const std::string& path,
+bool LuaState::LoadEntityScript(std::uint32_t entity_id, const std::string& path,
                                 std::string* out_error) {
   if (state_ == nullptr || !event_bridge_) {
     if (out_error != nullptr) {
@@ -828,8 +767,7 @@ bool LuaState::LoadEntityScript(std::uint32_t entity_id,
   return true;
 }
 
-bool LuaState::LoadEntityScriptString(std::uint32_t entity_id,
-                                      const std::string& code,
+bool LuaState::LoadEntityScriptString(std::uint32_t entity_id, const std::string& code,
                                       std::string* out_error) {
   if (state_ == nullptr || !event_bridge_) {
     if (out_error != nullptr) {
@@ -837,8 +775,7 @@ bool LuaState::LoadEntityScriptString(std::uint32_t entity_id,
     }
     return false;
   }
-  if (luaL_loadbuffer(state_, code.data(), code.size(), "entity_script") !=
-      LUA_OK) {
+  if (luaL_loadbuffer(state_, code.data(), code.size(), "entity_script") != LUA_OK) {
     if (out_error != nullptr) {
       *out_error = lua_tostring(state_, -1);
     }
@@ -865,8 +802,7 @@ bool LuaState::LoadEntityScriptString(std::uint32_t entity_id,
   return true;
 }
 
-bool LuaState::CallEntityFunction(std::uint32_t entity_id,
-                                  const std::string& name,
+bool LuaState::CallEntityFunction(std::uint32_t entity_id, const std::string& name,
                                   std::string* out_error) {
   if (state_ == nullptr || !event_bridge_) {
     if (out_error != nullptr) {
@@ -909,8 +845,7 @@ bool LuaState::CallEntityFunction(std::uint32_t entity_id,
   return true;
 }
 
-void LuaState::SetEntityNumber(std::uint32_t entity_id,
-                               const std::string& name, double value) {
+void LuaState::SetEntityNumber(std::uint32_t entity_id, const std::string& name, double value) {
   if (state_ == nullptr || !event_bridge_) {
     return;
   }
@@ -924,8 +859,7 @@ void LuaState::SetEntityNumber(std::uint32_t entity_id,
   lua_pop(state_, 1);
 }
 
-double LuaState::GetEntityNumber(std::uint32_t entity_id,
-                                 const std::string& name,
+double LuaState::GetEntityNumber(std::uint32_t entity_id, const std::string& name,
                                  double default_val) const {
   if (state_ == nullptr || !event_bridge_) {
     return default_val;
@@ -1079,8 +1013,7 @@ void LuaState::BindRegistry(engine::ecs::Registry* registry) {
   }
 }
 
-double LuaState::GetGlobalNumber(const std::string& name,
-                                 double default_val) const {
+double LuaState::GetGlobalNumber(const std::string& name, double default_val) const {
   if (state_ == nullptr) {
     return default_val;
   }

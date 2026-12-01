@@ -18,7 +18,9 @@ LogLevel Log::GetLevel() {
   return s_level_;
 }
 
-void Log::SetSink(SinkFn sink) { s_sink_ = std::move(sink); }
+void Log::SetSink(SinkFn sink) {
+  s_sink_ = std::move(sink);
+}
 
 void Log::Write(LogLevel level, std::string_view message) {
   if (static_cast<int>(level) < static_cast<int>(s_level_)) {
