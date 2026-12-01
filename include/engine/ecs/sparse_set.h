@@ -95,6 +95,13 @@ class SparseSet : public ISparseSet {
     return &dense_data_[sparse_[EntityIndex(entity)]];
   }
 
+  const T* TryGet(EntityId entity) const {
+    if (!Has(entity)) {
+      return nullptr;
+    }
+    return &dense_data_[sparse_[EntityIndex(entity)]];
+  }
+
   std::size_t Size() const override { return dense_data_.size(); }
   const std::vector<EntityId>& Entities() const { return dense_entities_; }
   std::vector<T>& Data() { return dense_data_; }

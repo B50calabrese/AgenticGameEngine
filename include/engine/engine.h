@@ -16,6 +16,8 @@
 #include "engine/debug/stats_overlay.h"
 #include "engine/ecs/components.h"
 #include "engine/ecs/entity.h"
+#include "engine/ecs/entity_events.h"
+#include "engine/ecs/hierarchy.h"
 #include "engine/ecs/registry.h"
 #include "engine/ecs/sparse_set.h"
 #include "engine/input/input.h"

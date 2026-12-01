@@ -4,8 +4,6 @@
 #include <cstdint>
 #include <memory>
 #include <string>
-#include <unordered_map>
-#include <vector>
 
 struct lua_State;
 
@@ -17,7 +15,8 @@ namespace engine::scripting {
 
 /**
  * @brief RAII wrapper around a Lua 5.4 VM with engine C++ bindings,
- * per-entity isolated `_ENV` script sandboxes, and EventBus hooks.
+ * per-entity isolated `_ENV` script sandboxes, global EventBus hooks, and
+ * hierarchical ECS EntityEvents bindings.
  */
 class LuaState {
  public:
@@ -37,9 +36,7 @@ class LuaState {
 
   /**
    * @brief Loads and executes a Lua script file inside an isolated `_ENV`
-   * table bound to `entity_id`. Globals defined by the script (such as
-   * `on_create`, `on_update`, and state variables) will not collide with other
-   * entities.
+   * table bound to `entity_id`.
    */
   bool LoadEntityScript(std::uint32_t entity_id, const std::string& path,
                         std::string* out_error = nullptr);
@@ -53,30 +50,27 @@ class LuaState {
 
   /**
    * @brief Calls a function (e.g. `on_create`, `on_update`) inside the
-   * isolated `_ENV` table of `entity_id`.
+   * isolated `_ENV` table of `entity_id`, scoping `current_entity` for
+   * `engine.on_self(...)`.
    */
   bool CallEntityFunction(std::uint32_t entity_id, const std::string& name,
                           std::string* out_error = nullptr);
 
-  /**
-   * @brief Sets a numeric variable inside `entity_id`'s isolated `_ENV`.
-   */
   void SetEntityNumber(std::uint32_t entity_id, const std::string& name,
                        double value);
-
-  /**
-   * @brief Reads a numeric variable from `entity_id`'s isolated `_ENV`.
-   */
   double GetEntityNumber(std::uint32_t entity_id, const std::string& name,
                          double default_val = 0.0) const;
 
-  /**
-   * @brief Releases the isolated `_ENV` table for `entity_id`.
-   */
   void DestroyEntityEnv(std::uint32_t entity_id);
 
   /**
-   * @brief Unsubscribes all Lua `engine.on(...)` callbacks from EventBus.
+   * @brief Sets or clears the active entity context used by `engine.on_self`.
+   */
+  void SetCurrentEntity(std::uint32_t entity_id);
+  void ClearCurrentEntity();
+
+  /**
+   * @brief Unsubscribes all Lua global and entity-scoped event listeners.
    */
   void ClearEventListeners();
 
@@ -93,13 +87,22 @@ class LuaState {
  private:
   struct EventBridge;
   static int LuaOnEvent(lua_State* L);
+  static int LuaOnSelfEvent(lua_State* L);
+  static int LuaOnEntityEvent(lua_State* L);
+  static int LuaEmitTo(lua_State* L);
+  static int LuaEmitUp(lua_State* L);
+  static int LuaEmitDown(lua_State* L);
+  static int LuaSetParent(lua_State* L);
+  static int LuaClearParent(lua_State* L);
+  static int LuaGetParent(lua_State* L);
+  static int LuaGetChildren(lua_State* L);
+  static int LuaGetWorldPosition(lua_State* L);
 
   int CreateOrResetEntityEnv(std::uint32_t entity_id);
   void ReleaseResources();
 
   lua_State* state_ = nullptr;
-  std::unordered_map<std::uint32_t, int> entity_envs_;
-  std::unique_ptr<EventBridge> event_bridge_;
+  std::shared_ptr<EventBridge> event_bridge_;
 };
 
 }  // namespace engine::scripting

@@ -6,10 +6,16 @@ extern "C" {
 #include <lualib.h>
 }
 
+#include <algorithm>
+#include <unordered_map>
+#include <vector>
+
 #include "engine/audio/audio_engine.h"
 #include "engine/core/event_bus.h"
 #include "engine/core/log.h"
 #include "engine/ecs/components.h"
+#include "engine/ecs/entity_events.h"
+#include "engine/ecs/hierarchy.h"
 #include "engine/ecs/registry.h"
 #include "engine/input/input.h"
 #include "engine/renderer/color.h"
@@ -19,24 +25,88 @@ extern "C" {
 namespace engine::scripting {
 
 struct LuaState::EventBridge {
-  struct ListenerEntry {
+  struct GlobalListenerEntry {
     std::string event_name;
     engine::core::EventBus::ListenerId listener_id = 0;
     int lua_ref = LUA_NOREF;
   };
 
-  lua_State* state = nullptr;
-  std::vector<ListenerEntry> listeners;
+  struct EntityListenerEntry {
+    engine::ecs::EntityId entity = engine::ecs::kNullEntity;
+    engine::ecs::EntityEvents::ListenerId listener_id = 0;
+    int lua_ref = LUA_NOREF;
+  };
 
-  void Clear() {
-    for (const auto& entry : listeners) {
+  lua_State* state = nullptr;
+  std::shared_ptr<engine::ecs::Registry*> registry_life;
+  engine::ecs::EntityId current_entity = engine::ecs::kNullEntity;
+  std::unordered_map<std::uint32_t, int> entity_envs;
+  std::vector<GlobalListenerEntry> global_listeners;
+  std::vector<EntityListenerEntry> entity_listeners;
+
+  engine::ecs::Registry* ActiveRegistry() const {
+    return (registry_life != nullptr) ? *registry_life : nullptr;
+  }
+
+  void DestroyEntityEnv(std::uint32_t entity_id) {
+    auto it = entity_envs.find(entity_id);
+    if (it == entity_envs.end()) {
+      return;
+    }
+    if (state != nullptr && it->second != LUA_NOREF) {
+      luaL_unref(state, LUA_REGISTRYINDEX, it->second);
+    }
+    entity_envs.erase(it);
+  }
+
+  void CleanupEntity(engine::ecs::EntityId entity) {
+    DestroyEntityEnv(entity);
+    entity_listeners.erase(
+        std::remove_if(entity_listeners.begin(), entity_listeners.end(),
+                       [&](const EntityListenerEntry& entry) {
+                         if (entry.entity != entity) {
+                           return false;
+                         }
+                         if (state != nullptr && entry.lua_ref != LUA_NOREF) {
+                           luaL_unref(state, LUA_REGISTRYINDEX, entry.lua_ref);
+                         }
+                         return true;
+                       }),
+        entity_listeners.end());
+  }
+
+  void ClearListeners() {
+    for (const auto& entry : global_listeners) {
       engine::core::EventBus::Global().Unsubscribe(entry.event_name,
                                                    entry.listener_id);
       if (state != nullptr && entry.lua_ref != LUA_NOREF) {
         luaL_unref(state, LUA_REGISTRYINDEX, entry.lua_ref);
       }
     }
-    listeners.clear();
+    global_listeners.clear();
+
+    engine::ecs::Registry* reg = ActiveRegistry();
+    for (const auto& entry : entity_listeners) {
+      if (reg != nullptr) {
+        reg->Events().Unsubscribe(entry.listener_id);
+      }
+      if (state != nullptr && entry.lua_ref != LUA_NOREF) {
+        luaL_unref(state, LUA_REGISTRYINDEX, entry.lua_ref);
+      }
+    }
+    entity_listeners.clear();
+  }
+
+  void ClearAll() {
+    ClearListeners();
+    if (state != nullptr) {
+      for (const auto& [eid, ref] : entity_envs) {
+        if (ref != LUA_NOREF) {
+          luaL_unref(state, LUA_REGISTRYINDEX, ref);
+        }
+      }
+    }
+    entity_envs.clear();
   }
 };
 
@@ -337,11 +407,265 @@ int LuaState::LuaOnEvent(lua_State* L) {
         }
       });
 
-  bridge->listeners.push_back({event_name, listener_id, fn_ref});
+  bridge->global_listeners.push_back({event_name, listener_id, fn_ref});
   return 0;
 }
 
-LuaState::LuaState() : event_bridge_(std::make_unique<EventBridge>()) {
+int LuaState::LuaOnSelfEvent(lua_State* L) {
+  auto* bridge = static_cast<LuaState::EventBridge*>(
+      lua_touserdata(L, lua_upvalueindex(1)));
+  if (bridge == nullptr ||
+      bridge->current_entity == engine::ecs::kNullEntity) {
+    return luaL_error(
+        L, "engine.on_self() must be called from an entity script context");
+  }
+  engine::ecs::Registry* reg = bridge->ActiveRegistry();
+  if (reg == nullptr) {
+    return 0;
+  }
+
+  const engine::ecs::EntityId entity = bridge->current_entity;
+  const char* event_name = luaL_checkstring(L, 1);
+  luaL_checktype(L, 2, LUA_TFUNCTION);
+
+  lua_pushvalue(L, 2);
+  const int fn_ref = luaL_ref(L, LUA_REGISTRYINDEX);
+
+  const auto listener_id = reg->Events().Subscribe(
+      entity, event_name,
+      [bridge, L, fn_ref](engine::ecs::EntityEvent& ev) {
+        if (bridge->state == nullptr) {
+          return;
+        }
+        const auto prev_entity = bridge->current_entity;
+        bridge->current_entity = ev.current;
+
+        lua_rawgeti(L, LUA_REGISTRYINDEX, fn_ref);
+        lua_pushlstring(L, ev.payload.data(), ev.payload.size());
+        lua_pushinteger(L, static_cast<lua_Integer>(ev.target));
+        if (lua_pcall(L, 2, 1, 0) != LUA_OK) {
+          const char* err = lua_tostring(L, -1);
+          ENGINE_LOG_ERROR(std::string("[Lua EntityEvents] ") +
+                           (err ? err : "unknown error"));
+          lua_pop(L, 1);
+        } else {
+          if (lua_toboolean(L, -1) != 0) {
+            ev.consumed = true;
+          }
+          lua_pop(L, 1);
+        }
+
+        bridge->current_entity = prev_entity;
+      });
+
+  if (listener_id != 0) {
+    bridge->entity_listeners.push_back({entity, listener_id, fn_ref});
+  } else {
+    luaL_unref(L, LUA_REGISTRYINDEX, fn_ref);
+  }
+  return 0;
+}
+
+int LuaState::LuaOnEntityEvent(lua_State* L) {
+  auto* bridge = static_cast<LuaState::EventBridge*>(
+      lua_touserdata(L, lua_upvalueindex(1)));
+  if (bridge == nullptr) {
+    return 0;
+  }
+  engine::ecs::Registry* reg = bridge->ActiveRegistry();
+  if (reg == nullptr) {
+    return 0;
+  }
+
+  const auto entity =
+      static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
+  const char* event_name = luaL_checkstring(L, 2);
+  luaL_checktype(L, 3, LUA_TFUNCTION);
+
+  lua_pushvalue(L, 3);
+  const int fn_ref = luaL_ref(L, LUA_REGISTRYINDEX);
+
+  const auto listener_id = reg->Events().Subscribe(
+      entity, event_name,
+      [bridge, L, fn_ref](engine::ecs::EntityEvent& ev) {
+        if (bridge->state == nullptr) {
+          return;
+        }
+        const auto prev_entity = bridge->current_entity;
+        bridge->current_entity = ev.current;
+
+        lua_rawgeti(L, LUA_REGISTRYINDEX, fn_ref);
+        lua_pushlstring(L, ev.payload.data(), ev.payload.size());
+        lua_pushinteger(L, static_cast<lua_Integer>(ev.target));
+        if (lua_pcall(L, 2, 1, 0) != LUA_OK) {
+          const char* err = lua_tostring(L, -1);
+          ENGINE_LOG_ERROR(std::string("[Lua EntityEvents] ") +
+                           (err ? err : "unknown error"));
+          lua_pop(L, 1);
+        } else {
+          if (lua_toboolean(L, -1) != 0) {
+            ev.consumed = true;
+          }
+          lua_pop(L, 1);
+        }
+
+        bridge->current_entity = prev_entity;
+      });
+
+  if (listener_id != 0) {
+    bridge->entity_listeners.push_back({entity, listener_id, fn_ref});
+  } else {
+    luaL_unref(L, LUA_REGISTRYINDEX, fn_ref);
+  }
+  return 0;
+}
+
+int LuaState::LuaEmitTo(lua_State* L) {
+  auto* bridge = static_cast<LuaState::EventBridge*>(
+      lua_touserdata(L, lua_upvalueindex(1)));
+  engine::ecs::Registry* reg =
+      (bridge != nullptr) ? bridge->ActiveRegistry() : nullptr;
+  if (reg == nullptr) {
+    lua_pushboolean(L, 0);
+    return 1;
+  }
+  const auto target =
+      static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
+  const char* name = luaL_checkstring(L, 2);
+  const char* payload = luaL_optstring(L, 3, "");
+  lua_pushboolean(L, reg->Events().EmitTo(target, name, payload) ? 1 : 0);
+  return 1;
+}
+
+int LuaState::LuaEmitUp(lua_State* L) {
+  auto* bridge = static_cast<LuaState::EventBridge*>(
+      lua_touserdata(L, lua_upvalueindex(1)));
+  engine::ecs::Registry* reg =
+      (bridge != nullptr) ? bridge->ActiveRegistry() : nullptr;
+  if (reg == nullptr) {
+    lua_pushboolean(L, 0);
+    return 1;
+  }
+  const auto target =
+      static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
+  const char* name = luaL_checkstring(L, 2);
+  const char* payload = luaL_optstring(L, 3, "");
+  lua_pushboolean(L, reg->Events().EmitUp(target, name, payload) ? 1 : 0);
+  return 1;
+}
+
+int LuaState::LuaEmitDown(lua_State* L) {
+  auto* bridge = static_cast<LuaState::EventBridge*>(
+      lua_touserdata(L, lua_upvalueindex(1)));
+  engine::ecs::Registry* reg =
+      (bridge != nullptr) ? bridge->ActiveRegistry() : nullptr;
+  if (reg == nullptr) {
+    lua_pushboolean(L, 0);
+    return 1;
+  }
+  const auto root =
+      static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
+  const char* name = luaL_checkstring(L, 2);
+  const char* payload = luaL_optstring(L, 3, "");
+  lua_pushboolean(L, reg->Events().EmitDown(root, name, payload) ? 1 : 0);
+  return 1;
+}
+
+int LuaState::LuaSetParent(lua_State* L) {
+  auto* bridge = static_cast<LuaState::EventBridge*>(
+      lua_touserdata(L, lua_upvalueindex(1)));
+  engine::ecs::Registry* reg =
+      (bridge != nullptr) ? bridge->ActiveRegistry() : nullptr;
+  if (reg == nullptr) {
+    lua_pushboolean(L, 0);
+    return 1;
+  }
+  const auto child =
+      static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
+  const auto parent =
+      static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 2));
+  const bool keep_world = lua_toboolean(L, 3) != 0;
+  lua_pushboolean(
+      L, engine::ecs::Hierarchy::SetParent(*reg, child, parent, keep_world)
+             ? 1
+             : 0);
+  return 1;
+}
+
+int LuaState::LuaClearParent(lua_State* L) {
+  auto* bridge = static_cast<LuaState::EventBridge*>(
+      lua_touserdata(L, lua_upvalueindex(1)));
+  engine::ecs::Registry* reg =
+      (bridge != nullptr) ? bridge->ActiveRegistry() : nullptr;
+  if (reg == nullptr) {
+    return 0;
+  }
+  const auto child =
+      static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
+  const bool keep_world = lua_toboolean(L, 2) != 0;
+  engine::ecs::Hierarchy::ClearParent(*reg, child, keep_world);
+  return 0;
+}
+
+int LuaState::LuaGetParent(lua_State* L) {
+  auto* bridge = static_cast<LuaState::EventBridge*>(
+      lua_touserdata(L, lua_upvalueindex(1)));
+  engine::ecs::Registry* reg =
+      (bridge != nullptr) ? bridge->ActiveRegistry() : nullptr;
+  if (reg == nullptr) {
+    lua_pushnil(L);
+    return 1;
+  }
+  const auto entity =
+      static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
+  const auto parent = engine::ecs::Hierarchy::GetParent(*reg, entity);
+  if (parent == engine::ecs::kNullEntity) {
+    lua_pushnil(L);
+  } else {
+    lua_pushinteger(L, static_cast<lua_Integer>(parent));
+  }
+  return 1;
+}
+
+int LuaState::LuaGetChildren(lua_State* L) {
+  auto* bridge = static_cast<LuaState::EventBridge*>(
+      lua_touserdata(L, lua_upvalueindex(1)));
+  lua_newtable(L);
+  engine::ecs::Registry* reg =
+      (bridge != nullptr) ? bridge->ActiveRegistry() : nullptr;
+  if (reg == nullptr) {
+    return 1;
+  }
+  const auto entity =
+      static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
+  const auto children = engine::ecs::Hierarchy::GetChildren(*reg, entity);
+  for (std::size_t i = 0; i < children.size(); ++i) {
+    lua_pushinteger(L, static_cast<lua_Integer>(children[i]));
+    lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+  }
+  return 1;
+}
+
+int LuaState::LuaGetWorldPosition(lua_State* L) {
+  auto* bridge = static_cast<LuaState::EventBridge*>(
+      lua_touserdata(L, lua_upvalueindex(1)));
+  engine::ecs::Registry* reg =
+      (bridge != nullptr) ? bridge->ActiveRegistry() : nullptr;
+  if (reg == nullptr) {
+    lua_pushnumber(L, 0.0);
+    lua_pushnumber(L, 0.0);
+    return 2;
+  }
+  const auto entity =
+      static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
+  const auto world =
+      engine::ecs::Hierarchy::ComputeWorldTransform(*reg, entity);
+  lua_pushnumber(L, world.position.x);
+  lua_pushnumber(L, world.position.y);
+  return 2;
+}
+
+LuaState::LuaState() : event_bridge_(std::make_shared<EventBridge>()) {
   state_ = luaL_newstate();
   if (state_ != nullptr) {
     luaL_openlibs(state_);
@@ -352,9 +676,7 @@ LuaState::LuaState() : event_bridge_(std::make_unique<EventBridge>()) {
 LuaState::~LuaState() { ReleaseResources(); }
 
 LuaState::LuaState(LuaState&& other) noexcept
-    : state_(other.state_),
-      entity_envs_(std::move(other.entity_envs_)),
-      event_bridge_(std::move(other.event_bridge_)) {
+    : state_(other.state_), event_bridge_(std::move(other.event_bridge_)) {
   other.state_ = nullptr;
 }
 
@@ -362,7 +684,6 @@ LuaState& LuaState::operator=(LuaState&& other) noexcept {
   if (this != &other) {
     ReleaseResources();
     state_ = other.state_;
-    entity_envs_ = std::move(other.entity_envs_);
     event_bridge_ = std::move(other.event_bridge_);
     other.state_ = nullptr;
   }
@@ -371,23 +692,31 @@ LuaState& LuaState::operator=(LuaState&& other) noexcept {
 
 void LuaState::ReleaseResources() {
   if (event_bridge_) {
-    event_bridge_->Clear();
+    event_bridge_->ClearAll();
+    event_bridge_->state = nullptr;
+    event_bridge_->registry_life.reset();
   }
   if (state_ != nullptr) {
-    for (const auto& [eid, ref] : entity_envs_) {
-      if (ref != LUA_NOREF) {
-        luaL_unref(state_, LUA_REGISTRYINDEX, ref);
-      }
-    }
-    entity_envs_.clear();
     lua_close(state_);
     state_ = nullptr;
   }
 }
 
+void LuaState::SetCurrentEntity(std::uint32_t entity_id) {
+  if (event_bridge_) {
+    event_bridge_->current_entity = entity_id;
+  }
+}
+
+void LuaState::ClearCurrentEntity() {
+  if (event_bridge_) {
+    event_bridge_->current_entity = engine::ecs::kNullEntity;
+  }
+}
+
 void LuaState::ClearEventListeners() {
   if (event_bridge_) {
-    event_bridge_->Clear();
+    event_bridge_->ClearListeners();
   }
 }
 
@@ -452,7 +781,6 @@ bool LuaState::CallFunction(const std::string& name, std::string* out_error) {
 
 int LuaState::CreateOrResetEntityEnv(std::uint32_t entity_id) {
   DestroyEntityEnv(entity_id);
-  // Create isolated environment table `env` with metatable `{ __index = _G }`.
   lua_newtable(state_);  // env
   lua_newtable(state_);  // metatable
   lua_pushglobaltable(state_);
@@ -460,14 +788,14 @@ int LuaState::CreateOrResetEntityEnv(std::uint32_t entity_id) {
   lua_setmetatable(state_, -2);
 
   const int ref = luaL_ref(state_, LUA_REGISTRYINDEX);
-  entity_envs_[entity_id] = ref;
+  event_bridge_->entity_envs[entity_id] = ref;
   return ref;
 }
 
 bool LuaState::LoadEntityScript(std::uint32_t entity_id,
                                 const std::string& path,
                                 std::string* out_error) {
-  if (state_ == nullptr) {
+  if (state_ == nullptr || !event_bridge_) {
     if (out_error != nullptr) {
       *out_error = "LuaState is null";
     }
@@ -483,9 +811,14 @@ bool LuaState::LoadEntityScript(std::uint32_t entity_id,
 
   const int env_ref = CreateOrResetEntityEnv(entity_id);
   lua_rawgeti(state_, LUA_REGISTRYINDEX, env_ref);
-  lua_setupvalue(state_, -2, 1);  // Upvalue 1 of Lua 5.4 chunks is _ENV.
+  lua_setupvalue(state_, -2, 1);
 
-  if (lua_pcall(state_, 0, 0, 0) != LUA_OK) {
+  const auto prev_entity = event_bridge_->current_entity;
+  event_bridge_->current_entity = entity_id;
+  const int rc = lua_pcall(state_, 0, 0, 0);
+  event_bridge_->current_entity = prev_entity;
+
+  if (rc != LUA_OK) {
     if (out_error != nullptr) {
       *out_error = lua_tostring(state_, -1);
     }
@@ -498,7 +831,7 @@ bool LuaState::LoadEntityScript(std::uint32_t entity_id,
 bool LuaState::LoadEntityScriptString(std::uint32_t entity_id,
                                       const std::string& code,
                                       std::string* out_error) {
-  if (state_ == nullptr) {
+  if (state_ == nullptr || !event_bridge_) {
     if (out_error != nullptr) {
       *out_error = "LuaState is null";
     }
@@ -517,7 +850,12 @@ bool LuaState::LoadEntityScriptString(std::uint32_t entity_id,
   lua_rawgeti(state_, LUA_REGISTRYINDEX, env_ref);
   lua_setupvalue(state_, -2, 1);
 
-  if (lua_pcall(state_, 0, 0, 0) != LUA_OK) {
+  const auto prev_entity = event_bridge_->current_entity;
+  event_bridge_->current_entity = entity_id;
+  const int rc = lua_pcall(state_, 0, 0, 0);
+  event_bridge_->current_entity = prev_entity;
+
+  if (rc != LUA_OK) {
     if (out_error != nullptr) {
       *out_error = lua_tostring(state_, -1);
     }
@@ -530,14 +868,14 @@ bool LuaState::LoadEntityScriptString(std::uint32_t entity_id,
 bool LuaState::CallEntityFunction(std::uint32_t entity_id,
                                   const std::string& name,
                                   std::string* out_error) {
-  if (state_ == nullptr) {
+  if (state_ == nullptr || !event_bridge_) {
     if (out_error != nullptr) {
       *out_error = "LuaState is null";
     }
     return false;
   }
-  auto it = entity_envs_.find(entity_id);
-  if (it == entity_envs_.end()) {
+  auto it = event_bridge_->entity_envs.find(entity_id);
+  if (it == event_bridge_->entity_envs.end()) {
     if (out_error != nullptr) {
       *out_error = "Entity has no script environment";
     }
@@ -545,9 +883,8 @@ bool LuaState::CallEntityFunction(std::uint32_t entity_id,
   }
   lua_rawgeti(state_, LUA_REGISTRYINDEX, it->second);
   lua_pushstring(state_, name.c_str());
-  lua_rawget(state_, -2);  // Raw lookup so global functions aren't accidentally
-                           // called across entities.
-  lua_remove(state_, -2);  // Pop env table.
+  lua_rawget(state_, -2);
+  lua_remove(state_, -2);
 
   if (!lua_isfunction(state_, -1)) {
     lua_pop(state_, 1);
@@ -556,7 +893,13 @@ bool LuaState::CallEntityFunction(std::uint32_t entity_id,
     }
     return false;
   }
-  if (lua_pcall(state_, 0, 0, 0) != LUA_OK) {
+
+  const auto prev_entity = event_bridge_->current_entity;
+  event_bridge_->current_entity = entity_id;
+  const int rc = lua_pcall(state_, 0, 0, 0);
+  event_bridge_->current_entity = prev_entity;
+
+  if (rc != LUA_OK) {
     if (out_error != nullptr) {
       *out_error = lua_tostring(state_, -1);
     }
@@ -568,11 +911,11 @@ bool LuaState::CallEntityFunction(std::uint32_t entity_id,
 
 void LuaState::SetEntityNumber(std::uint32_t entity_id,
                                const std::string& name, double value) {
-  if (state_ == nullptr) {
+  if (state_ == nullptr || !event_bridge_) {
     return;
   }
-  auto it = entity_envs_.find(entity_id);
-  if (it == entity_envs_.end()) {
+  auto it = event_bridge_->entity_envs.find(entity_id);
+  if (it == event_bridge_->entity_envs.end()) {
     return;
   }
   lua_rawgeti(state_, LUA_REGISTRYINDEX, it->second);
@@ -584,11 +927,11 @@ void LuaState::SetEntityNumber(std::uint32_t entity_id,
 double LuaState::GetEntityNumber(std::uint32_t entity_id,
                                  const std::string& name,
                                  double default_val) const {
-  if (state_ == nullptr) {
+  if (state_ == nullptr || !event_bridge_) {
     return default_val;
   }
-  auto it = entity_envs_.find(entity_id);
-  if (it == entity_envs_.end()) {
+  auto it = event_bridge_->entity_envs.find(entity_id);
+  if (it == event_bridge_->entity_envs.end()) {
     return default_val;
   }
   lua_rawgeti(state_, LUA_REGISTRYINDEX, it->second);
@@ -603,14 +946,9 @@ double LuaState::GetEntityNumber(std::uint32_t entity_id,
 }
 
 void LuaState::DestroyEntityEnv(std::uint32_t entity_id) {
-  auto it = entity_envs_.find(entity_id);
-  if (it == entity_envs_.end()) {
-    return;
+  if (event_bridge_) {
+    event_bridge_->DestroyEntityEnv(entity_id);
   }
-  if (state_ != nullptr && it->second != LUA_NOREF) {
-    luaL_unref(state_, LUA_REGISTRYINDEX, it->second);
-  }
-  entity_envs_.erase(it);
 }
 
 void LuaState::RegisterEngineBindings() {
@@ -643,9 +981,23 @@ void LuaState::RegisterEngineBindings() {
   lua_pushcfunction(state_, LuaEmitEvent);
   lua_setfield(state_, -2, "emit");
 
-  lua_pushlightuserdata(state_, event_bridge_.get());
-  lua_pushcclosure(state_, LuaOnEvent, 1);
-  lua_setfield(state_, -2, "on");
+  auto bind_bridge_fn = [&](const char* name, lua_CFunction fn) {
+    lua_pushlightuserdata(state_, event_bridge_.get());
+    lua_pushcclosure(state_, fn, 1);
+    lua_setfield(state_, -2, name);
+  };
+
+  bind_bridge_fn("on", LuaOnEvent);
+  bind_bridge_fn("on_self", LuaOnSelfEvent);
+  bind_bridge_fn("on_entity", LuaOnEntityEvent);
+  bind_bridge_fn("emit_to", LuaEmitTo);
+  bind_bridge_fn("emit_up", LuaEmitUp);
+  bind_bridge_fn("emit_down", LuaEmitDown);
+  bind_bridge_fn("set_parent", LuaSetParent);
+  bind_bridge_fn("clear_parent", LuaClearParent);
+  bind_bridge_fn("get_parent", LuaGetParent);
+  bind_bridge_fn("get_children", LuaGetChildren);
+  bind_bridge_fn("get_world_position", LuaGetWorldPosition);
 
   lua_pushcfunction(state_, LuaSetPosition);
   lua_setfield(state_, -2, "set_position");
@@ -708,6 +1060,23 @@ void LuaState::RegisterEngineBindings() {
 
 void LuaState::BindRegistry(engine::ecs::Registry* registry) {
   g_bound_registry = registry;
+  if (!event_bridge_) {
+    return;
+  }
+  if (registry != nullptr) {
+    event_bridge_->registry_life = registry->LifetimeHandle();
+    std::weak_ptr<EventBridge> weak_bridge = event_bridge_;
+    registry->OnEntityDestroyed(
+        [weak_bridge](engine::ecs::Registry&, engine::ecs::EntityId entity) {
+          if (auto locked = weak_bridge.lock()) {
+            if (locked->state != nullptr) {
+              locked->CleanupEntity(entity);
+            }
+          }
+        });
+  } else {
+    event_bridge_->registry_life.reset();
+  }
 }
 
 double LuaState::GetGlobalNumber(const std::string& name,

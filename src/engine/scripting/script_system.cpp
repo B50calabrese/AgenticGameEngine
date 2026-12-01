@@ -22,22 +22,29 @@ void ScriptSystem::Update(engine::ecs::Registry& registry, LuaState& lua,
 
         if (!script.initialized || mod_time != script.last_write_time) {
           std::string err;
-          if (lua.LoadEntityScript(entity, script.script_path, &err)) {
+          lua.SetCurrentEntity(entity);
+          const bool loaded =
+              lua.LoadEntityScript(entity, script.script_path, &err);
+          if (loaded) {
             script.initialized = true;
             script.last_write_time = mod_time;
             lua.SetEntityNumber(entity, "entity_id",
                                 static_cast<double>(entity));
             lua.SetEntityNumber(entity, "dt", static_cast<double>(dt));
             lua.CallEntityFunction(entity, "on_create");
+            lua.ClearCurrentEntity();
           } else {
+            lua.ClearCurrentEntity();
             ENGINE_LOG_ERROR(std::string("[ScriptSystem] ") + err);
             return;
           }
         }
 
+        lua.SetCurrentEntity(entity);
         lua.SetEntityNumber(entity, "entity_id", static_cast<double>(entity));
         lua.SetEntityNumber(entity, "dt", static_cast<double>(dt));
         lua.CallEntityFunction(entity, "on_update");
+        lua.ClearCurrentEntity();
       });
 }
 

@@ -58,6 +58,7 @@ This document tracks all project milestones, active epics, task states, and cros
   - [x] Input Action Mapping (`JustPressed`/`JustReleased`) & Gamepad support (`INP-02`)
   - [x] `Framebuffer` (FBO / Render Target) HAL (`REND-05`)
   - [x] Centralized `AssetManager` (ref-counted caching & hot-reload) (`CORE-03`)
+  - [x] ECS Object Trees (`HierarchyComponent`, world transforms, cascade destroy) & Hierarchical `EntityEvents` (`ECS-04`)
 - [ ] **Milestone 12: Indie Visuals, World Building & Real Audio**
   - [ ] Custom 2D `Material` & Shader system with presets + hot-reload (`REND-06`)
   - [ ] Data-driven 2D `ParticleEmitterComponent` (`REND-07`)
@@ -71,7 +72,7 @@ This document tracks all project milestones, active epics, task states, and cros
 - [ ] **Milestone 14: Pro Editor Workflow**
   - [ ] FBO-backed dockable Scene & Game viewport windows + Asset Browser drag-and-drop (`EDIT-07`)
   - [ ] Undo/Redo command stack (`Ctrl+Z` / `Ctrl+Y`) (`EDIT-08`)
-  - [ ] Parent-Child Transform Hierarchy (`HierarchyComponent`) & Tilemap Painter (`EDIT-09`)
+  - [ ] Editor tree view & drag-reparent + Tilemap Painter (`EDIT-09`)
 
 ---
 
@@ -112,6 +113,7 @@ This document tracks all project milestones, active epics, task states, and cros
 | `INP-02`  | Implement Input Action Mapping (`JustPressed`/`JustReleased`) & Gamepad support | Systems / Coding | `DONE` | `INP-01` |
 | `REND-05` | Implement `Framebuffer` (FBO / Render Target) HAL | Systems / Coding | `DONE` | `REND-03` |
 | `CORE-03` | Implement centralized `AssetManager` (caching & hot-reload) | Systems / Coding | `DONE` | `REND-04`, `AUD-01` |
+| `ECS-04`  | Implement ECS Object Trees (`HierarchyComponent`) & Hierarchical `EntityEvents` | Systems / Coding | `DONE` | `ECS-03`, `LUA-03` |
 | `REND-06` | Implement custom 2D `Material` & Shader system with presets + hot-reload | Systems / Coding | `TODO` | `REND-05` |
 | `REND-07` | Implement data-driven 2D `ParticleEmitterComponent` | Systems / Coding | `TODO` | `REND-03`, `ECS-03` |
 | `REND-08` | Implement `TilemapComponent` (batched rendering + merged colliders) | Systems / Coding | `TODO` | `REND-03`, `ECS-03` |
@@ -122,7 +124,7 @@ This document tracks all project milestones, active epics, task states, and cros
 | `REND-09` | Implement `Camera2D` component (follow, deadzone, bounds, screen shake) | Systems / Coding | `TODO` | `CORE-01`, `ECS-03` |
 | `EDIT-07` | Upgrade Editor to FBO-backed Scene/Game viewports & Asset Browser drag-and-drop | Systems / Coding | `TODO` | `REND-05`, `EDIT-01..06` |
 | `EDIT-08` | Implement Editor Undo/Redo command stack (`Ctrl+Z` / `Ctrl+Y`) | Systems / Coding | `TODO` | `EDIT-01..06` |
-| `EDIT-09` | Implement Parent-Child Transform Hierarchy & Tilemap Painter in Editor | Systems / Coding | `TODO` | `REND-08`, `EDIT-07` |
+| `EDIT-09` | Implement Editor tree view & drag-reparent + Tilemap Painter | Systems / Coding | `TODO` | `ECS-04`, `REND-08`, `EDIT-07` |
 
 *Status definitions: `TODO`, `IN_PROGRESS`, `REVIEW`, `DONE`, `BLOCKED`.*
 
@@ -139,9 +141,10 @@ Use this section to record progress at the end of each session so future session
   * **`INP-02`**: Extended `Input` with `Update()` edge tracking, `BindAction`/`BindActionGamepad`, `IsActionPressed`/`IsActionJustPressed`/`IsActionJustReleased`, GLFW gamepad queries (`IsGamepadConnected`, `IsGamepadButtonPressed`, `GetGamepadAxis`), Lua action bindings, and headless test key simulation.
   * **`REND-05`**: Implemented `Framebuffer` HAL (`include/engine/renderer/framebuffer.h`) and `OpenGLFramebuffer` backend (`src/engine/renderer/opengl_framebuffer.h/.cpp`) with RGBA8 color attachment, depth/stencil renderbuffer, `Resize()`, and `GetColorAttachmentTexture()`.
   * **`CORE-03`**: Implemented centralized ref-counted `AssetManager` (`include/engine/core/asset_manager.h`, `src/engine/core/asset_manager.cpp`) for `Texture2D` and `Font` caching with hit/miss telemetry.
-  * Added 6 unit tests in `tests/m11_test.cpp` (**63/63 tests passing**).
-  * Built interactive demo `demos/m11_demo/main.cpp` (`make m11-demo`, `--frames N` verified with `FBO=OK`).
-  * Synchronized living wiki pages (`core.md`, `input.md`, `renderer.md`, `scripting.md`).
+  * **`ECS-04`**: Implemented data-oriented ECS Object Trees (`include/engine/ecs/hierarchy.h`, `src/engine/ecs/hierarchy.cpp`) with intrusive sibling links, cycle rejection, `keep_world_transform`, `TransformHierarchySystem` (`WorldTransform2DComponent`), post-order cascading `Registry::DestroyEntity`, and per-Registry `EntityEvents` (`EmitTo`, `EmitUp` bubbling with consumption, `EmitDown` pre-order broadcast with branch pruning) + Lua bindings (`on_self`, `on_entity`, `emit_to`/`emit_up`/`emit_down`, `set_parent`, `get_world_position`, etc.).
+  * Added 6 unit tests in `tests/m11_test.cpp` and 11 unit tests in `tests/hierarchy_test.cpp` (**74/74 tests passing**).
+  * Built interactive demos `demos/m11_demo/main.cpp` (`make m11-demo`) and `demos/hierarchy_demo/main.cpp` (`make hierarchy-demo`), both headless-verified with `--frames 10`.
+  * Authored ADR 0007 (`docs/adr/0007-ecs-hierarchy-and-entity-events.md`) and synchronized living wiki pages (`core.md`, `ecs.md`, `input.md`, `renderer.md`, `scripting.md`).
 * **Immediate Next Steps**:
   1. User review of local commit before pushing to `origin/main`.
   2. Proceed to **Milestone 12: Indie Visuals, World Building & Real Audio** (`REND-06`, `REND-07`, `REND-08`, `REND-10`, `AUD-02`).

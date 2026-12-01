@@ -124,6 +124,15 @@ target_link_libraries(m11_test
         GTest::gtest_main
 )
 
+add_executable(hierarchy_test
+    hierarchy_test.cpp
+)
+target_link_libraries(hierarchy_test
+    PRIVATE
+        engine::engine
+        GTest::gtest_main
+)
+
 include(GoogleTest)
 gtest_discover_tests(core_test)
 gtest_discover_tests(window_test)
@@ -139,3 +148,4 @@ gtest_discover_tests(ecs_test)
 gtest_discover_tests(audio_serialization_test)
 gtest_discover_tests(debug_test)
 gtest_discover_tests(m11_test)
+gtest_discover_tests(hierarchy_test)

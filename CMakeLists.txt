@@ -74,6 +74,8 @@ add_library(engine STATIC
     src/engine/core/version.cpp
     src/engine/debug/dev_console.cpp
     src/engine/debug/stats_overlay.cpp
+    src/engine/ecs/entity_events.cpp
+    src/engine/ecs/hierarchy.cpp
     src/engine/input/input.cpp
     src/engine/math/matrix4.cpp
     src/engine/math/transform.cpp

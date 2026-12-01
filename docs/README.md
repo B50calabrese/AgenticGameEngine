@@ -37,7 +37,8 @@ docs/
     ├── 0003-abstract-window-interface-and-glfw-backend.md
     ├── 0004-rendering-primitives-and-hardware-abstraction.md
     ├── 0005-linear-algebra-and-transform-primitives.md
-    └── 0006-polling-input-and-frame-timestep.md
+    ├── 0006-polling-input-and-frame-timestep.md
+    └── 0007-ecs-hierarchy-and-entity-events.md
 ```
 
 ---

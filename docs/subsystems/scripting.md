@@ -35,7 +35,8 @@ RAII move-only wrapper around a Lua 5.4 virtual machine (`luaL_newstate` + `luaL
 | `SetEntityNumber` | `void SetEntityNumber(std::uint32_t entity_id, const std::string& name, double value)` | Sets a numeric variable inside `entity_id`'s isolated `_ENV`. |
 | `GetEntityNumber` | `double GetEntityNumber(std::uint32_t entity_id, const std::string& name, double default_val = 0.0) const` | Reads a numeric variable from `entity_id`'s isolated `_ENV` (returns `default_val` if absent or non-numeric). |
 | `DestroyEntityEnv` | `void DestroyEntityEnv(std::uint32_t entity_id)` | Releases the registry reference for `entity_id`'s isolated `_ENV` table. |
-| `ClearEventListeners` | `void ClearEventListeners()` | Unsubscribes all Lua `engine.on(...)` callbacks from `EventBus::Global()` and releases their Lua registry references. |
+| `SetCurrentEntity` / `ClearCurrentEntity` | `void SetCurrentEntity(std::uint32_t entity_id)` / `void ClearCurrentEntity()` | Sets or clears the active entity context used by `engine.on_self(...)` (automatically managed during `LoadEntityScript*` and `CallEntityFunction`). |
+| `ClearEventListeners` | `void ClearEventListeners()` | Unsubscribes all Lua global (`engine.on`) and entity-scoped (`engine.on_self`, `engine.on_entity`) callbacks and releases their Lua registry references. |
 | `RegisterEngineBindings` | `void RegisterEngineBindings()` | Populates the global `engine` Lua table with all C++ hooks and `KEY_*` constants. |
 | `BindRegistry` | `void BindRegistry(engine::ecs::Registry* registry)` | Binds an active ECS `Registry*` so ECS-aware `engine.*` hooks can inspect and mutate entities/components. Pass `nullptr` to unbind. |
 | `GetGlobalNumber` | `double GetGlobalNumber(const std::string& name, double default_val = 0.0) const` | Reads a global Lua number, returning `default_val` if absent or non-numeric. |
@@ -89,6 +90,22 @@ Calling `lua.RegisterEngineBindings()` creates the global `engine` table with th
 | `engine.destroy_entity` | `engine.destroy_entity(entity_id)` | Queues `entity_id` for deferred destruction via `Registry::QueueDestroy`. |
 | `engine.is_colliding` | `engine.is_colliding(entity_a, entity_b) -> bool` | Performs an AABB overlap test between two entities possessing both `Transform2DComponent` and `BoxCollider2DComponent` (including triggers). |
 | `engine.play_anim` | `engine.play_anim(entity_id, clip_name)` | Switches `SpriteComponent::current_clip` to `clip_name` (if present in `clips` and not already active), copies the clip to `animation`, and calls `Reset()`. |
+
+### Hierarchy & Entity Events **(Registry)** (`ECS-04`)
+| Lua Hook | Signature | Description |
+| :--- | :--- | :--- |
+| `engine.set_parent` | `engine.set_parent(child, parent [, keep_world]) -> bool` | Reparents `child` under `parent` via `Hierarchy::SetParent` (`keep_world` defaults to `false`). Returns `false` on invalid/cyclic parenting. |
+| `engine.clear_parent` | `engine.clear_parent(child [, keep_world])` | Detaches `child` from its parent via `Hierarchy::ClearParent` (`keep_world` defaults to `false`). |
+| `engine.get_parent` | `engine.get_parent(entity_id) -> parent_id \| nil` | Returns the parent `EntityId`, or `nil` if `entity_id` is a root or unbound. |
+| `engine.get_children` | `engine.get_children(entity_id) -> table` | Returns a 1-indexed Lua array of direct child `EntityId`s. |
+| `engine.get_world_position` | `engine.get_world_position(entity_id) -> x, y` | Computes world-space `(x, y)` via `Hierarchy::ComputeWorldTransform`. |
+| `engine.on_self` | `engine.on_self(event_name, callback)` | Subscribes `callback(payload, target_id)` on the currently executing entity's `Registry::Events()` channel. Must be called inside an entity script context. |
+| `engine.on_entity` | `engine.on_entity(entity_id, event_name, callback)` | Subscribes `callback(payload, target_id)` on `entity_id`'s `Registry::Events()` channel. |
+| `engine.emit_to` | `engine.emit_to(target_id, event_name [, payload]) -> bool` | Delivers directly to `target_id` via `Registry::Events().EmitTo`. Returns `true` if consumed. |
+| `engine.emit_up` | `engine.emit_up(target_id, event_name [, payload]) -> bool` | Bubbles up `target_id -> parent -> ... -> root` via `Registry::Events().EmitUp`. Returns `true` if consumed. |
+| `engine.emit_down` | `engine.emit_down(root_id, event_name [, payload]) -> bool` | Broadcasts pre-order down `root_id`'s subtree via `Registry::Events().EmitDown`. Returns `true` if at least one handler consumed the event. |
+
+> **Consumption Semantics**: If a Lua callback registered via `engine.on_self` or `engine.on_entity` returns any truthy value (e.g. `return true`), `EntityEvent::consumed` is set to `true`—halting ancestor bubbling in `engine.emit_up` or pruning that entity's descendants in `engine.emit_down`.
 
 ### Audio & Save State
 | Lua Hook | Signature | Description |
@@ -151,11 +168,12 @@ end
 
 ## 5. Invariants, Threading & Memory Ownership
 
-1. **Registry Lifetime**: `LuaState::BindRegistry` stores a non-owning pointer. Always call `lua.BindRegistry(nullptr)` before destroying the bound `Registry`.
-2. **Automatic RAII Listener Cleanup**: All Lua callbacks registered via `engine.on(...)` are owned by `LuaState`'s internal `EventBridge`. Destroying `LuaState` (or calling `ClearEventListeners()`) automatically unsubscribes every listener from `EventBus::Global()` and releases its Lua registry reference, preventing dangling `lua_State*` callbacks.
-3. **Entity Environment Cleanup**: Call `lua.DestroyEntityEnv(entity_id)` when destroying scripted entities if the `LuaState` outlives them, to release their `_ENV` registry tables promptly.
-4. **Deferred Destruction**: `engine.destroy_entity` calls `Registry::QueueDestroy`, so callers must invoke `registry.FlushDestroyed()` at a safe point in the frame loop.
-5. **Single-Threaded VM**: Lua VMs are not thread-safe; execute all `LuaState` and `ScriptSystem` operations on the main thread.
+1. **Registry Lifetime**: `LuaState::BindRegistry` stores a non-owning pointer (tracked via `Registry::LifetimeHandle()`). Always call `lua.BindRegistry(nullptr)` before destroying the bound `Registry`.
+2. **Automatic Cleanup on Entity Destruction & Shutdown**:
+   - All Lua callbacks registered via `engine.on`, `engine.on_self`, and `engine.on_entity` are owned by `LuaState`'s internal `EventBridge` and automatically unsubscribed/unreferenced on `ClearEventListeners()` or `~LuaState()`.
+   - When a `Registry` is bound via `BindRegistry(&registry)`, `LuaState` hooks `Registry::OnEntityDestroyed` so destroying an entity (including cascading subtree destruction) automatically cleans up both its isolated `_ENV` table and all Lua entity event listeners attached to it.
+3. **Deferred Destruction**: `engine.destroy_entity` calls `Registry::QueueDestroy`, so callers must invoke `registry.FlushDestroyed()` at a safe point in the frame loop.
+4. **Single-Threaded VM**: Lua VMs are not thread-safe; execute all `LuaState` and `ScriptSystem` operations on the main thread.
 
 ---
 
@@ -172,4 +190,8 @@ make ecs-lua-demo
 # Isolated per-entity _ENV scripts, EventBus pub/sub, and input actions
 make m11-demo
 ./build/demos/m11_demo --frames 10
+
+# ECS-04 Object Trees & Hierarchical Entity Events Demo:
+make hierarchy-demo
+./build/demos/hierarchy_demo --frames 10
 ```

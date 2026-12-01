@@ -56,6 +56,9 @@ The **Core Subsystem** provides foundational utilities, logging, version metadat
 ### E. EventBus (`event_bus.h`)
 * **Header**: [include/engine/core/event_bus.h](file:///home/antonio/code/AgenticGameEngine/include/engine/core/event_bus.h) (header-only)
 * **Purpose**: Lightweight publish/subscribe message bus for decoupled C++ and Lua communication (`engine.emit` / `engine.on`).
+* **When to Use `EventBus::Global()` vs. `Registry::Events()`**:
+  * Use **`EventBus::Global()`** for cross-cutting, game-wide topics not owned by a single entity (e.g. `"level_loaded"`, `"score_changed"`, `"audio_muted"`).
+  * Use **`Registry::Events()`** (`engine::ecs::EntityEvents` — see [ECS Subsystem](ecs.md) and [ADR 0007](../adr/0007-ecs-hierarchy-and-entity-events.md)) for targeted entity delivery (`EmitTo`), ancestor bubbling with consumption (`EmitUp`), and subtree broadcasts (`EmitDown`) with automatic cleanup on entity destruction.
 * **Types**:
   * `EventBus::Callback` — `std::function<void(const std::string& payload)>`
   * `EventBus::ListenerId` — `std::uint64_t`

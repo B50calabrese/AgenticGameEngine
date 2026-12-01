@@ -180,3 +180,12 @@ target_link_libraries(m11_demo
     PRIVATE
         engine::engine
 )
+
+# ECS Object Trees & Hierarchical EntityEvents Demo (ECS-04)
+add_executable(hierarchy_demo
+    hierarchy_demo/main.cpp
+)
+target_link_libraries(hierarchy_demo
+    PRIVATE
+        engine::engine
+)

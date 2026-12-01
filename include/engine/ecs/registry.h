@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <functional>
+#include <limits>
 #include <memory>
 #include <tuple>
 #include <typeindex>
@@ -11,51 +12,106 @@
 #include <vector>
 
 #include "engine/ecs/entity.h"
+#include "engine/ecs/entity_events.h"
 #include "engine/ecs/sparse_set.h"
 
 namespace engine::ecs {
 
 /**
  * @brief Central ECS coordinator managing entities, component pools, Views,
- *        and deferred destruction.
+ *        hierarchical lifecycle cascades, and entity-scoped events.
  */
 class Registry {
  public:
-  EntityId CreateEntity() { return entities_.Create(); }
+  using SignalCallback = std::function<void(Registry&, EntityId)>;
 
-  void DestroyEntity(EntityId entity) {
-    if (!entities_.IsAlive(entity)) {
-      return;
+  Registry() : events_(this), life_(std::make_shared<Registry*>(this)) {}
+  ~Registry() {
+    if (life_) {
+      *life_ = nullptr;
     }
-    for (auto& [type, pool] : pools_) {
-      if (pool->Has(entity)) {
-        auto sig_it = on_destroy_.find(type);
-        if (sig_it != on_destroy_.end()) {
-          for (auto& cb : sig_it->second) {
-            cb(*this, entity);
-          }
-        }
-        pool->Remove(entity);
+  }
+
+  Registry(const Registry&) = delete;
+  Registry& operator=(const Registry&) = delete;
+
+  Registry(Registry&& other) noexcept
+      : entities_(std::move(other.entities_)),
+        pools_(std::move(other.pools_)),
+        on_construct_(std::move(other.on_construct_)),
+        on_destroy_(std::move(other.on_destroy_)),
+        on_entity_destroyed_(std::move(other.on_entity_destroyed_)),
+        destroy_queue_(std::move(other.destroy_queue_)),
+        events_(std::move(other.events_)),
+        life_(std::move(other.life_)) {
+    events_.SetRegistry(this);
+    if (life_) {
+      *life_ = this;
+    }
+  }
+
+  Registry& operator=(Registry&& other) noexcept {
+    if (this != &other) {
+      if (life_) {
+        *life_ = nullptr;
+      }
+      entities_ = std::move(other.entities_);
+      pools_ = std::move(other.pools_);
+      on_construct_ = std::move(other.on_construct_);
+      on_destroy_ = std::move(other.on_destroy_);
+      on_entity_destroyed_ = std::move(other.on_entity_destroyed_);
+      destroy_queue_ = std::move(other.destroy_queue_);
+      events_ = std::move(other.events_);
+      life_ = std::move(other.life_);
+      events_.SetRegistry(this);
+      if (life_) {
+        *life_ = this;
       }
     }
-    entities_.Destroy(entity);
+    return *this;
   }
+
+  std::shared_ptr<Registry*> LifetimeHandle() const { return life_; }
+
+  EntityId CreateEntity() { return entities_.Create(); }
+
+  /**
+   * @brief Immediately destroys `entity` and all of its hierarchy descendants
+   * (deepest-first), unlinks it from any parent, removes entity event
+   * listeners, and fires lifecycle signals.
+   */
+  void DestroyEntity(EntityId entity);
 
   void QueueDestroy(EntityId entity) { destroy_queue_.push_back(entity); }
 
   void FlushDestroyed() {
-    for (EntityId entity : destroy_queue_) {
-      DestroyEntity(entity);
+    std::vector<EntityId> pending;
+    pending.swap(destroy_queue_);
+    for (EntityId entity : pending) {
+      if (entities_.IsAlive(entity)) {
+        DestroyEntity(entity);
+      }
     }
-    destroy_queue_.clear();
   }
 
   bool IsAlive(EntityId entity) const { return entities_.IsAlive(entity); }
   std::size_t AliveCount() const { return entities_.AliveCount(); }
 
+  EntityEvents& Events() { return events_; }
+  const EntityEvents& Events() const { return events_; }
+
+  /**
+   * @brief Registers a callback invoked once whenever any entity is destroyed,
+   * prior to component removal.
+   */
+  void OnEntityDestroyed(SignalCallback cb) {
+    on_entity_destroyed_.push_back(std::move(cb));
+  }
+
   template <typename T, typename... Args>
   T& AddComponent(EntityId entity, Args&&... args) {
-    T& comp = GetOrCreatePool<T>()->Emplace(entity, std::forward<Args>(args)...);
+    T& comp =
+        GetOrCreatePool<T>()->Emplace(entity, std::forward<Args>(args)...);
     auto it = on_construct_.find(std::type_index(typeid(T)));
     if (it != on_construct_.end()) {
       for (auto& cb : it->second) {
@@ -91,8 +147,6 @@ class Registry {
     const auto* pool = GetPool<T>();
     return pool != nullptr ? pool->TryGet(entity) : nullptr;
   }
-
-  using SignalCallback = std::function<void(Registry&, EntityId)>;
 
   template <typename T>
   void OnConstruct(SignalCallback cb) {
@@ -150,7 +204,7 @@ class Registry {
 
    private:
     std::tuple<SparseSet<Ts>*...> pools_;
-  };
+   };
 
   template <typename... Ts>
   View<Ts...> GetView() {
@@ -158,6 +212,8 @@ class Registry {
   }
 
  private:
+  void DestroySingleEntity(EntityId entity);
+
   template <typename T>
   SparseSet<T>* GetOrCreatePool() {
     const std::type_index key(typeid(T));
@@ -183,9 +239,13 @@ class Registry {
 
   EntityManager entities_;
   std::unordered_map<std::type_index, std::unique_ptr<ISparseSet>> pools_;
-  std::unordered_map<std::type_index, std::vector<SignalCallback>> on_construct_;
+  std::unordered_map<std::type_index, std::vector<SignalCallback>>
+      on_construct_;
   std::unordered_map<std::type_index, std::vector<SignalCallback>> on_destroy_;
+  std::vector<SignalCallback> on_entity_destroyed_;
   std::vector<EntityId> destroy_queue_;
+  EntityEvents events_;
+  std::shared_ptr<Registry*> life_;
 };
 
 }  // namespace engine::ecs

@@ -10,6 +10,7 @@ Architecture Decision Records capture important technical and design decisions, 
 * [0004 - 2D Rendering Primitives & Hardware Abstraction Layer](file:///home/antonio/code/AgenticGameEngine/docs/adr/0004-rendering-primitives-and-hardware-abstraction.md)
 * [0005 - Linear Algebra & Spatial Transform Primitives](file:///home/antonio/code/AgenticGameEngine/docs/adr/0005-linear-algebra-and-transform-primitives.md)
 * [0006 - Polling Input Architecture & Frame Timestep Clock](file:///home/antonio/code/AgenticGameEngine/docs/adr/0006-polling-input-and-frame-timestep.md)
+* [0007 - ECS Object Trees & Hierarchical Entity Events](file:///home/antonio/code/AgenticGameEngine/docs/adr/0007-ecs-hierarchy-and-entity-events.md)
 
 ## ADR Workflow
 
