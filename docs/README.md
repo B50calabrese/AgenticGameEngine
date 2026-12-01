@@ -21,9 +21,11 @@ docs/
 │   ├── platform.md                # Window abstraction, events, context lifecycle
 │   ├── renderer.md                # Hardware Abstraction Layer & 2D Primitive Batching
 │   ├── ui.md                      # Immediate-mode 2D UI, Hit-Testing & Textured Widgets
-│   ├── ecs.md                     # Entity Component System (Upcoming)
-│   ├── physics.md                 # 2D Physics & Collision (Upcoming)
-│   └── scripting.md               # Lua Integration & Bindings (Upcoming)
+│   ├── ecs.md                     # Entity Component System (SparseSet, Registry, Views)
+│   ├── audio_serialization.md     # AudioEngine (SFX/Music) & SaveState Serialization
+│   ├── debug.md                   # DevConsole & StatsOverlay
+│   ├── physics.md                 # 2D Physics & AABB Collision Resolution
+│   └── scripting.md               # Lua 5.4 Integration, Bindings & Hot-Reload
 ├── guides/                        # Practical guides for consumers & developers
 │   └── submodule_guide.md         # Embedding the engine in downstream games
 ├── standards/                     # Quality, style, and maintenance standards

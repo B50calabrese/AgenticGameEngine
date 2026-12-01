@@ -51,6 +51,8 @@ This document tracks all project milestones, active epics, task states, and cros
   - [x] Lua Script & AudioSource Integration (`EDIT-04`)
   - [x] Built-in Pixel-Art & Animation Editor (`EDIT-05`)
   - [x] Scene Save/Load (`.scene`) (`EDIT-06`)
+- [x] **Milestone 10: Submodule & Packaging Polish**
+  - [x] CMake `install` target, `docs/README.md` sync, and full test verification (`PKG-01`)
 
 ---
 

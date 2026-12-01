@@ -218,3 +218,15 @@ endif()
 if(ENGINE_BUILD_DEMOS)
     add_subdirectory(demos)
 endif()
+
+# -----------------------------------------------------------------------------
+# 5. Installation & Packaging (Submodule / System Install)
+# -----------------------------------------------------------------------------
+include(GNUInstallDirs)
+install(TARGETS engine
+    EXPORT engineTargets
+    ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+)
+install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
