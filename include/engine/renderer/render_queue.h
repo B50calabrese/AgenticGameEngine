@@ -1,13 +1,13 @@
 #ifndef ENGINE_RENDERER_RENDER_QUEUE_H_
 #define ENGINE_RENDERER_RENDER_QUEUE_H_
 
-#include <memory>
-#include <vector>
-
 #include "engine/math/matrix4.h"
 #include "engine/math/vector2.h"
 #include "engine/renderer/color.h"
 #include "engine/renderer/texture.h"
+
+#include <memory>
+#include <vector>
 
 namespace engine::renderer {
 
@@ -19,16 +19,12 @@ namespace engine::renderer {
  */
 class RenderQueue {
  public:
-  void SubmitQuad(const engine::math::Vector2& position,
-                  const engine::math::Vector2& size,
-                  const Color& color, float z_index = 0.0f,
-                  float rotation_radians = 0.0f);
+  void SubmitQuad(const engine::math::Vector2& position, const engine::math::Vector2& size,
+                  const Color& color, float z_index = 0.0f, float rotation_radians = 0.0f);
 
-  void SubmitTexturedQuad(const engine::math::Vector2& position,
-                          const engine::math::Vector2& size,
+  void SubmitTexturedQuad(const engine::math::Vector2& position, const engine::math::Vector2& size,
                           const std::shared_ptr<Texture2D>& texture,
-                          const Color& tint = Color::White(),
-                          float z_index = 0.0f,
+                          const Color& tint = Color::White(), float z_index = 0.0f,
                           float rotation_radians = 0.0f);
 
   /**
@@ -37,7 +33,9 @@ class RenderQueue {
   void Flush(const engine::math::Matrix4& view_projection);
 
   void Clear();
-  std::size_t GetCommandCount() const { return commands_.size(); }
+  std::size_t GetCommandCount() const {
+    return commands_.size();
+  }
 
  private:
   struct RenderCommandItem {

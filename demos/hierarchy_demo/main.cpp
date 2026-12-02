@@ -1,3 +1,6 @@
+#include "engine/engine.h"
+#include "engine/renderer/font.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -7,9 +10,6 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
-
-#include "engine/engine.h"
-#include "engine/renderer/font.h"
 
 namespace {
 
@@ -59,8 +59,7 @@ int main(int argc, char** argv) {
   }
 
   engine::renderer::PrimitiveRenderer::Initialize();
-  engine::renderer::RenderCommand::SetViewport(0, 0, window->GetWidth(),
-                                               window->GetHeight());
+  engine::renderer::RenderCommand::SetViewport(0, 0, window->GetWidth(), window->GetHeight());
 
   engine::core::AssetManager::Clear();
   auto font = engine::core::AssetManager::GetFont(
@@ -99,9 +98,8 @@ int main(int argc, char** argv) {
 
   auto& global_bus = engine::core::EventBus::Global();
   global_bus.Clear();
-  global_bus.Subscribe("route_step", [&](const std::string& step) {
-    current_route_steps.push_back(step);
-  });
+  global_bus.Subscribe("route_step",
+                       [&](const std::string& step) { current_route_steps.push_back(step); });
 
   auto build_scene = [&]() {
     lua.ClearEventListeners();
@@ -115,8 +113,8 @@ int main(int argc, char** argv) {
     // 1. Root Tank
     scene.tank = registry.CreateEntity();
     registry.AddComponent<engine::ecs::TagComponent>(scene.tank, "Tank");
-    registry.AddComponent<engine::ecs::Transform2DComponent>(
-        scene.tank, engine::math::Vector2(480.0f, 310.0f));
+    registry.AddComponent<engine::ecs::Transform2DComponent>(scene.tank,
+                                                             engine::math::Vector2(480.0f, 310.0f));
     registry.AddComponent<engine::ecs::ScriptComponent>(
         scene.tank, ResolveAssetPath("demos/hierarchy_demo/tank.lua"));
 
@@ -124,70 +122,64 @@ int main(int argc, char** argv) {
     scene.turret = registry.CreateEntity();
     registry.AddComponent<engine::ecs::TagComponent>(scene.turret, "Turret");
     registry.AddComponent<engine::ecs::Transform2DComponent>(
-        scene.turret, engine::math::Vector2(0.0f, 0.0f),
-        engine::math::Vector2(1.0f, 1.0f), 0.4f);
+        scene.turret, engine::math::Vector2(0.0f, 0.0f), engine::math::Vector2(1.0f, 1.0f), 0.4f);
     registry.AddComponent<engine::ecs::ScriptComponent>(
         scene.turret, ResolveAssetPath("demos/hierarchy_demo/turret.lua"));
     engine::ecs::Hierarchy::SetParent(registry, scene.turret, scene.tank);
 
     scene.barrel = registry.CreateEntity();
     registry.AddComponent<engine::ecs::TagComponent>(scene.barrel, "Barrel");
-    registry.AddComponent<engine::ecs::Transform2DComponent>(
-        scene.barrel, engine::math::Vector2(44.0f, 0.0f));
+    registry.AddComponent<engine::ecs::Transform2DComponent>(scene.barrel,
+                                                             engine::math::Vector2(44.0f, 0.0f));
     engine::ecs::Hierarchy::SetParent(registry, scene.barrel, scene.turret);
 
     // 3. Child Shield -> Grandchild ShieldGlow
     scene.shield = registry.CreateEntity();
     registry.AddComponent<engine::ecs::TagComponent>(scene.shield, "Shield");
-    registry.AddComponent<engine::ecs::Transform2DComponent>(
-        scene.shield, engine::math::Vector2(-78.0f, 56.0f));
+    registry.AddComponent<engine::ecs::Transform2DComponent>(scene.shield,
+                                                             engine::math::Vector2(-78.0f, 56.0f));
     engine::ecs::Hierarchy::SetParent(registry, scene.shield, scene.tank);
 
     scene.shield_glow = registry.CreateEntity();
-    registry.AddComponent<engine::ecs::TagComponent>(scene.shield_glow,
-                                                     "ShieldGlow");
-    registry.AddComponent<engine::ecs::Transform2DComponent>(
-        scene.shield_glow, engine::math::Vector2(0.0f, 38.0f));
+    registry.AddComponent<engine::ecs::TagComponent>(scene.shield_glow, "ShieldGlow");
+    registry.AddComponent<engine::ecs::Transform2DComponent>(scene.shield_glow,
+                                                             engine::math::Vector2(0.0f, 38.0f));
     engine::ecs::Hierarchy::SetParent(registry, scene.shield_glow, scene.shield);
 
     // 4. Three Orbiting Moons attached to Tank
     for (int i = 0; i < 3; ++i) {
       const auto moon = registry.CreateEntity();
-      registry.AddComponent<engine::ecs::TagComponent>(
-          moon, "Moon" + std::to_string(i + 1));
-      registry.AddComponent<engine::ecs::Transform2DComponent>(
-          moon, engine::math::Vector2(115.0f, 0.0f));
+      registry.AddComponent<engine::ecs::TagComponent>(moon, "Moon" + std::to_string(i + 1));
+      registry.AddComponent<engine::ecs::Transform2DComponent>(moon,
+                                                               engine::math::Vector2(115.0f, 0.0f));
       engine::ecs::Hierarchy::SetParent(registry, moon, scene.tank);
       scene.moons.push_back(moon);
     }
 
     // Subscribe C++ EntityEvents handlers for bubble & broadcast tracing
-    registry.Events().Subscribe(
-        scene.barrel, "hit", [&](engine::ecs::EntityEvent&) {
-          current_route_steps.push_back("Barrel(origin)");
-        });
+    registry.Events().Subscribe(scene.barrel, "hit", [&](engine::ecs::EntityEvent&) {
+      current_route_steps.push_back("Barrel(origin)");
+    });
 
-    registry.Events().Subscribe(
-        scene.tank, "hit", [&](engine::ecs::EntityEvent& ev) {
-          const float dmg = std::atof(ev.payload.c_str());
-          scene.tank_hp = std::max(0.0f, scene.tank_hp - dmg);
-          scene.flash_timers[scene.tank] = 0.25f;
-          // Note: tank.lua's on_self("hit") marks consumed = true; if tank.lua
-          // hasn't run yet on frame 0, ensure Tank consumes.
-        });
+    registry.Events().Subscribe(scene.tank, "hit", [&](engine::ecs::EntityEvent& ev) {
+      const float dmg = std::atof(ev.payload.c_str());
+      scene.tank_hp = std::max(0.0f, scene.tank_hp - dmg);
+      scene.flash_timers[scene.tank] = 0.25f;
+      // Note: tank.lua's on_self("hit") marks consumed = true; if tank.lua
+      // hasn't run yet on frame 0, ensure Tank consumes.
+    });
 
-    auto bind_flash = [&](engine::ecs::EntityId id, const std::string& label,
-                          bool is_shield) {
-      registry.Events().Subscribe(
-          id, "flash", [&, id, label, is_shield](engine::ecs::EntityEvent& ev) {
-            if (is_shield && scene.shield_active) {
-              current_route_steps.push_back(label + "[PRUNED]");
-              ev.consumed = true;
-              return;
-            }
-            scene.flash_timers[id] = 0.40f;
-            current_route_steps.push_back(label);
-          });
+    auto bind_flash = [&](engine::ecs::EntityId id, const std::string& label, bool is_shield) {
+      registry.Events().Subscribe(id, "flash",
+                                  [&, id, label, is_shield](engine::ecs::EntityEvent& ev) {
+                                    if (is_shield && scene.shield_active) {
+                                      current_route_steps.push_back(label + "[PRUNED]");
+                                      ev.consumed = true;
+                                      return;
+                                    }
+                                    scene.flash_timers[id] = 0.40f;
+                                    current_route_steps.push_back(label);
+                                  });
     };
 
     bind_flash(scene.tank, "Tank", false);
@@ -224,8 +216,7 @@ int main(int argc, char** argv) {
 
     // Rotate Turret locally with Q / E
     if (registry.IsAlive(scene.turret)) {
-      if (auto* tf = registry.TryGetComponent<engine::ecs::Transform2DComponent>(
-              scene.turret)) {
+      if (auto* tf = registry.TryGetComponent<engine::ecs::Transform2DComponent>(scene.turret)) {
         if (Input::IsActionPressed("rot_ccw")) {
           tf->rotation_radians += 2.4f * dt;
         }
@@ -241,11 +232,8 @@ int main(int argc, char** argv) {
       if (!registry.IsAlive(moon)) {
         continue;
       }
-      if (auto* tf =
-              registry.TryGetComponent<engine::ecs::Transform2DComponent>(
-                  moon)) {
-        const float angle =
-            scene.orbit_time * 1.4f + static_cast<float>(i) * 2.094395f;
+      if (auto* tf = registry.TryGetComponent<engine::ecs::Transform2DComponent>(moon)) {
+        const float angle = scene.orbit_time * 1.4f + static_cast<float>(i) * 2.094395f;
         tf->position.x = std::cos(angle) * 125.0f;
         tf->position.y = std::sin(angle) * 125.0f;
       }
@@ -258,8 +246,7 @@ int main(int argc, char** argv) {
     if (Input::IsActionJustPressed("fire_hit")) {
       if (registry.IsAlive(scene.barrel)) {
         current_route_steps.clear();
-        const bool consumed =
-            registry.Events().EmitUp(scene.barrel, "hit", "15");
+        const bool consumed = registry.Events().EmitUp(scene.barrel, "hit", "15");
         std::string line = "EmitUp('hit'): ";
         for (std::size_t i = 0; i < current_route_steps.size(); ++i) {
           if (i > 0) {
@@ -294,8 +281,7 @@ int main(int argc, char** argv) {
     if (Input::IsActionJustPressed("toggle_shield")) {
       scene.shield_active = !scene.shield_active;
       push_log(std::string("Shield branch pruning: ") +
-               (scene.shield_active ? "ACTIVE (blocks ShieldGlow)"
-                                    : "OFF (ShieldGlow flashes)"));
+               (scene.shield_active ? "ACTIVE (blocks ShieldGlow)" : "OFF (ShieldGlow flashes)"));
     }
 
     if (Input::IsActionJustPressed("destroy_turret")) {
@@ -317,8 +303,7 @@ int main(int argc, char** argv) {
     // Render scene
     const float w = static_cast<float>(window->GetWidth());
     const float h = static_cast<float>(window->GetHeight());
-    engine::renderer::RenderCommand::SetViewport(0, 0, window->GetWidth(),
-                                                 window->GetHeight());
+    engine::renderer::RenderCommand::SetViewport(0, 0, window->GetWidth(), window->GetHeight());
     engine::renderer::RenderCommand::SetClearColor(
         engine::renderer::Color(0.07f, 0.09f, 0.13f, 1.0f));
     engine::renderer::RenderCommand::Clear();
@@ -326,8 +311,7 @@ int main(int argc, char** argv) {
     engine::renderer::PrimitiveRenderer::ResetStats();
     engine::renderer::PrimitiveRenderer::BeginBatch(w, h);
 
-    auto pick_color = [&](engine::ecs::EntityId id,
-                          const engine::renderer::Color& base) {
+    auto pick_color = [&](engine::ecs::EntityId id, const engine::renderer::Color& base) {
       auto it = scene.flash_timers.find(id);
       if (it != scene.flash_timers.end() && it->second > 0.0f) {
         return engine::renderer::Color::White();
@@ -337,13 +321,11 @@ int main(int argc, char** argv) {
 
     // Draw parent-child tether lines first so the tree structure is crystal clear
     registry.GetView<engine::ecs::WorldTransform2DComponent>().Each(
-        [&](engine::ecs::EntityId eid,
-            const engine::ecs::WorldTransform2DComponent& child_wt) {
+        [&](engine::ecs::EntityId eid, const engine::ecs::WorldTransform2DComponent& child_wt) {
           const auto parent = engine::ecs::Hierarchy::GetParent(registry, eid);
           if (parent != engine::ecs::kNullEntity) {
             if (const auto* parent_wt =
-                    registry.TryGetComponent<
-                        engine::ecs::WorldTransform2DComponent>(parent)) {
+                    registry.TryGetComponent<engine::ecs::WorldTransform2DComponent>(parent)) {
               engine::renderer::PrimitiveRenderer::DrawLine(
                   parent_wt->position, child_wt.position,
                   engine::renderer::Color(0.35f, 0.45f, 0.60f, 0.8f), 2.0f);
@@ -353,68 +335,55 @@ int main(int argc, char** argv) {
 
     // Tank body + HP bar
     if (const auto* wt =
-            registry.TryGetComponent<engine::ecs::WorldTransform2DComponent>(
-                scene.tank)) {
+            registry.TryGetComponent<engine::ecs::WorldTransform2DComponent>(scene.tank)) {
       engine::renderer::PrimitiveRenderer::DrawRotatedQuad(
-          wt->position.x - 36.0f, wt->position.y - 28.0f, 72.0f, 56.0f,
-          wt->rotation_radians,
-          pick_color(scene.tank,
-                     engine::renderer::Color(0.20f, 0.68f, 0.42f, 1.0f)));
+          wt->position.x - 36.0f, wt->position.y - 28.0f, 72.0f, 56.0f, wt->rotation_radians,
+          pick_color(scene.tank, engine::renderer::Color(0.20f, 0.68f, 0.42f, 1.0f)));
 
       // HP bar above Tank
       engine::renderer::PrimitiveRenderer::DrawQuad(
           wt->position.x - 36.0f, wt->position.y + 40.0f, 72.0f, 8.0f,
           engine::renderer::Color(0.25f, 0.12f, 0.12f, 1.0f));
       engine::renderer::PrimitiveRenderer::DrawQuad(
-          wt->position.x - 36.0f, wt->position.y + 40.0f,
-          72.0f * (scene.tank_hp / 100.0f), 8.0f,
+          wt->position.x - 36.0f, wt->position.y + 40.0f, 72.0f * (scene.tank_hp / 100.0f), 8.0f,
           engine::renderer::Color(0.25f, 0.95f, 0.45f, 1.0f));
     }
 
     // Turret + Barrel
     if (registry.IsAlive(scene.turret)) {
       if (const auto* wt =
-              registry.TryGetComponent<engine::ecs::WorldTransform2DComponent>(
-                  scene.turret)) {
+              registry.TryGetComponent<engine::ecs::WorldTransform2DComponent>(scene.turret)) {
         engine::renderer::PrimitiveRenderer::DrawCircle(
             wt->position, 20.0f,
-            pick_color(scene.turret,
-                       engine::renderer::Color(0.22f, 0.78f, 0.95f, 1.0f)));
+            pick_color(scene.turret, engine::renderer::Color(0.22f, 0.78f, 0.95f, 1.0f)));
       }
     }
     if (registry.IsAlive(scene.barrel)) {
       if (const auto* wt =
-              registry.TryGetComponent<engine::ecs::WorldTransform2DComponent>(
-                  scene.barrel)) {
+              registry.TryGetComponent<engine::ecs::WorldTransform2DComponent>(scene.barrel)) {
         engine::renderer::PrimitiveRenderer::DrawRotatedQuad(
-            wt->position.x - 18.0f, wt->position.y - 6.0f, 36.0f, 12.0f,
-            wt->rotation_radians,
-            pick_color(scene.barrel,
-                       engine::renderer::Color(0.95f, 0.65f, 0.20f, 1.0f)));
+            wt->position.x - 18.0f, wt->position.y - 6.0f, 36.0f, 12.0f, wt->rotation_radians,
+            pick_color(scene.barrel, engine::renderer::Color(0.95f, 0.65f, 0.20f, 1.0f)));
       }
     }
 
     // Shield + ShieldGlow
     if (registry.IsAlive(scene.shield)) {
       if (const auto* wt =
-              registry.TryGetComponent<engine::ecs::WorldTransform2DComponent>(
-                  scene.shield)) {
-        const auto shield_col =
-            scene.shield_active
-                ? engine::renderer::Color(0.25f, 0.85f, 1.0f, 0.95f)
-                : engine::renderer::Color(0.42f, 0.45f, 0.52f, 0.65f);
-        engine::renderer::PrimitiveRenderer::DrawCircle(
-            wt->position, 18.0f, pick_color(scene.shield, shield_col));
+              registry.TryGetComponent<engine::ecs::WorldTransform2DComponent>(scene.shield)) {
+        const auto shield_col = scene.shield_active
+                                    ? engine::renderer::Color(0.25f, 0.85f, 1.0f, 0.95f)
+                                    : engine::renderer::Color(0.42f, 0.45f, 0.52f, 0.65f);
+        engine::renderer::PrimitiveRenderer::DrawCircle(wt->position, 18.0f,
+                                                        pick_color(scene.shield, shield_col));
       }
     }
     if (registry.IsAlive(scene.shield_glow)) {
       if (const auto* wt =
-              registry.TryGetComponent<engine::ecs::WorldTransform2DComponent>(
-                  scene.shield_glow)) {
+              registry.TryGetComponent<engine::ecs::WorldTransform2DComponent>(scene.shield_glow)) {
         engine::renderer::PrimitiveRenderer::DrawCircle(
             wt->position, 10.0f,
-            pick_color(scene.shield_glow,
-                       engine::renderer::Color(0.75f, 0.45f, 1.0f, 1.0f)));
+            pick_color(scene.shield_glow, engine::renderer::Color(0.75f, 0.45f, 1.0f, 1.0f)));
       }
     }
 
@@ -422,12 +391,10 @@ int main(int argc, char** argv) {
     for (engine::ecs::EntityId moon : scene.moons) {
       if (registry.IsAlive(moon)) {
         if (const auto* wt =
-                registry.TryGetComponent<
-                    engine::ecs::WorldTransform2DComponent>(moon)) {
+                registry.TryGetComponent<engine::ecs::WorldTransform2DComponent>(moon)) {
           engine::renderer::PrimitiveRenderer::DrawCircle(
               wt->position, 9.0f,
-              pick_color(moon,
-                         engine::renderer::Color(0.95f, 0.85f, 0.30f, 1.0f)));
+              pick_color(moon, engine::renderer::Color(0.95f, 0.85f, 0.30f, 1.0f)));
         }
       }
     }
@@ -438,8 +405,8 @@ int main(int argc, char** argv) {
       const auto cyan = engine::renderer::Color(0.35f, 0.92f, 1.0f, 1.0f);
       const auto amber = engine::renderer::Color(1.0f, 0.80f, 0.32f, 1.0f);
 
-      font->DrawString("ECS-04: Object Trees & Hierarchical EntityEvents Demo",
-                       {20.0f, 608.0f}, cyan);
+      font->DrawString("ECS-04: Object Trees & Hierarchical EntityEvents Demo", {20.0f, 608.0f},
+                       cyan);
       font->DrawString(
           "[WASD/Arrows] Move Tank Root  |  [Q/E] Rotate Turret  |  [SPACE] "
           "EmitUp('hit') from Barrel",
@@ -451,8 +418,7 @@ int main(int argc, char** argv) {
 
       const std::string stats =
           "Alive Entities: " + std::to_string(registry.AliveCount()) +
-          " | Entity Listeners: " +
-          std::to_string(registry.Events().TotalListenerCount()) +
+          " | Entity Listeners: " + std::to_string(registry.Events().TotalListenerCount()) +
           " | Tank HP: " + std::to_string(static_cast<int>(scene.tank_hp)) +
           " | Shield Prune: " + (scene.shield_active ? "ON" : "OFF");
       font->DrawString(stats, {20.0f, 530.0f}, amber);
@@ -475,7 +441,7 @@ int main(int argc, char** argv) {
   global_bus.Clear();
   engine::core::AssetManager::Clear();
   engine::renderer::PrimitiveRenderer::Shutdown();
-  std::cout << "Hierarchy demo completed (" << frame
-            << " frames, alive=" << registry.AliveCount() << ")." << std::endl;
+  std::cout << "Hierarchy demo completed (" << frame << " frames, alive=" << registry.AliveCount()
+            << ")." << std::endl;
   return 0;
 }

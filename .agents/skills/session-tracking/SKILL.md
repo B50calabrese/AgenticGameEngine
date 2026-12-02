@@ -1,51 +1,35 @@
 ---
 name: session-tracking
-description: Protocol for restoring context at session start, updating active tasks, and recording clean handoffs at session end.
+description: Protocol for restoring context from AGENTS.md, TASKS.md, and docs/specs/, and keeping TASKS.md concise by archiving completed history.
 ---
 
-# Cross-Session Task Tracking Skill
+# Cross-Session Task & Spec Tracking Skill
 
-This skill ensures seamless operational continuity across independent chat sessions and agent invocations.
-
----
-
-## 1. Session Initialization Protocol (Start of Session)
-
-When starting a new session or turn in this workspace, execute this 3-step context restoration:
-
-1. **Read [AGENTS.md](file:///home/antonio/code/AgenticGameEngine/AGENTS.md)**: Refresh project rules, Google C++ guidelines, and permitted operations.
-2. **Read [TASKS.md](file:///home/antonio/code/AgenticGameEngine/TASKS.md)**:
-   * Review the **Session Handoff Log** at the bottom of `TASKS.md` to see what the previous session accomplished and what immediate next step was identified.
-   * Inspect the **Active Task Board** to identify `IN_PROGRESS` and `TODO` items.
-3. **Verify Git & Build State**:
-   * Check git status (`git status -s`) to confirm whether the working tree is clean or has uncommitted work.
-   * If in the middle of a build milestone, verify build health (`make test` or `ctest`).
+This skill ensures seamless continuity across cold agent invocations and independent sessions.
 
 ---
 
-## 2. In-Session State Updates
+## 1. Cold-Start Restoration (Start of Session)
 
-Whenever a task changes state:
-* Transition status from `TODO` $\rightarrow$ `IN_PROGRESS` $\rightarrow$ `REVIEW` $\rightarrow$ `DONE` (or `BLOCKED`).
-* If blocked, clearly state the blocking dependency in the table.
-* Never leave a task in `DONE` without compiling code and passing tests.
+1. **Read `AGENTS.md`**: Confirm invariants, standard commands, and your agent role's path boundaries.
+2. **Check Active Spec (`docs/specs/<feature>.md`) or `TASKS.md`**:
+   * If invoked on a specific spec, check its YAML frontmatter (`status` and `owner`). **If `owner` does not match your role, stop immediately and report the current `status` and `owner`.**
+   * If invoked as `orchestrator` for planning, inspect `TASKS.md` and `docs/specs/` to locate active or next-up work.
+3. **Verify Working Tree**:
+   * Run `git status -s` and `git branch --show-current` to confirm clean branch state before making changes.
 
 ---
 
-## 3. Session Handoff Protocol (End of Session)
+## 2. Spec-Driven State Updates
 
-Before concluding a session or completing a major milestone, append a new log entry to the **Session Handoff Log** in [TASKS.md](file:///home/antonio/code/AgenticGameEngine/TASKS.md):
+* All in-flight feature handoffs live in `docs/specs/<feature>.md` (`NEEDS_DESIGN` -> `READY_FOR_CODE` -> `READY_FOR_REVIEW` -> `CHANGES_REQUESTED` / `APPROVED`).
+* `TASKS.md` tracks only active/upcoming roadmap items and links to active specs in `docs/specs/`.
 
-```markdown
-### Session: YYYY-MM-DD (Session N - Brief Title)
-* **Goal**: [What this session set out to do]
-* **Completed**:
-  * [Item 1 with file links]
-  * [Item 2 with file links]
-* **In Progress / Current Blockers**:
-  * [Task ID]: [Status or blocker explanation]
-* **Immediate Next Step for Next Session**:
-  * [Exact first action the next agent/session should take]
-```
+---
 
-This guarantees that any agent resuming work in a future turn can hit the ground running with zero wasted turns or confusion.
+## 3. Archival & Session Wrap-Up (`orchestrator`)
+
+* Keep `TASKS.md` **under 3 KB** at all times.
+* When a feature or milestone reaches `status: APPROVED` and its wiki docs are synced:
+  1. Move completed milestone entries and historical session summaries into `docs/archive/tasks_archive.md`.
+  2. Update `TASKS.md` with the concise current status and next active priorities.

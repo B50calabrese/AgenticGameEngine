@@ -1,17 +1,25 @@
-#include <gtest/gtest.h>
-
 #include "engine/core/easing.h"
 #include "engine/core/scene.h"
+
+#include <gtest/gtest.h>
 
 namespace engine::core {
 namespace {
 
 class MockScene : public Scene {
  public:
-  void OnEnter() override { ++enter_count; }
-  void OnExit() override { ++exit_count; }
-  void OnUpdate(Timestep dt) override { total_dt += dt.GetSeconds(); }
-  void OnRender() override { ++render_count; }
+  void OnEnter() override {
+    ++enter_count;
+  }
+  void OnExit() override {
+    ++exit_count;
+  }
+  void OnUpdate(Timestep dt) override {
+    total_dt += dt.GetSeconds();
+  }
+  void OnRender() override {
+    ++render_count;
+  }
 
   int enter_count = 0;
   int exit_count = 0;

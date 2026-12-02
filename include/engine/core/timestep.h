@@ -8,13 +8,18 @@ namespace engine::core {
  */
 class Timestep {
  public:
-  constexpr explicit Timestep(float time_seconds = 0.0f)
-      : time_seconds_(time_seconds) {}
+  constexpr explicit Timestep(float time_seconds = 0.0f) : time_seconds_(time_seconds) {}
 
-  constexpr operator float() const { return time_seconds_; }
+  constexpr operator float() const {
+    return time_seconds_;
+  }
 
-  constexpr float GetSeconds() const { return time_seconds_; }
-  constexpr float GetMilliseconds() const { return time_seconds_ * 1000.0f; }
+  constexpr float GetSeconds() const {
+    return time_seconds_;
+  }
+  constexpr float GetMilliseconds() const {
+    return time_seconds_ * 1000.0f;
+  }
 
  private:
   float time_seconds_ = 0.0f;

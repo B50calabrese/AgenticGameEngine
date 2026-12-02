@@ -1,9 +1,9 @@
+#include "engine/engine.h"
+#include "engine/platform/window.h"
+
 #include <chrono>
 #include <iostream>
 #include <thread>
-
-#include "engine/engine.h"
-#include "engine/platform/window.h"
 
 int main(int argc, char** argv) {
   engine::core::Log::Initialize();
@@ -30,7 +30,8 @@ int main(int argc, char** argv) {
   auto window = engine::platform::Window::Create(props);
   if (!window) {
     ENGINE_LOG_ERROR("Could not create platform window.");
-    ENGINE_LOG_WARN("If running in headless environment, ensure X11/Xvfb and 'libglfw3-dev' are available.");
+    ENGINE_LOG_WARN(
+        "If running in headless environment, ensure X11/Xvfb and 'libglfw3-dev' are available.");
     return 1;
   }
 

@@ -1,7 +1,7 @@
-#include <gtest/gtest.h>
-
 #include "engine/ui/rect.h"
 #include "engine/ui/ui_context.h"
+
+#include <gtest/gtest.h>
 
 namespace engine::ui {
 namespace {

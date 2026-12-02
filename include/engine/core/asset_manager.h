@@ -1,13 +1,13 @@
 #ifndef ENGINE_CORE_ASSET_MANAGER_H_
 #define ENGINE_CORE_ASSET_MANAGER_H_
 
+#include "engine/renderer/font.h"
+#include "engine/renderer/texture.h"
+
 #include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <string>
-
-#include "engine/renderer/font.h"
-#include "engine/renderer/texture.h"
 
 namespace engine::core {
 
@@ -22,23 +22,20 @@ class AssetManager {
    * @brief Returns a cached Texture2D for `path`, loading from disk on first
    * request.
    */
-  static std::shared_ptr<engine::renderer::Texture2D> GetTexture(
-      const std::string& path);
+  static std::shared_ptr<engine::renderer::Texture2D> GetTexture(const std::string& path);
 
   /**
    * @brief Registers an already-created Texture2D under `key` (useful for
    * procedural textures and tests).
    */
-  static void RegisterTexture(
-      const std::string& key,
-      std::shared_ptr<engine::renderer::Texture2D> texture);
+  static void RegisterTexture(const std::string& key,
+                              std::shared_ptr<engine::renderer::Texture2D> texture);
 
   /**
    * @brief Returns a cached Font for `(path, pixel_height)`, loading on first
    * request.
    */
-  static std::shared_ptr<engine::renderer::Font> GetFont(
-      const std::string& path, int pixel_height);
+  static std::shared_ptr<engine::renderer::Font> GetFont(const std::string& path, int pixel_height);
 
   static bool HasTexture(const std::string& key);
   static bool HasFont(const std::string& path, int pixel_height);

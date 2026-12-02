@@ -30,11 +30,11 @@ IncludeCategories:
   - Regex: '^<glad/'
     Priority: 3
   - Regex: '^<GLFW/'
-    Priority: 3
-  - Regex: '^<.*>'
     Priority: 4
-  - Regex: '.*'
+  - Regex: '^<.*>'
     Priority: 5
+  - Regex: '.*'
+    Priority: 6
 SortIncludes: CaseSensitive
 SpacesInAngles: false
 SpacesInContainerLiterals: false

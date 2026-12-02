@@ -7,13 +7,7 @@
 
 namespace engine::core {
 
-enum class LogLevel {
-  kTrace,
-  kInfo,
-  kWarn,
-  kError,
-  kFatal
-};
+enum class LogLevel { kTrace, kInfo, kWarn, kError, kFatal };
 
 class Log {
  public:
@@ -34,8 +28,8 @@ class Log {
 }  // namespace engine::core
 
 #define ENGINE_LOG_TRACE(msg) ::engine::core::Log::Write(::engine::core::LogLevel::kTrace, msg)
-#define ENGINE_LOG_INFO(msg)  ::engine::core::Log::Write(::engine::core::LogLevel::kInfo, msg)
-#define ENGINE_LOG_WARN(msg)  ::engine::core::Log::Write(::engine::core::LogLevel::kWarn, msg)
+#define ENGINE_LOG_INFO(msg) ::engine::core::Log::Write(::engine::core::LogLevel::kInfo, msg)
+#define ENGINE_LOG_WARN(msg) ::engine::core::Log::Write(::engine::core::LogLevel::kWarn, msg)
 #define ENGINE_LOG_ERROR(msg) ::engine::core::Log::Write(::engine::core::LogLevel::kError, msg)
 #define ENGINE_LOG_FATAL(msg) ::engine::core::Log::Write(::engine::core::LogLevel::kFatal, msg)
 

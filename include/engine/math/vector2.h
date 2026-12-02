@@ -1,11 +1,11 @@
 #ifndef ENGINE_MATH_VECTOR2_H_
 #define ENGINE_MATH_VECTOR2_H_
 
+#include "engine/math/math_utils.h"
+
 #include <cmath>
 #include <cstddef>
 #include <string>
-
-#include "engine/math/math_utils.h"
 
 namespace engine::math {
 
@@ -169,8 +169,7 @@ struct Vector2 {
   }
 
   static Vector2 Lerp(const Vector2& a, const Vector2& b, float t) {
-    return Vector2(engine::math::Lerp(a.x, b.x, t),
-                   engine::math::Lerp(a.y, b.y, t));
+    return Vector2(engine::math::Lerp(a.x, b.x, t), engine::math::Lerp(a.y, b.y, t));
   }
 
   std::string ToString() const {
@@ -178,14 +177,30 @@ struct Vector2 {
   }
 
   // Standard presets
-  static constexpr Vector2 Zero() { return Vector2(0.0f, 0.0f); }
-  static constexpr Vector2 One() { return Vector2(1.0f, 1.0f); }
-  static constexpr Vector2 UnitX() { return Vector2(1.0f, 0.0f); }
-  static constexpr Vector2 UnitY() { return Vector2(0.0f, 1.0f); }
-  static constexpr Vector2 Up() { return Vector2(0.0f, 1.0f); }
-  static constexpr Vector2 Down() { return Vector2(0.0f, -1.0f); }
-  static constexpr Vector2 Left() { return Vector2(-1.0f, 0.0f); }
-  static constexpr Vector2 Right() { return Vector2(1.0f, 0.0f); }
+  static constexpr Vector2 Zero() {
+    return Vector2(0.0f, 0.0f);
+  }
+  static constexpr Vector2 One() {
+    return Vector2(1.0f, 1.0f);
+  }
+  static constexpr Vector2 UnitX() {
+    return Vector2(1.0f, 0.0f);
+  }
+  static constexpr Vector2 UnitY() {
+    return Vector2(0.0f, 1.0f);
+  }
+  static constexpr Vector2 Up() {
+    return Vector2(0.0f, 1.0f);
+  }
+  static constexpr Vector2 Down() {
+    return Vector2(0.0f, -1.0f);
+  }
+  static constexpr Vector2 Left() {
+    return Vector2(-1.0f, 0.0f);
+  }
+  static constexpr Vector2 Right() {
+    return Vector2(1.0f, 0.0f);
+  }
 };
 
 }  // namespace engine::math

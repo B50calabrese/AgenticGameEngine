@@ -44,8 +44,7 @@ struct BufferElement {
 
   BufferElement() = default;
 
-  BufferElement(ShaderDataType element_type, std::string element_name,
-                bool is_normalized = false)
+  BufferElement(ShaderDataType element_type, std::string element_name, bool is_normalized = false)
       : name(std::move(element_name)),
         type(element_type),
         size(ShaderDataTypeSize(element_type)),
@@ -62,23 +61,33 @@ class BufferLayout {
  public:
   BufferLayout() = default;
 
-  BufferLayout(std::initializer_list<BufferElement> elements)
-      : elements_(elements) {
+  BufferLayout(std::initializer_list<BufferElement> elements) : elements_(elements) {
     CalculateOffsetsAndStride();
   }
 
-  explicit BufferLayout(std::vector<BufferElement> elements)
-      : elements_(std::move(elements)) {
+  explicit BufferLayout(std::vector<BufferElement> elements) : elements_(std::move(elements)) {
     CalculateOffsetsAndStride();
   }
 
-  std::uint32_t GetStride() const { return stride_; }
-  const std::vector<BufferElement>& GetElements() const { return elements_; }
+  std::uint32_t GetStride() const {
+    return stride_;
+  }
+  const std::vector<BufferElement>& GetElements() const {
+    return elements_;
+  }
 
-  std::vector<BufferElement>::iterator begin() { return elements_.begin(); }
-  std::vector<BufferElement>::iterator end() { return elements_.end(); }
-  std::vector<BufferElement>::const_iterator begin() const { return elements_.begin(); }
-  std::vector<BufferElement>::const_iterator end() const { return elements_.end(); }
+  std::vector<BufferElement>::iterator begin() {
+    return elements_.begin();
+  }
+  std::vector<BufferElement>::iterator end() {
+    return elements_.end();
+  }
+  std::vector<BufferElement>::const_iterator begin() const {
+    return elements_.begin();
+  }
+  std::vector<BufferElement>::const_iterator end() const {
+    return elements_.end();
+  }
 
  private:
   void CalculateOffsetsAndStride() {
@@ -136,8 +145,7 @@ class IndexBuffer {
   /**
    * @brief Factory creating an IndexBuffer initialized with index data.
    */
-  static std::shared_ptr<IndexBuffer> Create(const std::uint32_t* indices,
-                                             std::uint32_t count);
+  static std::shared_ptr<IndexBuffer> Create(const std::uint32_t* indices, std::uint32_t count);
 };
 
 }  // namespace engine::renderer

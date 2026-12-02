@@ -1,9 +1,9 @@
 #ifndef ENGINE_PLATFORM_GLFW_WINDOW_H_
 #define ENGINE_PLATFORM_GLFW_WINDOW_H_
 
-#include <memory>
-
 #include "engine/platform/window.h"
+
+#include <memory>
 
 struct GLFWwindow;
 
@@ -16,18 +16,26 @@ class GlfwWindow : public Window {
 
   void OnUpdate() override;
 
-  std::uint32_t GetWidth() const override { return width_; }
-  std::uint32_t GetHeight() const override { return height_; }
+  std::uint32_t GetWidth() const override {
+    return width_;
+  }
+  std::uint32_t GetHeight() const override {
+    return height_;
+  }
 
   bool ShouldClose() const override;
   void SetVSync(bool enabled) override;
-  bool IsVSync() const override { return is_vsync_; }
+  bool IsVSync() const override {
+    return is_vsync_;
+  }
 
   void* GetNativeWindow() const override {
     return reinterpret_cast<void*>(window_);
   }
 
-  bool IsInitialized() const { return window_ != nullptr; }
+  bool IsInitialized() const {
+    return window_ != nullptr;
+  }
 
  private:
   void Initialize(const WindowProps& props);

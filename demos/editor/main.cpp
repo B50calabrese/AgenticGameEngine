@@ -1,3 +1,5 @@
+#include "engine/engine.h"
+
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
@@ -5,12 +7,11 @@
 #include <string>
 
 #include <GLFW/glfw3.h>
+
 #include <imgui.h>
-#include <imgui_internal.h>
 #include <imgui_impl_glfw.h>
 #include <imgui_impl_opengl3.h>
-
-#include "engine/engine.h"
+#include <imgui_internal.h>
 
 namespace {
 
@@ -21,9 +22,7 @@ void SaveSceneToFile(const std::string& path, engine::ecs::Registry& registry) {
       [&](engine::ecs::EntityId eid, const engine::ecs::TagComponent& tag) {
         const std::string p = "e" + std::to_string(idx) + ".";
         save.SetString(p + "tag", tag.tag);
-        if (auto* tf =
-                registry.TryGetComponent<engine::ecs::Transform2DComponent>(
-                    eid)) {
+        if (auto* tf = registry.TryGetComponent<engine::ecs::Transform2DComponent>(eid)) {
           save.SetBool(p + "has_tf", true);
           save.SetFloat(p + "px", tf->position.x);
           save.SetFloat(p + "py", tf->position.y);
@@ -31,8 +30,7 @@ void SaveSceneToFile(const std::string& path, engine::ecs::Registry& registry) {
           save.SetFloat(p + "sy", tf->scale.y);
           save.SetFloat(p + "rot", tf->rotation_radians);
         }
-        if (auto* sp =
-                registry.TryGetComponent<engine::ecs::SpriteComponent>(eid)) {
+        if (auto* sp = registry.TryGetComponent<engine::ecs::SpriteComponent>(eid)) {
           save.SetBool(p + "has_sp", true);
           save.SetFloat(p + "sw", sp->size.x);
           save.SetFloat(p + "sh", sp->size.y);
@@ -46,23 +44,18 @@ void SaveSceneToFile(const std::string& path, engine::ecs::Registry& registry) {
           save.SetInt(p + "af", sp->animation.frame_count);
           save.SetFloat(p + "afps", sp->animation.fps);
         }
-        if (auto* sc =
-                registry.TryGetComponent<engine::ecs::ScriptComponent>(eid)) {
+        if (auto* sc = registry.TryGetComponent<engine::ecs::ScriptComponent>(eid)) {
           save.SetBool(p + "has_sc", true);
           save.SetString(p + "script", sc->script_path);
         }
-        if (auto* au =
-                registry.TryGetComponent<engine::ecs::AudioSourceComponent>(
-                    eid)) {
+        if (auto* au = registry.TryGetComponent<engine::ecs::AudioSourceComponent>(eid)) {
           save.SetBool(p + "has_au", true);
           save.SetString(p + "sound", au->sound_path);
           save.SetFloat(p + "vol", au->volume);
           save.SetBool(p + "loop", au->loop);
           save.SetBool(p + "pos", au->play_on_start);
         }
-        if (auto* rb =
-                registry.TryGetComponent<engine::ecs::RigidBody2DComponent>(
-                    eid)) {
+        if (auto* rb = registry.TryGetComponent<engine::ecs::RigidBody2DComponent>(eid)) {
           save.SetBool(p + "has_rb", true);
           save.SetFloat(p + "vx", rb->velocity.x);
           save.SetFloat(p + "vy", rb->velocity.y);
@@ -70,9 +63,7 @@ void SaveSceneToFile(const std::string& path, engine::ecs::Registry& registry) {
           save.SetFloat(p + "drag", rb->drag);
           save.SetBool(p + "kin", rb->is_kinematic);
         }
-        if (auto* bc =
-                registry.TryGetComponent<engine::ecs::BoxCollider2DComponent>(
-                    eid)) {
+        if (auto* bc = registry.TryGetComponent<engine::ecs::BoxCollider2DComponent>(eid)) {
           save.SetBool(p + "has_bc", true);
           save.SetFloat(p + "cw", bc->size.x);
           save.SetFloat(p + "ch", bc->size.y);
@@ -80,8 +71,7 @@ void SaveSceneToFile(const std::string& path, engine::ecs::Registry& registry) {
           save.SetFloat(p + "coy", bc->offset.y);
           save.SetBool(p + "trig", bc->is_trigger);
         }
-        if (auto* hp =
-                registry.TryGetComponent<engine::ecs::HealthComponent>(eid)) {
+        if (auto* hp = registry.TryGetComponent<engine::ecs::HealthComponent>(eid)) {
           save.SetBool(p + "has_hp", true);
           save.SetFloat(p + "hp", hp->hp);
           save.SetFloat(p + "mhp", hp->max_hp);
@@ -110,8 +100,7 @@ void LoadSceneFromFile(const std::string& path, engine::ecs::Registry& registry,
     if (*out_selected == engine::ecs::kNullEntity) {
       *out_selected = eid;
     }
-    registry.AddComponent<engine::ecs::TagComponent>(
-        eid, save.GetString(p + "tag", "Entity"));
+    registry.AddComponent<engine::ecs::TagComponent>(eid, save.GetString(p + "tag", "Entity"));
     if (save.GetBool(p + "has_tf", false)) {
       auto& tf = registry.AddComponent<engine::ecs::Transform2DComponent>(eid);
       tf.position.x = save.GetFloat(p + "px", 0.0f);
@@ -192,8 +181,7 @@ int main(int argc, char** argv) {
 
   engine::audio::AudioEngine::Initialize();
   engine::renderer::PrimitiveRenderer::Initialize();
-  engine::renderer::RenderCommand::SetViewport(0, 0, window->GetWidth(),
-                                               window->GetHeight());
+  engine::renderer::RenderCommand::SetViewport(0, 0, window->GetWidth(), window->GetHeight());
 
   // Initialize Dear ImGui (docking)
   IMGUI_CHECKVERSION();
@@ -217,11 +205,9 @@ int main(int argc, char** argv) {
   engine::ecs::Registry registry;
   auto hero = registry.CreateEntity();
   registry.AddComponent<engine::ecs::TagComponent>(hero, "Hero");
-  registry.AddComponent<engine::ecs::Transform2DComponent>(
-      hero, engine::math::Vector2(0.0f, 0.0f));
-  registry.AddComponent<engine::ecs::SpriteComponent>(
-      hero, engine::math::Vector2(48.0f, 48.0f),
-      engine::renderer::Color::Green());
+  registry.AddComponent<engine::ecs::Transform2DComponent>(hero, engine::math::Vector2(0.0f, 0.0f));
+  registry.AddComponent<engine::ecs::SpriteComponent>(hero, engine::math::Vector2(48.0f, 48.0f),
+                                                      engine::renderer::Color::Green());
 
   engine::ecs::EntityId selected = hero;
   bool is_playing = false;
@@ -235,20 +221,20 @@ int main(int argc, char** argv) {
   engine::scripting::LuaState lua_vm;
   lua_vm.RegisterEngineBindings();
   lua_vm.BindRegistry(&registry);
-  std::unordered_map<engine::ecs::EntityId, engine::ecs::Transform2DComponent>
-      play_snapshot;
+  std::unordered_map<engine::ecs::EntityId, engine::ecs::Transform2DComponent> play_snapshot;
   engine::core::Clock clock;
   std::vector<std::string> console_logs;
-  engine::core::Log::SetSink(
-      [&](engine::core::LogLevel lvl, std::string_view msg) {
-        const char* prefix = "[INFO] ";
-        if (lvl == engine::core::LogLevel::kWarn) prefix = "[WARN] ";
-        else if (lvl == engine::core::LogLevel::kError) prefix = "[ERROR] ";
-        console_logs.push_back(std::string(prefix) + std::string(msg));
-        if (console_logs.size() > 200) {
-          console_logs.erase(console_logs.begin());
-        }
-      });
+  engine::core::Log::SetSink([&](engine::core::LogLevel lvl, std::string_view msg) {
+    const char* prefix = "[INFO] ";
+    if (lvl == engine::core::LogLevel::kWarn)
+      prefix = "[WARN] ";
+    else if (lvl == engine::core::LogLevel::kError)
+      prefix = "[ERROR] ";
+    console_logs.push_back(std::string(prefix) + std::string(msg));
+    if (console_logs.size() > 200) {
+      console_logs.erase(console_logs.begin());
+    }
+  });
 
   int frame = 0;
   while (!window->ShouldClose()) {
@@ -282,12 +268,9 @@ int main(int argc, char** argv) {
       if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
         selected = engine::ecs::kNullEntity;
         is_dragging_entity = false;
-        registry
-            .GetView<engine::ecs::Transform2DComponent,
-                     engine::ecs::SpriteComponent>()
-            .Each([&](engine::ecs::EntityId eid,
-                      const engine::ecs::Transform2DComponent& tf,
-                      const engine::ecs::SpriteComponent& sp) {
+        registry.GetView<engine::ecs::Transform2DComponent, engine::ecs::SpriteComponent>().Each(
+            [&](engine::ecs::EntityId eid, const engine::ecs::Transform2DComponent& tf,
+                const engine::ecs::SpriteComponent& sp) {
               const float w = sp.size.x * tf.scale.x;
               const float h = sp.size.y * tf.scale.y;
               if (world_mx >= tf.position.x && world_mx <= tf.position.x + w &&
@@ -299,9 +282,7 @@ int main(int argc, char** argv) {
       }
       if (is_dragging_entity && ImGui::IsMouseDown(ImGuiMouseButton_Left) &&
           registry.IsAlive(selected)) {
-        if (auto* tf =
-                registry.TryGetComponent<engine::ecs::Transform2DComponent>(
-                    selected)) {
+        if (auto* tf = registry.TryGetComponent<engine::ecs::Transform2DComponent>(selected)) {
           if (snap_to_grid && grid_size > 0.0f) {
             tf->position.x = std::round((world_mx - 20.0f) / grid_size) * grid_size;
             tf->position.y = std::round((world_my - 20.0f) / grid_size) * grid_size;
@@ -321,8 +302,7 @@ int main(int argc, char** argv) {
 
     // Render 2D world entities with pan/zoom camera
     const auto view_proj = engine::math::Matrix4::Orthographic(
-        cam_x, cam_x + win_w / cam_zoom, cam_y, cam_y + win_h / cam_zoom, -1.0f,
-        1.0f);
+        cam_x, cam_x + win_w / cam_zoom, cam_y, cam_y + win_h / cam_zoom, -1.0f, 1.0f);
     engine::renderer::PrimitiveRenderer::BeginBatch(view_proj);
     if (show_grid && grid_size >= 4.0f) {
       const float x0 = std::floor(cam_x / grid_size) * grid_size;
@@ -331,20 +311,15 @@ int main(int argc, char** argv) {
       const float y1 = cam_y + win_h / cam_zoom;
       const engine::renderer::Color grid_col(0.18f, 0.20f, 0.26f, 0.6f);
       for (float gx = x0; gx <= x1; gx += grid_size) {
-        engine::renderer::PrimitiveRenderer::DrawLine(gx, y0, gx, y1, grid_col,
-                                                      1.0f);
+        engine::renderer::PrimitiveRenderer::DrawLine(gx, y0, gx, y1, grid_col, 1.0f);
       }
       for (float gy = y0; gy <= y1; gy += grid_size) {
-        engine::renderer::PrimitiveRenderer::DrawLine(x0, gy, x1, gy, grid_col,
-                                                      1.0f);
+        engine::renderer::PrimitiveRenderer::DrawLine(x0, gy, x1, gy, grid_col, 1.0f);
       }
     }
-    registry
-        .GetView<engine::ecs::Transform2DComponent,
-                 engine::ecs::SpriteComponent>()
-        .Each([&](engine::ecs::EntityId eid,
-                  const engine::ecs::Transform2DComponent& tf,
-                  engine::ecs::SpriteComponent& sp) {
+    registry.GetView<engine::ecs::Transform2DComponent, engine::ecs::SpriteComponent>().Each(
+        [&](engine::ecs::EntityId eid, const engine::ecs::Transform2DComponent& tf,
+            engine::ecs::SpriteComponent& sp) {
           const float w = sp.size.x * tf.scale.x;
           const float h = sp.size.y * tf.scale.y;
           if (sp.texture && sp.texture->IsLoaded()) {
@@ -354,11 +329,10 @@ int main(int argc, char** argv) {
             engine::math::Vector2 uv0, uv1;
             sp.animation.GetFrameUVs(&uv0, &uv1);
             engine::renderer::PrimitiveRenderer::DrawTexturedQuad(
-                tf.position, {w, h}, sp.texture, uv0, uv1, tf.rotation_radians,
-                sp.color);
+                tf.position, {w, h}, sp.texture, uv0, uv1, tf.rotation_radians, sp.color);
           } else {
-            engine::renderer::PrimitiveRenderer::DrawRotatedQuad(
-                tf.position, {w, h}, tf.rotation_radians, sp.color);
+            engine::renderer::PrimitiveRenderer::DrawRotatedQuad(tf.position, {w, h},
+                                                                 tf.rotation_radians, sp.color);
           }
           if (eid == selected) {
             engine::renderer::PrimitiveRenderer::DrawRectOutline(
@@ -367,24 +341,17 @@ int main(int argc, char** argv) {
           }
         });
     // Draw green BoxCollider2D gizmos
-    registry
-        .GetView<engine::ecs::Transform2DComponent,
-                 engine::ecs::BoxCollider2DComponent>()
-        .Each([&](engine::ecs::EntityId,
-                  const engine::ecs::Transform2DComponent& tf,
-                  const engine::ecs::BoxCollider2DComponent& bc) {
+    registry.GetView<engine::ecs::Transform2DComponent, engine::ecs::BoxCollider2DComponent>().Each(
+        [&](engine::ecs::EntityId, const engine::ecs::Transform2DComponent& tf,
+            const engine::ecs::BoxCollider2DComponent& bc) {
           engine::renderer::PrimitiveRenderer::DrawRectOutline(
-              tf.position.x + bc.offset.x, tf.position.y + bc.offset.y,
-              bc.size.x, bc.size.y,
+              tf.position.x + bc.offset.x, tf.position.y + bc.offset.y, bc.size.x, bc.size.y,
               engine::renderer::Color(0.2f, 0.95f, 0.35f, 0.85f), 1.5f);
         });
     if (is_playing) {
-      registry
-          .GetView<engine::ecs::Transform2DComponent,
-                   engine::ecs::RigidBody2DComponent>()
-          .Each([&](engine::ecs::EntityId,
-                    engine::ecs::Transform2DComponent& tf,
-                    engine::ecs::RigidBody2DComponent& rb) {
+      registry.GetView<engine::ecs::Transform2DComponent, engine::ecs::RigidBody2DComponent>().Each(
+          [&](engine::ecs::EntityId, engine::ecs::Transform2DComponent& tf,
+              engine::ecs::RigidBody2DComponent& rb) {
             if (!rb.is_kinematic) {
               rb.velocity.y -= 400.0f * rb.gravity_scale * dt;
               tf.position.x += rb.velocity.x * dt;
@@ -396,8 +363,8 @@ int main(int argc, char** argv) {
     }
     engine::renderer::PrimitiveRenderer::EndBatch();
 
-    ImGuiID dockspace_id = ImGui::DockSpaceOverViewport(
-        0, ImGui::GetMainViewport(), ImGuiDockNodeFlags_PassthruCentralNode);
+    ImGuiID dockspace_id = ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(),
+                                                        ImGuiDockNodeFlags_PassthruCentralNode);
     if (!layout_initialized) {
       layout_initialized = true;
       ImGui::DockBuilderRemoveNode(dockspace_id);
@@ -405,12 +372,12 @@ int main(int argc, char** argv) {
       ImGui::DockBuilderSetNodeSize(dockspace_id, ImGui::GetMainViewport()->Size);
 
       ImGuiID dock_main = dockspace_id;
-      ImGuiID dock_left = ImGui::DockBuilderSplitNode(dock_main, ImGuiDir_Left,
-                                                      0.20f, nullptr, &dock_main);
-      ImGuiID dock_right = ImGui::DockBuilderSplitNode(
-          dock_main, ImGuiDir_Right, 0.28f, nullptr, &dock_main);
-      ImGuiID dock_bottom = ImGui::DockBuilderSplitNode(
-          dock_main, ImGuiDir_Down, 0.25f, nullptr, &dock_main);
+      ImGuiID dock_left =
+          ImGui::DockBuilderSplitNode(dock_main, ImGuiDir_Left, 0.20f, nullptr, &dock_main);
+      ImGuiID dock_right =
+          ImGui::DockBuilderSplitNode(dock_main, ImGuiDir_Right, 0.28f, nullptr, &dock_main);
+      ImGuiID dock_bottom =
+          ImGui::DockBuilderSplitNode(dock_main, ImGuiDir_Down, 0.25f, nullptr, &dock_main);
 
       ImGui::DockBuilderDockWindow("Scene Hierarchy", dock_left);
       ImGui::DockBuilderDockWindow("Inspector", dock_right);
@@ -436,14 +403,12 @@ int main(int argc, char** argv) {
       }
       ImGui::Separator();
       if (ImGui::Button("Play Showcase Game")) {
-        (void)std::system(
-            "./build/demos/age_runtime demos/showcase_game/project.age &");
+        (void)std::system("./build/demos/age_runtime demos/showcase_game/project.age &");
       }
       ImGui::SameLine();
       if (ImGui::Button("Play")) {
         SaveSceneToFile("/tmp/age_editor_play.scene", registry);
-        (void)std::system(
-            "./build/demos/age_runtime --scene /tmp/age_editor_play.scene &");
+        (void)std::system("./build/demos/age_runtime --scene /tmp/age_editor_play.scene &");
       }
       ImGui::Text("  Mode: 2D  |  Zoom: %.2fx", cam_zoom);
       ImGui::Separator();
@@ -462,9 +427,8 @@ int main(int argc, char** argv) {
           e, "Entity_" + std::to_string(engine::ecs::EntityIndex(e)));
       registry.AddComponent<engine::ecs::Transform2DComponent>(
           e, engine::math::Vector2(300.0f, 300.0f));
-      registry.AddComponent<engine::ecs::SpriteComponent>(
-          e, engine::math::Vector2(40.0f, 40.0f),
-          engine::renderer::Color::Cyan());
+      registry.AddComponent<engine::ecs::SpriteComponent>(e, engine::math::Vector2(40.0f, 40.0f),
+                                                          engine::renderer::Color::Cyan());
       selected = e;
     }
     ImGui::SameLine();
@@ -507,8 +471,7 @@ int main(int argc, char** argv) {
     // Inspector
     ImGui::Begin("Inspector");
     if (registry.IsAlive(selected)) {
-      if (auto* tag =
-              registry.TryGetComponent<engine::ecs::TagComponent>(selected)) {
+      if (auto* tag = registry.TryGetComponent<engine::ecs::TagComponent>(selected)) {
         char name_buf[128] = {};
         std::snprintf(name_buf, sizeof(name_buf), "%s", tag->tag.c_str());
         if (ImGui::InputText("Name", name_buf, sizeof(name_buf))) {
@@ -516,11 +479,8 @@ int main(int argc, char** argv) {
         }
       }
       ImGui::Separator();
-      if (auto* tf =
-              registry.TryGetComponent<engine::ecs::Transform2DComponent>(
-                  selected)) {
-        if (ImGui::CollapsingHeader("Transform2D",
-                                    ImGuiTreeNodeFlags_DefaultOpen)) {
+      if (auto* tf = registry.TryGetComponent<engine::ecs::Transform2DComponent>(selected)) {
+        if (ImGui::CollapsingHeader("Transform2D", ImGuiTreeNodeFlags_DefaultOpen)) {
           ImGui::DragFloat2("Position", &tf->position.x, 1.0f);
           ImGui::DragFloat2("Scale", &tf->scale.x, 0.05f, 0.1f, 10.0f);
           ImGui::DragFloat("Rotation", &tf->rotation_radians, 0.02f);
@@ -529,10 +489,8 @@ int main(int argc, char** argv) {
           }
         }
       }
-      if (auto* sp = registry.TryGetComponent<engine::ecs::SpriteComponent>(
-              selected)) {
-        if (ImGui::CollapsingHeader("Sprite",
-                                    ImGuiTreeNodeFlags_DefaultOpen)) {
+      if (auto* sp = registry.TryGetComponent<engine::ecs::SpriteComponent>(selected)) {
+        if (ImGui::CollapsingHeader("Sprite", ImGuiTreeNodeFlags_DefaultOpen)) {
           ImGui::DragFloat2("Size", &sp->size.x, 1.0f, 1.0f, 512.0f);
           ImGui::ColorEdit4("Color", &sp->color.r);
           static char tex_buf[256] = "demos/sprite_anim_demo/hero_run.png";
@@ -549,16 +507,13 @@ int main(int argc, char** argv) {
           }
         }
       }
-      if (auto* sc = registry.TryGetComponent<engine::ecs::ScriptComponent>(
-              selected)) {
-        if (ImGui::CollapsingHeader("Script (Lua)",
-                                    ImGuiTreeNodeFlags_DefaultOpen)) {
+      if (auto* sc = registry.TryGetComponent<engine::ecs::ScriptComponent>(selected)) {
+        if (ImGui::CollapsingHeader("Script (Lua)", ImGuiTreeNodeFlags_DefaultOpen)) {
           if (sc->script_path.empty()) {
             sc->script_path = "/tmp/age_editor_script.lua";
           }
           char script_buf[256] = {};
-          std::snprintf(script_buf, sizeof(script_buf), "%s",
-                        sc->script_path.c_str());
+          std::snprintf(script_buf, sizeof(script_buf), "%s", sc->script_path.c_str());
           if (ImGui::InputText("Script Path", script_buf, sizeof(script_buf))) {
             sc->script_path = script_buf;
             sc->initialized = false;
@@ -575,8 +530,7 @@ int main(int argc, char** argv) {
             if (in) {
               std::ostringstream ss;
               ss << in.rdbuf();
-              std::snprintf(code_buf, sizeof(code_buf), "%s",
-                            ss.str().c_str());
+              std::snprintf(code_buf, sizeof(code_buf), "%s", ss.str().c_str());
               validation_msg = "Loaded from disk";
               validation_ok = true;
             } else {
@@ -609,58 +563,54 @@ int main(int argc, char** argv) {
           }
 
           static int selected_template = 0;
-          const char* template_names[] = {"Select Template...", "Mover (Circle)",
-                                          "Log (Hello)", "Player (WASD)"};
-          if (ImGui::BeginCombo("Template",
-                                template_names[selected_template])) {
-            if (ImGui::Selectable("Mover (Circle)",
-                                  selected_template == 1)) {
+          const char* template_names[] = {"Select Template...", "Mover (Circle)", "Log (Hello)",
+                                          "Player (WASD)"};
+          if (ImGui::BeginCombo("Template", template_names[selected_template])) {
+            if (ImGui::Selectable("Mover (Circle)", selected_template == 1)) {
               selected_template = 1;
-              std::snprintf(
-                  code_buf, sizeof(code_buf), "%s",
-                  "t = 0\nfunction on_create()\n  engine.log('Mover ready!')\n"
-                  "end\nfunction on_update()\n  t = t + dt\n"
-                  "  engine.draw_circle(480 + math.sin(t * 2) * 120, 270, 20, "
-                  "1, 0.8, 0.2, 1)\nend\n");
+              std::snprintf(code_buf, sizeof(code_buf), "%s",
+                            "t = 0\nfunction on_create()\n  engine.log('Mover ready!')\n"
+                            "end\nfunction on_update()\n  t = t + dt\n"
+                            "  engine.draw_circle(480 + math.sin(t * 2) * 120, 270, 20, "
+                            "1, 0.8, 0.2, 1)\nend\n");
             }
             if (ImGui::IsItemHovered()) {
-              ImGui::SetTooltip(
-                  "Animates a yellow circle back and forth using sin(t).");
+              ImGui::SetTooltip("Animates a yellow circle back and forth using sin(t).");
             }
             if (ImGui::Selectable("Log (Hello)", selected_template == 2)) {
               selected_template = 2;
-              std::snprintf(
-                  code_buf, sizeof(code_buf), "%s",
-                  "function on_create()\n  engine.log('Entity created!')\nend\n"
-                  "function on_update()\nend\n");
+              std::snprintf(code_buf, sizeof(code_buf), "%s",
+                            "function on_create()\n  engine.log('Entity created!')\nend\n"
+                            "function on_update()\nend\n");
             }
             if (ImGui::IsItemHovered()) {
-              ImGui::SetTooltip(
-                  "Logs a message to the Console when Play mode starts.");
+              ImGui::SetTooltip("Logs a message to the Console when Play mode starts.");
             }
             if (ImGui::Selectable("Player (WASD)", selected_template == 3)) {
               selected_template = 3;
-              std::snprintf(
-                  code_buf, sizeof(code_buf), "%s",
-                  "function on_create()\n  engine.log('Player WASD ready!')\n"
-                  "end\nfunction on_update()\n  local spd = 200 * dt\n"
-                  "  if engine.is_key_pressed(engine.KEY_W) then engine.move(entity_id, 0, spd) end\n"
-                  "  if engine.is_key_pressed(engine.KEY_S) then engine.move(entity_id, 0, -spd) end\n"
-                  "  if engine.is_key_pressed(engine.KEY_A) then engine.move(entity_id, -spd, 0) end\n"
-                  "  if engine.is_key_pressed(engine.KEY_D) then engine.move(entity_id, spd, 0) end\n"
-                  "end\n");
+              std::snprintf(code_buf, sizeof(code_buf), "%s",
+                            "function on_create()\n  engine.log('Player WASD ready!')\n"
+                            "end\nfunction on_update()\n  local spd = 200 * dt\n"
+                            "  if engine.is_key_pressed(engine.KEY_W) then engine.move(entity_id, "
+                            "0, spd) end\n"
+                            "  if engine.is_key_pressed(engine.KEY_S) then engine.move(entity_id, "
+                            "0, -spd) end\n"
+                            "  if engine.is_key_pressed(engine.KEY_A) then engine.move(entity_id, "
+                            "-spd, 0) end\n"
+                            "  if engine.is_key_pressed(engine.KEY_D) then engine.move(entity_id, "
+                            "spd, 0) end\n"
+                            "end\n");
             }
             if (ImGui::IsItemHovered()) {
-              ImGui::SetTooltip(
-                  "Moves this entity with WASD keys during Play mode.");
+              ImGui::SetTooltip("Moves this entity with WASD keys during Play mode.");
             }
             ImGui::EndCombo();
           }
           ImGui::InputTextMultiline("##LuaSource", code_buf, sizeof(code_buf),
                                     ImVec2(-FLT_MIN, 160.0f));
-          ImGui::TextColored(validation_ok ? ImVec4(0.3f, 0.9f, 0.4f, 1.0f)
-                                           : ImVec4(0.95f, 0.3f, 0.3f, 1.0f),
-                             "%s", validation_msg.c_str());
+          ImGui::TextColored(
+              validation_ok ? ImVec4(0.3f, 0.9f, 0.4f, 1.0f) : ImVec4(0.95f, 0.3f, 0.3f, 1.0f),
+              "%s", validation_msg.c_str());
 
           if (ImGui::SmallButton("Remove Script")) {
             registry.RemoveComponent<engine::ecs::ScriptComponent>(selected);
@@ -668,13 +618,10 @@ int main(int argc, char** argv) {
         }
       }
 
-      if (auto* au = registry.TryGetComponent<engine::ecs::AudioSourceComponent>(
-              selected)) {
-        if (ImGui::CollapsingHeader("AudioSource",
-                                    ImGuiTreeNodeFlags_DefaultOpen)) {
+      if (auto* au = registry.TryGetComponent<engine::ecs::AudioSourceComponent>(selected)) {
+        if (ImGui::CollapsingHeader("AudioSource", ImGuiTreeNodeFlags_DefaultOpen)) {
           char audio_buf[256] = {};
-          std::snprintf(audio_buf, sizeof(audio_buf), "%s",
-                        au->sound_path.c_str());
+          std::snprintf(audio_buf, sizeof(audio_buf), "%s", au->sound_path.c_str());
           if (ImGui::InputText("Sound Path", audio_buf, sizeof(audio_buf))) {
             au->sound_path = audio_buf;
           }
@@ -688,36 +635,28 @@ int main(int argc, char** argv) {
           }
           ImGui::SameLine();
           if (ImGui::SmallButton("Remove AudioSource")) {
-            registry.RemoveComponent<engine::ecs::AudioSourceComponent>(
-                selected);
+            registry.RemoveComponent<engine::ecs::AudioSourceComponent>(selected);
           }
         }
       }
 
-      if (auto* rb = registry.TryGetComponent<engine::ecs::RigidBody2DComponent>(
-              selected)) {
-        if (ImGui::CollapsingHeader("RigidBody2D (?)",
-                                    ImGuiTreeNodeFlags_DefaultOpen)) {
+      if (auto* rb = registry.TryGetComponent<engine::ecs::RigidBody2DComponent>(selected)) {
+        if (ImGui::CollapsingHeader("RigidBody2D (?)", ImGuiTreeNodeFlags_DefaultOpen)) {
           if (ImGui::IsItemHovered()) {
             ImGui::SetTooltip(
                 "Applies gravity & velocity in Play mode. Pair with a "
                 "non-trigger BoxCollider2D to stop on floors/walls.");
           }
           ImGui::DragFloat2("Velocity", &rb->velocity.x, 1.0f);
-          ImGui::DragFloat("Gravity Scale", &rb->gravity_scale, 0.05f, 0.0f,
-                           10.0f);
+          ImGui::DragFloat("Gravity Scale", &rb->gravity_scale, 0.05f, 0.0f, 10.0f);
           ImGui::Checkbox("Kinematic", &rb->is_kinematic);
           if (ImGui::SmallButton("Remove RigidBody2D")) {
-            registry.RemoveComponent<engine::ecs::RigidBody2DComponent>(
-                selected);
+            registry.RemoveComponent<engine::ecs::RigidBody2DComponent>(selected);
           }
         }
       }
-      if (auto* bc =
-              registry.TryGetComponent<engine::ecs::BoxCollider2DComponent>(
-                  selected)) {
-        if (ImGui::CollapsingHeader("BoxCollider2D (?)",
-                                    ImGuiTreeNodeFlags_DefaultOpen)) {
+      if (auto* bc = registry.TryGetComponent<engine::ecs::BoxCollider2DComponent>(selected)) {
+        if (ImGui::CollapsingHeader("BoxCollider2D (?)", ImGuiTreeNodeFlags_DefaultOpen)) {
           if (ImGui::IsItemHovered()) {
             ImGui::SetTooltip(
                 "Defines a 2D AABB hitbox (green outline). Solid unless 'Is "
@@ -728,15 +667,12 @@ int main(int argc, char** argv) {
           ImGui::DragFloat2("Offset", &bc->offset.x, 1.0f);
           ImGui::Checkbox("Is Trigger", &bc->is_trigger);
           if (ImGui::SmallButton("Remove BoxCollider2D")) {
-            registry.RemoveComponent<engine::ecs::BoxCollider2DComponent>(
-                selected);
+            registry.RemoveComponent<engine::ecs::BoxCollider2DComponent>(selected);
           }
         }
       }
-      if (auto* hp = registry.TryGetComponent<engine::ecs::HealthComponent>(
-              selected)) {
-        if (ImGui::CollapsingHeader("Health",
-                                    ImGuiTreeNodeFlags_DefaultOpen)) {
+      if (auto* hp = registry.TryGetComponent<engine::ecs::HealthComponent>(selected)) {
+        if (ImGui::CollapsingHeader("Health", ImGuiTreeNodeFlags_DefaultOpen)) {
           ImGui::DragFloat("HP", &hp->hp, 1.0f, 0.0f, hp->max_hp);
           ImGui::DragFloat("Max HP", &hp->max_hp, 1.0f, 1.0f, 10000.0f);
           if (ImGui::SmallButton("Remove Health")) {
@@ -762,23 +698,18 @@ int main(int argc, char** argv) {
             ImGui::MenuItem("Script (Lua)")) {
           registry.AddComponent<engine::ecs::ScriptComponent>(selected);
         }
-        if (!registry.HasComponent<engine::ecs::AudioSourceComponent>(
-                selected) &&
+        if (!registry.HasComponent<engine::ecs::AudioSourceComponent>(selected) &&
             ImGui::MenuItem("AudioSource")) {
           registry.AddComponent<engine::ecs::AudioSourceComponent>(selected);
         }
-        if (!registry.HasComponent<engine::ecs::RigidBody2DComponent>(
-                selected) &&
+        if (!registry.HasComponent<engine::ecs::RigidBody2DComponent>(selected) &&
             ImGui::MenuItem("RigidBody2D")) {
           registry.AddComponent<engine::ecs::RigidBody2DComponent>(selected);
         }
-        if (!registry.HasComponent<engine::ecs::BoxCollider2DComponent>(
-                selected) &&
+        if (!registry.HasComponent<engine::ecs::BoxCollider2DComponent>(selected) &&
             ImGui::MenuItem("BoxCollider2D")) {
-          auto& bc = registry.AddComponent<engine::ecs::BoxCollider2DComponent>(
-              selected);
-          if (auto* sp = registry.TryGetComponent<engine::ecs::SpriteComponent>(
-                  selected)) {
+          auto& bc = registry.AddComponent<engine::ecs::BoxCollider2DComponent>(selected);
+          if (auto* sp = registry.TryGetComponent<engine::ecs::SpriteComponent>(selected)) {
             bc.size = sp->size;
           }
         }
@@ -821,14 +752,13 @@ int main(int argc, char** argv) {
         static int active_frame = 0;
         static ImVec4 brush_col(0.25f, 0.85f, 0.45f, 1.0f);
 
-        ImGui::ColorEdit4("Brush", &brush_col.x,
-                          ImGuiColorEditFlags_NoInputs);
+        ImGui::ColorEdit4("Brush", &brush_col.x, ImGuiColorEditFlags_NoInputs);
         ImGui::SameLine();
         for (int f = 0; f < static_cast<int>(frames.size()); ++f) {
-          if (f > 0) ImGui::SameLine();
+          if (f > 0)
+            ImGui::SameLine();
           std::string label = "F" + std::to_string(f);
-          if (ImGui::Selectable(label.c_str(), active_frame == f, 0,
-                                ImVec2(28, 20))) {
+          if (ImGui::Selectable(label.c_str(), active_frame == f, 0, ImVec2(28, 20))) {
             active_frame = f;
           }
         }
@@ -839,24 +769,19 @@ int main(int argc, char** argv) {
         }
         ImGui::SameLine();
         if (ImGui::SmallButton("Clear")) {
-          std::fill(frames[active_frame].begin(), frames[active_frame].end(),
-                    0x00000000);
+          std::fill(frames[active_frame].begin(), frames[active_frame].end(), 0x00000000);
         }
         ImGui::SameLine();
-        if (ImGui::SmallButton("Sync from Selected") &&
-            registry.IsAlive(selected)) {
-          if (auto* sp = registry.TryGetComponent<engine::ecs::SpriteComponent>(
-                  selected)) {
+        if (ImGui::SmallButton("Sync from Selected") && registry.IsAlive(selected)) {
+          if (auto* sp = registry.TryGetComponent<engine::ecs::SpriteComponent>(selected)) {
             brush_col = ImVec4(sp->color.r, sp->color.g, sp->color.b, sp->color.a);
             std::fill(frames[active_frame].begin(), frames[active_frame].end(),
                       ImGui::ColorConvertFloat4ToU32(brush_col));
           }
         }
         ImGui::SameLine();
-        if (ImGui::SmallButton("Apply to Selected") &&
-            registry.IsAlive(selected)) {
-          if (auto* sp = registry.TryGetComponent<engine::ecs::SpriteComponent>(
-                  selected)) {
+        if (ImGui::SmallButton("Apply to Selected") && registry.IsAlive(selected)) {
+          if (auto* sp = registry.TryGetComponent<engine::ecs::SpriteComponent>(selected)) {
             const std::uint32_t n = static_cast<std::uint32_t>(frames.size());
             const std::uint32_t w = 16 * n;
             const std::uint32_t h = 16;
@@ -879,8 +804,7 @@ int main(int argc, char** argv) {
             spec.format = engine::renderer::TextureFormat::RGBA8;
             spec.generate_mips = false;
             sp->texture = engine::renderer::Texture2D::Create(spec);
-            sp->texture->SetData(rgba.data(),
-                                 static_cast<std::uint32_t>(rgba.size()));
+            sp->texture->SetData(rgba.data(), static_cast<std::uint32_t>(rgba.size()));
             sp->animation.frame_count = static_cast<int>(n);
             sp->animation.Reset();
           }
@@ -900,14 +824,13 @@ int main(int argc, char** argv) {
             if ((c >> 24) != 0) {
               dl->AddRectFilled(p0, p1, c);
             } else {
-              dl->AddRectFilled(p0, p1,
-                                ((x + y) % 2 == 0) ? IM_COL32(35, 38, 45, 255)
-                                                   : IM_COL32(45, 48, 56, 255));
+              dl->AddRectFilled(
+                  p0, p1,
+                  ((x + y) % 2 == 0) ? IM_COL32(35, 38, 45, 255) : IM_COL32(45, 48, 56, 255));
             }
             if (hovered && ImGui::IsMouseHoveringRect(p0, p1)) {
               if (ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
-                frames[active_frame][y * 16 + x] =
-                    ImGui::ColorConvertFloat4ToU32(brush_col);
+                frames[active_frame][y * 16 + x] = ImGui::ColorConvertFloat4ToU32(brush_col);
               } else if (ImGui::IsMouseDown(ImGuiMouseButton_Right)) {
                 frames[active_frame][y * 16 + x] = 0x00000000;
               }
@@ -925,7 +848,8 @@ int main(int argc, char** argv) {
       if (gs == "title") {
         ImGui::SetNextWindowPos(ImVec2(win_w * 0.5f - 160.0f, win_h * 0.5f - 80.0f));
         ImGui::SetNextWindowSize(ImVec2(320, 160));
-        ImGui::Begin("Title Screen", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize);
+        ImGui::Begin("Title Screen", nullptr,
+                     ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize);
         ImGui::Text("SHOWCASE PLATFORMER");
         ImGui::Text("A/D: Move | Space: Jump");
         if (ImGui::Button("START GAME", ImVec2(-1, 40))) {
@@ -935,7 +859,8 @@ int main(int argc, char** argv) {
       } else if (gs == "win" || gs == "loss") {
         ImGui::SetNextWindowPos(ImVec2(win_w * 0.5f - 150.0f, win_h * 0.5f - 70.0f));
         ImGui::SetNextWindowSize(ImVec2(300, 140));
-        ImGui::Begin(gs == "win" ? "VICTORY!" : "GAME OVER", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize);
+        ImGui::Begin(gs == "win" ? "VICTORY!" : "GAME OVER", nullptr,
+                     ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize);
         ImGui::Text(gs == "win" ? "You cleared all levels!" : "You hit an enemy!");
         if (ImGui::Button("Play Again", ImVec2(-1, 36))) {
           LoadSceneFromFile("demos/editor/level1.scene", registry, &selected);

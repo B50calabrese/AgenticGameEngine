@@ -1,11 +1,11 @@
-#include <gtest/gtest.h>
-
 #include "engine/math/math_utils.h"
 #include "engine/math/matrix4.h"
 #include "engine/math/transform.h"
 #include "engine/math/vector2.h"
 #include "engine/math/vector3.h"
 #include "engine/math/vector4.h"
+
+#include <gtest/gtest.h>
 
 namespace {
 

@@ -30,8 +30,8 @@ void GlfwWindow::Initialize(const WindowProps& props) {
   height_ = props.height;
   is_vsync_ = props.vsync;
 
-  ENGINE_LOG_INFO("Creating window: " + title_ + " (" +
-                  std::to_string(width_) + "x" + std::to_string(height_) + ")");
+  ENGINE_LOG_INFO("Creating window: " + title_ + " (" + std::to_string(width_) + "x" +
+                  std::to_string(height_) + ")");
 
   if (s_glfw_window_count_ == 0) {
     int success = glfwInit();
@@ -43,8 +43,8 @@ void GlfwWindow::Initialize(const WindowProps& props) {
   glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
   glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-  window_ = glfwCreateWindow(static_cast<int>(width_), static_cast<int>(height_),
-                             title_.c_str(), nullptr, nullptr);
+  window_ = glfwCreateWindow(static_cast<int>(width_), static_cast<int>(height_), title_.c_str(),
+                             nullptr, nullptr);
 
   if (!window_) {
     ENGINE_LOG_ERROR("Failed to create GLFW window: " + title_);
@@ -105,8 +105,12 @@ GlfwWindow::GlfwWindow(const WindowProps& props) {
 
 GlfwWindow::~GlfwWindow() = default;
 void GlfwWindow::OnUpdate() {}
-bool GlfwWindow::ShouldClose() const { return true; }
-void GlfwWindow::SetVSync(bool enabled) { (void)enabled; }
+bool GlfwWindow::ShouldClose() const {
+  return true;
+}
+void GlfwWindow::SetVSync(bool enabled) {
+  (void)enabled;
+}
 
 #endif  // defined(ENGINE_ENABLE_GLFW)
 

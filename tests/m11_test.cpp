@@ -1,9 +1,3 @@
-#include <gtest/gtest.h>
-
-#include <memory>
-#include <string>
-#include <vector>
-
 #include "engine/core/asset_manager.h"
 #include "engine/core/event_bus.h"
 #include "engine/ecs/components.h"
@@ -12,23 +6,38 @@
 #include "engine/renderer/framebuffer.h"
 #include "engine/scripting/lua_state.h"
 
+#include <memory>
+#include <string>
+#include <vector>
+
+#include <gtest/gtest.h>
+
 namespace {
 
 class DummyTexture2D : public engine::renderer::Texture2D {
  public:
   explicit DummyTexture2D(std::uint32_t id) : id_(id) {}
 
-  const engine::renderer::TextureSpecification& GetSpecification()
-      const override {
+  const engine::renderer::TextureSpecification& GetSpecification() const override {
     return spec_;
   }
-  std::uint32_t GetWidth() const override { return 16; }
-  std::uint32_t GetHeight() const override { return 16; }
-  std::uint32_t GetRendererId() const override { return id_; }
-  const std::string& GetPath() const override { return path_; }
+  std::uint32_t GetWidth() const override {
+    return 16;
+  }
+  std::uint32_t GetHeight() const override {
+    return 16;
+  }
+  std::uint32_t GetRendererId() const override {
+    return id_;
+  }
+  const std::string& GetPath() const override {
+    return path_;
+  }
   void SetData(const void*, std::uint32_t) override {}
   void Bind(std::uint32_t) const override {}
-  bool IsLoaded() const override { return true; }
+  bool IsLoaded() const override {
+    return true;
+  }
   bool operator==(const Texture2D& other) const override {
     return id_ == other.GetRendererId();
   }
@@ -45,9 +54,8 @@ TEST(EventBusTest, SubscribeEmitAndUnsubscribe) {
   engine::core::EventBus bus;
   std::vector<std::string> received;
 
-  const auto id = bus.Subscribe(
-      "score_changed",
-      [&](const std::string& payload) { received.push_back(payload); });
+  const auto id = bus.Subscribe("score_changed",
+                                [&](const std::string& payload) { received.push_back(payload); });
   EXPECT_EQ(bus.ListenerCount("score_changed"), 1u);
 
   bus.Emit("score_changed", "+100");

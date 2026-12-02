@@ -1,12 +1,12 @@
 #ifndef ENGINE_MATH_MATRIX4_H_
 #define ENGINE_MATH_MATRIX4_H_
 
+#include "engine/math/vector3.h"
+#include "engine/math/vector4.h"
+
 #include <array>
 #include <cstddef>
 #include <string>
-
-#include "engine/math/vector3.h"
-#include "engine/math/vector4.h"
 
 namespace engine::math {
 
@@ -24,12 +24,8 @@ class Matrix4 {
    * [ 2  6 10 14 ]
    * [ 3  7 11 15 ]
    */
-  std::array<float, 16> elements = {
-      1.0f, 0.0f, 0.0f, 0.0f,
-      0.0f, 1.0f, 0.0f, 0.0f,
-      0.0f, 0.0f, 1.0f, 0.0f,
-      0.0f, 0.0f, 0.0f, 1.0f
-  };
+  std::array<float, 16> elements = {1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f,
+                                    0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f};
 
   Matrix4();
   explicit Matrix4(float diagonal);
@@ -97,14 +93,13 @@ class Matrix4 {
   /**
    * @brief Creates a perspective projection matrix.
    */
-  static Matrix4 Perspective(float fov_radians, float aspect_ratio,
-                             float near_clip, float far_clip);
+  static Matrix4 Perspective(float fov_radians, float aspect_ratio, float near_clip,
+                             float far_clip);
 
   /**
    * @brief Creates a view matrix looking from eye towards target.
    */
-  static Matrix4 LookAt(const Vector3& eye, const Vector3& target,
-                        const Vector3& up);
+  static Matrix4 LookAt(const Vector3& eye, const Vector3& target, const Vector3& up);
 
   std::string ToString() const;
 };

@@ -1,9 +1,9 @@
 #ifndef ENGINE_DEBUG_STATS_OVERLAY_H_
 #define ENGINE_DEBUG_STATS_OVERLAY_H_
 
-#include <memory>
-
 #include "engine/renderer/font.h"
+
+#include <memory>
 
 namespace engine::debug {
 
@@ -14,12 +14,22 @@ class StatsOverlay {
  public:
   void Update(float dt_seconds);
 
-  void Toggle() { is_visible_ = !is_visible_; }
-  void SetVisible(bool visible) { is_visible_ = visible; }
-  bool IsVisible() const { return is_visible_; }
+  void Toggle() {
+    is_visible_ = !is_visible_;
+  }
+  void SetVisible(bool visible) {
+    is_visible_ = visible;
+  }
+  bool IsVisible() const {
+    return is_visible_;
+  }
 
-  float GetFps() const { return fps_; }
-  float GetFrameTimeMs() const { return frame_time_ms_; }
+  float GetFps() const {
+    return fps_;
+  }
+  float GetFrameTimeMs() const {
+    return frame_time_ms_;
+  }
 
   void Render(float viewport_width, float viewport_height,
               const std::shared_ptr<engine::renderer::Font>& font) const;

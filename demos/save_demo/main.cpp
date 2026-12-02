@@ -1,9 +1,9 @@
+#include "engine/engine.h"
+#include "engine/renderer/font.h"
+
 #include <cstdlib>
 #include <iostream>
 #include <string>
-
-#include "engine/engine.h"
-#include "engine/renderer/font.h"
 
 int main(int argc, char** argv) {
   int max_frames = -1;
@@ -24,11 +24,9 @@ int main(int argc, char** argv) {
   }
 
   engine::renderer::PrimitiveRenderer::Initialize();
-  engine::renderer::RenderCommand::SetViewport(0, 0, window->GetWidth(),
-                                               window->GetHeight());
+  engine::renderer::RenderCommand::SetViewport(0, 0, window->GetWidth(), window->GetHeight());
 
-  auto font = engine::renderer::Font::Load(
-      "thirdparty/fonts/Quicksand-Regular.ttf", 22);
+  auto font = engine::renderer::Font::Load("thirdparty/fonts/Quicksand-Regular.ttf", 22);
 
   int gold = 100;
   std::string status = "Ready";
@@ -51,19 +49,15 @@ int main(int argc, char** argv) {
     engine::renderer::PrimitiveRenderer::BeginBatch(w, h);
     ui.BeginFrame(h);
 
-    ui.Panel({60.0f, 80.0f, 420.0f, 380.0f},
-             engine::renderer::Color(0.13f, 0.15f, 0.21f, 1.0f),
+    ui.Panel({60.0f, 80.0f, 420.0f, 380.0f}, engine::renderer::Color(0.13f, 0.15f, 0.21f, 1.0f),
              engine::renderer::Color(0.35f, 0.40f, 0.52f, 1.0f), 2.0f);
 
-    ui.Label("Save State Demo", {80.0f, 420.0f}, font,
-             engine::renderer::Color::White());
+    ui.Label("Save State Demo", {80.0f, 420.0f}, font, engine::renderer::Color::White());
     ui.Label("Gold: " + std::to_string(gold), {80.0f, 375.0f}, font,
              engine::renderer::Color::Yellow());
-    ui.Label("Status: " + status, {80.0f, 340.0f}, font,
-             engine::renderer::Color::Cyan());
+    ui.Label("Status: " + status, {80.0f, 340.0f}, font, engine::renderer::Color::Cyan());
 
-    if (ui.Button("add_gold", {80.0f, 260.0f, 240.0f, 44.0f}, "Add +50 Gold",
-                  font)) {
+    if (ui.Button("add_gold", {80.0f, 260.0f, 240.0f, 44.0f}, "Add +50 Gold", font)) {
       gold += 50;
       status = "Gold updated";
     }

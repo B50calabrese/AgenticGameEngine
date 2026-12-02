@@ -1,10 +1,10 @@
 #ifndef ENGINE_RENDERER_FRAMEBUFFER_H_
 #define ENGINE_RENDERER_FRAMEBUFFER_H_
 
+#include "engine/renderer/texture.h"
+
 #include <cstdint>
 #include <memory>
-
-#include "engine/renderer/texture.h"
 
 namespace engine::renderer {
 
@@ -67,8 +67,7 @@ class Framebuffer {
   /**
    * @brief Factory method creating a backend-appropriate Framebuffer.
    */
-  static std::shared_ptr<Framebuffer> Create(
-      const FramebufferSpecification& spec);
+  static std::shared_ptr<Framebuffer> Create(const FramebufferSpecification& spec);
 };
 
 }  // namespace engine::renderer

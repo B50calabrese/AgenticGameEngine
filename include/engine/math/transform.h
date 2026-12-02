@@ -15,7 +15,8 @@ namespace engine::math {
 class Transform {
  public:
   Vector3 position = Vector3::Zero();
-  Vector3 rotation = Vector3::Zero();  // Euler angles in radians (X=pitch, Y=yaw, Z=roll/2D rotation)
+  Vector3 rotation =
+      Vector3::Zero();  // Euler angles in radians (X=pitch, Y=yaw, Z=roll/2D rotation)
   Vector3 scale = Vector3::One();
 
   Transform() = default;
@@ -73,8 +74,7 @@ class Transform {
   Matrix4 ToInverseMatrix() const;
 
   bool operator==(const Transform& other) const {
-    return position == other.position && rotation == other.rotation &&
-           scale == other.scale;
+    return position == other.position && rotation == other.rotation && scale == other.scale;
   }
 
   bool operator!=(const Transform& other) const {

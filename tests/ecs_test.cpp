@@ -1,7 +1,7 @@
-#include <gtest/gtest.h>
-
 #include "engine/ecs/components.h"
 #include "engine/ecs/registry.h"
+
+#include <gtest/gtest.h>
 
 namespace engine::ecs {
 namespace {

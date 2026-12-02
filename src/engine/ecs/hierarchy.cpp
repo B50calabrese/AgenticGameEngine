@@ -1,10 +1,10 @@
 #include "engine/ecs/hierarchy.h"
 
+#include "engine/ecs/components.h"
+
 #include <cmath>
 #include <utility>
 #include <vector>
-
-#include "engine/ecs/components.h"
 
 namespace engine::ecs {
 
@@ -18,9 +18,8 @@ WorldTransform2DComponent LocalToWorld(const Transform2DComponent& local) {
   return w;
 }
 
-WorldTransform2DComponent ComposeTransform(
-    const WorldTransform2DComponent& parent_world,
-    const Transform2DComponent& child_local) {
+WorldTransform2DComponent ComposeTransform(const WorldTransform2DComponent& parent_world,
+                                           const Transform2DComponent& child_local) {
   const float sx = child_local.position.x * parent_world.scale.x;
   const float sy = child_local.position.y * parent_world.scale.y;
   const float c = std::cos(parent_world.rotation_radians);
@@ -29,16 +28,14 @@ WorldTransform2DComponent ComposeTransform(
   WorldTransform2DComponent out;
   out.position.x = parent_world.position.x + (sx * c - sy * s);
   out.position.y = parent_world.position.y + (sx * s + sy * c);
-  out.rotation_radians =
-      parent_world.rotation_radians + child_local.rotation_radians;
+  out.rotation_radians = parent_world.rotation_radians + child_local.rotation_radians;
   out.scale.x = parent_world.scale.x * child_local.scale.x;
   out.scale.y = parent_world.scale.y * child_local.scale.y;
   return out;
 }
 
-Transform2DComponent InverseComposeTransform(
-    const WorldTransform2DComponent& parent_world,
-    const WorldTransform2DComponent& desired_world) {
+Transform2DComponent InverseComposeTransform(const WorldTransform2DComponent& parent_world,
+                                             const WorldTransform2DComponent& desired_world) {
   const float dx = desired_world.position.x - parent_world.position.x;
   const float dy = desired_world.position.y - parent_world.position.y;
   const float c = std::cos(parent_world.rotation_radians);
@@ -48,14 +45,9 @@ Transform2DComponent InverseComposeTransform(
   const float uy = -dx * s + dy * c;
 
   Transform2DComponent local;
-  local.position.x =
-      (std::fabs(parent_world.scale.x) > 1e-6f) ? (ux / parent_world.scale.x)
-                                                : 0.0f;
-  local.position.y =
-      (std::fabs(parent_world.scale.y) > 1e-6f) ? (uy / parent_world.scale.y)
-                                                : 0.0f;
-  local.rotation_radians =
-      desired_world.rotation_radians - parent_world.rotation_radians;
+  local.position.x = (std::fabs(parent_world.scale.x) > 1e-6f) ? (ux / parent_world.scale.x) : 0.0f;
+  local.position.y = (std::fabs(parent_world.scale.y) > 1e-6f) ? (uy / parent_world.scale.y) : 0.0f;
+  local.rotation_radians = desired_world.rotation_radians - parent_world.rotation_radians;
   local.scale.x = (std::fabs(parent_world.scale.x) > 1e-6f)
                       ? (desired_world.scale.x / parent_world.scale.x)
                       : desired_world.scale.x;
@@ -94,8 +86,7 @@ void UnlinkFromParent(Registry& registry, EntityId child) {
   }
 
   if (registry.IsAlive(parent)) {
-    if (auto* parent_hc =
-            registry.TryGetComponent<HierarchyComponent>(parent)) {
+    if (auto* parent_hc = registry.TryGetComponent<HierarchyComponent>(parent)) {
       if (parent_hc->first_child == child) {
         parent_hc->first_child = next;
       }
@@ -192,8 +183,7 @@ bool Hierarchy::SetParent(Registry& registry, EntityId child, EntityId parent,
     ClearParent(registry, child, keep_world_transform);
     return true;
   }
-  if (!registry.IsAlive(child) || !registry.IsAlive(parent) ||
-      child == parent) {
+  if (!registry.IsAlive(child) || !registry.IsAlive(parent) || child == parent) {
     return false;
   }
   if (IsDescendantOf(registry, parent, child)) {
@@ -226,8 +216,7 @@ bool Hierarchy::SetParent(Registry& registry, EntityId child, EntityId parent,
   child_hc.next_sibling = kNullEntity;
 
   if (parent_hc.last_child != kNullEntity) {
-    if (auto* tail_hc =
-            registry.TryGetComponent<HierarchyComponent>(parent_hc.last_child)) {
+    if (auto* tail_hc = registry.TryGetComponent<HierarchyComponent>(parent_hc.last_child)) {
       tail_hc->next_sibling = child;
     }
   } else {
@@ -237,8 +226,7 @@ bool Hierarchy::SetParent(Registry& registry, EntityId child, EntityId parent,
   ++parent_hc.child_count;
 
   if (keep_world_transform && has_tf) {
-    const WorldTransform2DComponent parent_world =
-        ComputeWorldTransform(registry, parent);
+    const WorldTransform2DComponent parent_world = ComputeWorldTransform(registry, parent);
     registry.GetComponent<Transform2DComponent>(child) =
         InverseComposeTransform(parent_world, preserved_world);
   }
@@ -246,8 +234,7 @@ bool Hierarchy::SetParent(Registry& registry, EntityId child, EntityId parent,
   return true;
 }
 
-void Hierarchy::ClearParent(Registry& registry, EntityId child,
-                            bool keep_world_transform) {
+void Hierarchy::ClearParent(Registry& registry, EntityId child, bool keep_world_transform) {
   if (!registry.IsAlive(child)) {
     return;
   }
@@ -291,8 +278,7 @@ EntityId Hierarchy::GetRoot(const Registry& registry, EntityId entity) {
   return entity;
 }
 
-std::vector<EntityId> Hierarchy::GetChildren(const Registry& registry,
-                                             EntityId entity) {
+std::vector<EntityId> Hierarchy::GetChildren(const Registry& registry, EntityId entity) {
   std::vector<EntityId> result;
   const auto* hc = registry.TryGetComponent<HierarchyComponent>(entity);
   if (hc == nullptr) {
@@ -310,8 +296,7 @@ std::vector<EntityId> Hierarchy::GetChildren(const Registry& registry,
   return result;
 }
 
-bool Hierarchy::IsDescendantOf(const Registry& registry, EntityId entity,
-                               EntityId ancestor) {
+bool Hierarchy::IsDescendantOf(const Registry& registry, EntityId entity, EntityId ancestor) {
   if (entity == kNullEntity || ancestor == kNullEntity) {
     return false;
   }
@@ -325,8 +310,8 @@ bool Hierarchy::IsDescendantOf(const Registry& registry, EntityId entity,
   return false;
 }
 
-WorldTransform2DComponent Hierarchy::ComputeWorldTransform(
-    const Registry& registry, EntityId entity) {
+WorldTransform2DComponent Hierarchy::ComputeWorldTransform(const Registry& registry,
+                                                           EntityId entity) {
   std::vector<EntityId> chain;
   EntityId curr = entity;
   while (curr != kNullEntity && registry.IsAlive(curr)) {
@@ -345,21 +330,19 @@ WorldTransform2DComponent Hierarchy::ComputeWorldTransform(
 
 void TransformHierarchySystem::Update(Registry& registry) {
   std::vector<EntityId> roots;
-  registry.GetView<Transform2DComponent>().Each(
-      [&](EntityId entity, const Transform2DComponent&) {
-        if (Hierarchy::GetParent(registry, entity) == kNullEntity) {
-          roots.push_back(entity);
-        }
-      });
+  registry.GetView<Transform2DComponent>().Each([&](EntityId entity, const Transform2DComponent&) {
+    if (Hierarchy::GetParent(registry, entity) == kNullEntity) {
+      roots.push_back(entity);
+    }
+  });
 
   // Also include pure grouping roots (HierarchyComponent without Transform2D)
-  registry.GetView<HierarchyComponent>().Each(
-      [&](EntityId entity, const HierarchyComponent& hc) {
-        if (hc.parent == kNullEntity && hc.first_child != kNullEntity &&
-            !registry.HasComponent<Transform2DComponent>(entity)) {
-          roots.push_back(entity);
-        }
-      });
+  registry.GetView<HierarchyComponent>().Each([&](EntityId entity, const HierarchyComponent& hc) {
+    if (hc.parent == kNullEntity && hc.first_child != kNullEntity &&
+        !registry.HasComponent<Transform2DComponent>(entity)) {
+      roots.push_back(entity);
+    }
+  });
 
   struct StackItem {
     EntityId entity;
@@ -380,16 +363,13 @@ void TransformHierarchySystem::Update(Registry& registry) {
     }
 
     WorldTransform2DComponent world = item.parent_world;
-    if (const auto* local =
-            registry.TryGetComponent<Transform2DComponent>(item.entity)) {
-      world = item.has_parent ? ComposeTransform(item.parent_world, *local)
-                              : LocalToWorld(*local);
-      if (auto* existing =
-              registry.TryGetComponent<WorldTransform2DComponent>(item.entity)) {
+    if (const auto* local = registry.TryGetComponent<Transform2DComponent>(item.entity)) {
+      world = item.has_parent ? ComposeTransform(item.parent_world, *local) : LocalToWorld(*local);
+      if (auto* existing = registry.TryGetComponent<WorldTransform2DComponent>(item.entity)) {
         *existing = world;
       } else {
-        registry.AddComponent<WorldTransform2DComponent>(
-            item.entity, world.position, world.scale, world.rotation_radians);
+        registry.AddComponent<WorldTransform2DComponent>(item.entity, world.position, world.scale,
+                                                         world.rotation_radians);
       }
     }
 

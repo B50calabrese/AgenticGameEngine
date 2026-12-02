@@ -1,14 +1,15 @@
-#include <gtest/gtest.h>
+#include "engine/ecs/hierarchy.h"
+
+#include "engine/ecs/components.h"
+#include "engine/ecs/entity_events.h"
+#include "engine/ecs/registry.h"
+#include "engine/scripting/lua_state.h"
 
 #include <cmath>
 #include <string>
 #include <vector>
 
-#include "engine/ecs/components.h"
-#include "engine/ecs/entity_events.h"
-#include "engine/ecs/hierarchy.h"
-#include "engine/ecs/registry.h"
-#include "engine/scripting/lua_state.h"
+#include <gtest/gtest.h>
 
 namespace {
 
@@ -84,12 +85,12 @@ TEST(HierarchyTest, WorldTransformComposesTranslationRotationScale) {
   const EntityId child = reg.CreateEntity();
 
   // Parent at (100, 50), scaled x2, rotated +90 deg (+pi/2)
-  reg.AddComponent<Transform2DComponent>(parent, Vector2(100.0f, 50.0f),
-                                         Vector2(2.0f, 2.0f), 0.5f * kPi);
+  reg.AddComponent<Transform2DComponent>(parent, Vector2(100.0f, 50.0f), Vector2(2.0f, 2.0f),
+                                         0.5f * kPi);
   // Child local offset (10, 0) -> scaled (20, 0) -> rotated +90 deg -> (0, 20)
   // World position should be (100, 70)
-  reg.AddComponent<Transform2DComponent>(child, Vector2(10.0f, 0.0f),
-                                         Vector2(0.5f, 0.5f), 0.25f * kPi);
+  reg.AddComponent<Transform2DComponent>(child, Vector2(10.0f, 0.0f), Vector2(0.5f, 0.5f),
+                                         0.25f * kPi);
 
   ASSERT_TRUE(Hierarchy::SetParent(reg, child, parent));
   TransformHierarchySystem::Update(reg);
@@ -108,10 +109,9 @@ TEST(HierarchyTest, KeepWorldTransformOnReparent) {
   const EntityId parent = reg.CreateEntity();
   const EntityId child = reg.CreateEntity();
 
-  reg.AddComponent<Transform2DComponent>(parent, Vector2(50.0f, 20.0f),
-                                         Vector2(2.0f, 2.0f), 0.5f * kPi);
-  reg.AddComponent<Transform2DComponent>(child, Vector2(50.0f, 40.0f),
-                                         Vector2(1.0f, 1.0f), 0.0f);
+  reg.AddComponent<Transform2DComponent>(parent, Vector2(50.0f, 20.0f), Vector2(2.0f, 2.0f),
+                                         0.5f * kPi);
+  reg.AddComponent<Transform2DComponent>(child, Vector2(50.0f, 40.0f), Vector2(1.0f, 1.0f), 0.0f);
 
   ASSERT_TRUE(Hierarchy::SetParent(reg, child, parent, true));
   TransformHierarchySystem::Update(reg);
@@ -180,12 +180,9 @@ TEST(EntityEventsTest, EmitToOnlyHitsTarget) {
   Hierarchy::SetParent(reg, sibling, parent);
 
   std::vector<EntityId> hits;
-  reg.Events().Subscribe(parent, "ping",
-                         [&](EntityEvent&) { hits.push_back(parent); });
-  reg.Events().Subscribe(target, "ping",
-                         [&](EntityEvent&) { hits.push_back(target); });
-  reg.Events().Subscribe(sibling, "ping",
-                         [&](EntityEvent&) { hits.push_back(sibling); });
+  reg.Events().Subscribe(parent, "ping", [&](EntityEvent&) { hits.push_back(parent); });
+  reg.Events().Subscribe(target, "ping", [&](EntityEvent&) { hits.push_back(target); });
+  reg.Events().Subscribe(sibling, "ping", [&](EntityEvent&) { hits.push_back(sibling); });
 
   EXPECT_FALSE(reg.Events().EmitTo(target, "ping", "hello"));
   ASSERT_EQ(hits.size(), 1u);
@@ -204,8 +201,7 @@ TEST(EntityEventsTest, EmitUpBubblesAndStopsWhenConsumed) {
   Hierarchy::SetParent(reg, barrel, turret);
 
   std::vector<EntityId> visited;
-  reg.Events().Subscribe(barrel, "hit",
-                         [&](EntityEvent&) { visited.push_back(barrel); });
+  reg.Events().Subscribe(barrel, "hit", [&](EntityEvent&) { visited.push_back(barrel); });
   reg.Events().Subscribe(turret, "hit", [&](EntityEvent& ev) {
     EXPECT_EQ(ev.target, barrel);
     EXPECT_EQ(ev.current, turret);
@@ -215,8 +211,7 @@ TEST(EntityEventsTest, EmitUpBubblesAndStopsWhenConsumed) {
     visited.push_back(tank);
     ev.consumed = true;
   });
-  reg.Events().Subscribe(grand, "hit",
-                         [&](EntityEvent&) { visited.push_back(grand); });
+  reg.Events().Subscribe(grand, "hit", [&](EntityEvent&) { visited.push_back(grand); });
 
   EXPECT_TRUE(reg.Events().EmitUp(barrel, "hit", "25"));
   const std::vector<EntityId> expected = {barrel, turret, tank};

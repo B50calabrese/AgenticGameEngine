@@ -1,14 +1,14 @@
 #ifndef ENGINE_ECS_ENTITY_EVENTS_H_
 #define ENGINE_ECS_ENTITY_EVENTS_H_
 
+#include "engine/ecs/entity.h"
+
 #include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <string>
 #include <unordered_map>
 #include <vector>
-
-#include "engine/ecs/entity.h"
 
 namespace engine::ecs {
 
@@ -38,14 +38,15 @@ class EntityEvents {
 
   explicit EntityEvents(Registry* registry = nullptr) : registry_(registry) {}
 
-  void SetRegistry(Registry* registry) { registry_ = registry; }
+  void SetRegistry(Registry* registry) {
+    registry_ = registry;
+  }
 
   /**
    * @brief Subscribes a handler to `name` events targeting or passing through
    * `entity`. Automatically removed when `entity` is destroyed.
    */
-  ListenerId Subscribe(EntityId entity, const std::string& name,
-                       Handler handler);
+  ListenerId Subscribe(EntityId entity, const std::string& name, Handler handler);
 
   /**
    * @brief Unsubscribes a previously registered listener by handle.
@@ -67,16 +68,14 @@ class EntityEvents {
    * @brief Delivers an event strictly to `target` (no hierarchy traversal).
    * @return True if a handler marked the event as consumed.
    */
-  bool EmitTo(EntityId target, const std::string& name,
-              const std::string& payload = "");
+  bool EmitTo(EntityId target, const std::string& name, const std::string& payload = "");
 
   /**
    * @brief Bubbles an event up the hierarchy (`target -> parent -> ... -> root`),
    * stopping immediately if a handler sets `event.consumed = true`.
    * @return True if any handler along the ancestor chain consumed the event.
    */
-  bool EmitUp(EntityId target, const std::string& name,
-              const std::string& payload = "");
+  bool EmitUp(EntityId target, const std::string& name, const std::string& payload = "");
 
   /**
    * @brief Broadcasts an event pre-order down `root`'s hierarchy subtree.
@@ -84,8 +83,7 @@ class EntityEvents {
    * are pruned while sibling branches still execute.
    * @return True if at least one handler consumed the event.
    */
-  bool EmitDown(EntityId root, const std::string& name,
-                const std::string& payload = "");
+  bool EmitDown(EntityId root, const std::string& name, const std::string& payload = "");
 
   /**
    * @brief Returns the number of listeners on `entity` for event `name`.
@@ -111,9 +109,7 @@ class EntityEvents {
   bool DispatchOnEntity(EntityId entity, EntityEvent* event);
 
   Registry* registry_ = nullptr;
-  std::unordered_map<EntityId,
-                     std::unordered_map<std::string, std::vector<Entry>>>
-      listeners_;
+  std::unordered_map<EntityId, std::unordered_map<std::string, std::vector<Entry>>> listeners_;
   std::unordered_map<ListenerId, ReverseIndex> listener_lookup_;
   ListenerId next_id_ = 1;
 };

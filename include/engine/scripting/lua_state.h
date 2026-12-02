@@ -28,11 +28,9 @@ class LuaState {
   LuaState(LuaState&& other) noexcept;
   LuaState& operator=(LuaState&& other) noexcept;
 
-  bool ExecuteString(const std::string& code,
-                     std::string* out_error = nullptr);
+  bool ExecuteString(const std::string& code, std::string* out_error = nullptr);
   bool ExecuteFile(const std::string& path, std::string* out_error = nullptr);
-  bool CallFunction(const std::string& name,
-                    std::string* out_error = nullptr);
+  bool CallFunction(const std::string& name, std::string* out_error = nullptr);
 
   /**
    * @brief Loads and executes a Lua script file inside an isolated `_ENV`
@@ -56,8 +54,7 @@ class LuaState {
   bool CallEntityFunction(std::uint32_t entity_id, const std::string& name,
                           std::string* out_error = nullptr);
 
-  void SetEntityNumber(std::uint32_t entity_id, const std::string& name,
-                       double value);
+  void SetEntityNumber(std::uint32_t entity_id, const std::string& name, double value);
   double GetEntityNumber(std::uint32_t entity_id, const std::string& name,
                          double default_val = 0.0) const;
 
@@ -77,12 +74,12 @@ class LuaState {
   void RegisterEngineBindings();
   void BindRegistry(engine::ecs::Registry* registry);
 
-  double GetGlobalNumber(const std::string& name,
-                         double default_val = 0.0) const;
-  std::string GetGlobalString(const std::string& name,
-                              const std::string& default_val = "") const;
+  double GetGlobalNumber(const std::string& name, double default_val = 0.0) const;
+  std::string GetGlobalString(const std::string& name, const std::string& default_val = "") const;
 
-  bool IsValid() const { return state_ != nullptr; }
+  bool IsValid() const {
+    return state_ != nullptr;
+  }
 
  private:
   struct EventBridge;

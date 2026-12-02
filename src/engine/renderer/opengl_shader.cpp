@@ -4,17 +4,16 @@
 #include <glad/glad.h>
 #endif
 
+#include "engine/core/assert.h"
+#include "engine/core/log.h"
+
 #include <fstream>
 #include <sstream>
 #include <vector>
 
-#include "engine/core/assert.h"
-#include "engine/core/log.h"
-
 namespace engine::renderer {
 
-std::shared_ptr<Shader> Shader::Create(const std::string& name,
-                                       const std::string& vertex_src,
+std::shared_ptr<Shader> Shader::Create(const std::string& name, const std::string& vertex_src,
                                        const std::string& fragment_src) {
   return std::make_shared<OpenGLShader>(name, vertex_src, fragment_src);
 }
@@ -40,8 +39,8 @@ OpenGLShader::OpenGLShader(const std::string& filepath) {
   auto last_slash = filepath.find_last_of("/\\");
   last_slash = (last_slash == std::string::npos) ? 0 : last_slash + 1;
   auto last_dot = filepath.rfind('.');
-  auto count = (last_dot == std::string::npos) ? filepath.size() - last_slash
-                                               : last_dot - last_slash;
+  auto count =
+      (last_dot == std::string::npos) ? filepath.size() - last_slash : last_dot - last_slash;
   name_ = filepath.substr(last_slash, count);
 
   enum class ShaderType { NONE = -1, VERTEX = 0, FRAGMENT = 1 };
@@ -73,8 +72,7 @@ OpenGLShader::~OpenGLShader() {
 #endif
 }
 
-void OpenGLShader::Compile(const std::string& vertex_src,
-                           const std::string& fragment_src) {
+void OpenGLShader::Compile(const std::string& vertex_src, const std::string& fragment_src) {
 #if defined(ENGINE_ENABLE_OPENGL) || defined(ENGINE_ENABLE_GLFW)
   GLuint vertex_shader = glCreateShader(GL_VERTEX_SHADER);
   const GLchar* v_source = vertex_src.c_str();
@@ -89,8 +87,8 @@ void OpenGLShader::Compile(const std::string& vertex_src,
     std::vector<GLchar> info_log(max_length);
     glGetShaderInfoLog(vertex_shader, max_length, &max_length, &info_log[0]);
     glDeleteShader(vertex_shader);
-    ENGINE_LOG_ERROR("Vertex Shader compilation failed (" + name_ + "): " +
-                     std::string(info_log.data()));
+    ENGINE_LOG_ERROR("Vertex Shader compilation failed (" + name_ +
+                     "): " + std::string(info_log.data()));
     return;
   }
 
@@ -107,8 +105,8 @@ void OpenGLShader::Compile(const std::string& vertex_src,
     glGetShaderInfoLog(fragment_shader, max_length, &max_length, &info_log[0]);
     glDeleteShader(fragment_shader);
     glDeleteShader(vertex_shader);
-    ENGINE_LOG_ERROR("Fragment Shader compilation failed (" + name_ + "): " +
-                     std::string(info_log.data()));
+    ENGINE_LOG_ERROR("Fragment Shader compilation failed (" + name_ +
+                     "): " + std::string(info_log.data()));
     return;
   }
 
@@ -127,8 +125,8 @@ void OpenGLShader::Compile(const std::string& vertex_src,
     glDeleteProgram(program);
     glDeleteShader(vertex_shader);
     glDeleteShader(fragment_shader);
-    ENGINE_LOG_ERROR("Shader program linking failed (" + name_ + "): " +
-                     std::string(info_log.data()));
+    ENGINE_LOG_ERROR("Shader program linking failed (" + name_ +
+                     "): " + std::string(info_log.data()));
     return;
   }
 
@@ -229,8 +227,7 @@ void OpenGLShader::SetFloat3(const std::string& name, float x, float y, float z)
 #endif
 }
 
-void OpenGLShader::SetFloat4(const std::string& name, float x, float y, float z,
-                             float w) {
+void OpenGLShader::SetFloat4(const std::string& name, float x, float y, float z, float w) {
 #if defined(ENGINE_ENABLE_OPENGL) || defined(ENGINE_ENABLE_GLFW)
   int location = GetUniformLocation(name);
   if (location != -1) {

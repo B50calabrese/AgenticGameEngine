@@ -20,8 +20,7 @@ class SaveState {
   int GetInt(const std::string& key, int default_val = 0) const;
   float GetFloat(const std::string& key, float default_val = 0.0f) const;
   bool GetBool(const std::string& key, bool default_val = false) const;
-  std::string GetString(const std::string& key,
-                        const std::string& default_val = "") const;
+  std::string GetString(const std::string& key, const std::string& default_val = "") const;
 
   bool HasKey(const std::string& key) const;
   void Clear();

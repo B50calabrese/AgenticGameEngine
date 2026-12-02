@@ -1,8 +1,8 @@
+#include "engine/engine.h"
+
 #include <cstdlib>
 #include <iostream>
 #include <string>
-
-#include "engine/engine.h"
 
 namespace {
 
@@ -17,8 +17,7 @@ void LoadScene(const std::string& path, engine::ecs::Registry& registry) {
   for (int i = 0; i < count; ++i) {
     const std::string p = "e" + std::to_string(i) + ".";
     auto eid = registry.CreateEntity();
-    registry.AddComponent<engine::ecs::TagComponent>(
-        eid, save.GetString(p + "tag", "Entity"));
+    registry.AddComponent<engine::ecs::TagComponent>(eid, save.GetString(p + "tag", "Entity"));
     if (save.GetBool(p + "has_tf", false)) {
       auto& tf = registry.AddComponent<engine::ecs::Transform2DComponent>(eid);
       tf.position.x = save.GetFloat(p + "px", 0.0f);
@@ -99,8 +98,7 @@ int main(int argc, char** argv) {
     std::cerr << "Failed to load project: " << project_path << std::endl;
     return 1;
   }
-  const std::string initial_scene =
-      scene_override.empty() ? manifest.start_scene : scene_override;
+  const std::string initial_scene = scene_override.empty() ? manifest.start_scene : scene_override;
 
   engine::platform::WindowProps props;
   props.title = scene_override.empty() ? manifest.name : "Age Runtime (Scene)";
@@ -113,8 +111,7 @@ int main(int argc, char** argv) {
 
   engine::audio::AudioEngine::Initialize();
   engine::renderer::PrimitiveRenderer::Initialize();
-  engine::renderer::RenderCommand::SetViewport(0, 0, window->GetWidth(),
-                                               window->GetHeight());
+  engine::renderer::RenderCommand::SetViewport(0, 0, window->GetWidth(), window->GetHeight());
 
   engine::ecs::Registry registry;
   engine::scripting::LuaState lua_vm;
@@ -138,15 +135,12 @@ int main(int argc, char** argv) {
         engine::renderer::Color(0.08f, 0.10f, 0.14f, 1.0f));
     engine::renderer::RenderCommand::Clear();
 
-    const auto view_proj = engine::math::Matrix4::Orthographic(
-        -w * 0.5f, w * 0.5f, -h * 0.5f, h * 0.5f, -1.0f, 1.0f);
+    const auto view_proj =
+        engine::math::Matrix4::Orthographic(-w * 0.5f, w * 0.5f, -h * 0.5f, h * 0.5f, -1.0f, 1.0f);
     engine::renderer::PrimitiveRenderer::BeginBatch(view_proj);
-    registry
-        .GetView<engine::ecs::Transform2DComponent,
-                 engine::ecs::SpriteComponent>()
-        .Each([&](engine::ecs::EntityId,
-                  const engine::ecs::Transform2DComponent& tf,
-                  engine::ecs::SpriteComponent& sp) {
+    registry.GetView<engine::ecs::Transform2DComponent, engine::ecs::SpriteComponent>().Each(
+        [&](engine::ecs::EntityId, const engine::ecs::Transform2DComponent& tf,
+            engine::ecs::SpriteComponent& sp) {
           const float sw = sp.size.x * tf.scale.x;
           const float sh = sp.size.y * tf.scale.y;
           if (sp.texture && sp.texture->IsLoaded()) {
@@ -154,11 +148,10 @@ int main(int argc, char** argv) {
             engine::math::Vector2 uv0, uv1;
             sp.animation.GetFrameUVs(&uv0, &uv1);
             engine::renderer::PrimitiveRenderer::DrawTexturedQuad(
-                tf.position, {sw, sh}, sp.texture, uv0, uv1,
-                tf.rotation_radians, sp.color);
+                tf.position, {sw, sh}, sp.texture, uv0, uv1, tf.rotation_radians, sp.color);
           } else {
-            engine::renderer::PrimitiveRenderer::DrawRotatedQuad(
-                tf.position, {sw, sh}, tf.rotation_radians, sp.color);
+            engine::renderer::PrimitiveRenderer::DrawRotatedQuad(tf.position, {sw, sh},
+                                                                 tf.rotation_radians, sp.color);
           }
         });
 

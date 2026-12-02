@@ -1,17 +1,18 @@
 #ifndef ENGINE_MATH_VECTOR3_H_
 #define ENGINE_MATH_VECTOR3_H_
 
+#include "engine/math/math_utils.h"
+#include "engine/math/vector2.h"
+
 #include <cmath>
 #include <cstddef>
 #include <string>
 
-#include "engine/math/math_utils.h"
-#include "engine/math/vector2.h"
-
 namespace engine::math {
 
 /**
- * @brief 3-component floating-point vector for 3D/2.5D coordinates, directions, scales, and normals.
+ * @brief 3-component floating-point vector for 3D/2.5D coordinates, directions, scales, and
+ * normals.
  */
 struct Vector3 {
   float x = 0.0f;
@@ -19,12 +20,9 @@ struct Vector3 {
   float z = 0.0f;
 
   constexpr Vector3() = default;
-  constexpr Vector3(float x_val, float y_val, float z_val)
-      : x(x_val), y(y_val), z(z_val) {}
-  explicit constexpr Vector3(float scalar)
-      : x(scalar), y(scalar), z(scalar) {}
-  constexpr Vector3(const Vector2& v2, float z_val = 0.0f)
-      : x(v2.x), y(v2.y), z(z_val) {}
+  constexpr Vector3(float x_val, float y_val, float z_val) : x(x_val), y(y_val), z(z_val) {}
+  explicit constexpr Vector3(float scalar) : x(scalar), y(scalar), z(scalar) {}
+  constexpr Vector3(const Vector2& v2, float z_val = 0.0f) : x(v2.x), y(v2.y), z(z_val) {}
 
   float& operator[](std::size_t index) {
     return (index == 0) ? x : ((index == 1) ? y : z);
@@ -106,8 +104,7 @@ struct Vector3 {
 
   // Comparison
   bool operator==(const Vector3& other) const {
-    return Approximately(x, other.x) && Approximately(y, other.y) &&
-           Approximately(z, other.z);
+    return Approximately(x, other.x) && Approximately(y, other.y) && Approximately(z, other.z);
   }
 
   bool operator!=(const Vector3& other) const {
@@ -152,8 +149,7 @@ struct Vector3 {
   }
 
   Vector3 Cross(const Vector3& other) const {
-    return Vector3((y * other.z) - (z * other.y),
-                   (z * other.x) - (x * other.z),
+    return Vector3((y * other.z) - (z * other.y), (z * other.x) - (x * other.z),
                    (x * other.y) - (y * other.x));
   }
 
@@ -170,28 +166,48 @@ struct Vector3 {
   }
 
   static Vector3 Lerp(const Vector3& a, const Vector3& b, float t) {
-    return Vector3(engine::math::Lerp(a.x, b.x, t),
-                   engine::math::Lerp(a.y, b.y, t),
+    return Vector3(engine::math::Lerp(a.x, b.x, t), engine::math::Lerp(a.y, b.y, t),
                    engine::math::Lerp(a.z, b.z, t));
   }
 
   std::string ToString() const {
-    return "(" + std::to_string(x) + ", " + std::to_string(y) + ", " +
-           std::to_string(z) + ")";
+    return "(" + std::to_string(x) + ", " + std::to_string(y) + ", " + std::to_string(z) + ")";
   }
 
   // Standard presets
-  static constexpr Vector3 Zero() { return Vector3(0.0f, 0.0f, 0.0f); }
-  static constexpr Vector3 One() { return Vector3(1.0f, 1.0f, 1.0f); }
-  static constexpr Vector3 UnitX() { return Vector3(1.0f, 0.0f, 0.0f); }
-  static constexpr Vector3 UnitY() { return Vector3(0.0f, 1.0f, 0.0f); }
-  static constexpr Vector3 UnitZ() { return Vector3(0.0f, 0.0f, 1.0f); }
-  static constexpr Vector3 Up() { return Vector3(0.0f, 1.0f, 0.0f); }
-  static constexpr Vector3 Down() { return Vector3(0.0f, -1.0f, 0.0f); }
-  static constexpr Vector3 Left() { return Vector3(-1.0f, 0.0f, 0.0f); }
-  static constexpr Vector3 Right() { return Vector3(1.0f, 0.0f, 0.0f); }
-  static constexpr Vector3 Forward() { return Vector3(0.0f, 0.0f, -1.0f); }
-  static constexpr Vector3 Back() { return Vector3(0.0f, 0.0f, 1.0f); }
+  static constexpr Vector3 Zero() {
+    return Vector3(0.0f, 0.0f, 0.0f);
+  }
+  static constexpr Vector3 One() {
+    return Vector3(1.0f, 1.0f, 1.0f);
+  }
+  static constexpr Vector3 UnitX() {
+    return Vector3(1.0f, 0.0f, 0.0f);
+  }
+  static constexpr Vector3 UnitY() {
+    return Vector3(0.0f, 1.0f, 0.0f);
+  }
+  static constexpr Vector3 UnitZ() {
+    return Vector3(0.0f, 0.0f, 1.0f);
+  }
+  static constexpr Vector3 Up() {
+    return Vector3(0.0f, 1.0f, 0.0f);
+  }
+  static constexpr Vector3 Down() {
+    return Vector3(0.0f, -1.0f, 0.0f);
+  }
+  static constexpr Vector3 Left() {
+    return Vector3(-1.0f, 0.0f, 0.0f);
+  }
+  static constexpr Vector3 Right() {
+    return Vector3(1.0f, 0.0f, 0.0f);
+  }
+  static constexpr Vector3 Forward() {
+    return Vector3(0.0f, 0.0f, -1.0f);
+  }
+  static constexpr Vector3 Back() {
+    return Vector3(0.0f, 0.0f, 1.0f);
+  }
 };
 
 }  // namespace engine::math

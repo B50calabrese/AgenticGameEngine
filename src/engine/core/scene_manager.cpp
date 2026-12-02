@@ -2,8 +2,7 @@
 
 namespace engine::core {
 
-void SceneManager::RegisterScene(const std::string& name,
-                                 std::unique_ptr<Scene> scene) {
+void SceneManager::RegisterScene(const std::string& name, std::unique_ptr<Scene> scene) {
   scenes_[name] = std::move(scene);
 }
 

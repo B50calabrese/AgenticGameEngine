@@ -10,12 +10,7 @@ namespace engine::renderer {
 /**
  * @brief Supported pixel formats for GPU textures.
  */
-enum class TextureFormat {
-  None = 0,
-  R8,
-  RGB8,
-  RGBA8
-};
+enum class TextureFormat { None = 0, R8, RGB8, RGBA8 };
 
 /**
  * @brief Configuration specification for creating a Texture2D from memory.

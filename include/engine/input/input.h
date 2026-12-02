@@ -1,12 +1,12 @@
 #ifndef ENGINE_INPUT_INPUT_H_
 #define ENGINE_INPUT_INPUT_H_
 
-#include <string>
-#include <vector>
-
 #include "engine/input/key_codes.h"
 #include "engine/input/mouse_button_codes.h"
 #include "engine/math/vector2.h"
+
+#include <string>
+#include <vector>
 
 namespace engine::platform {
 class Window;
@@ -90,8 +90,7 @@ class Input {
   /**
    * @brief Binds a logical action name (e.g. "jump") to one or more keys.
    */
-  static void BindAction(const std::string& action,
-                         const std::vector<KeyCode>& keys);
+  static void BindAction(const std::string& action, const std::vector<KeyCode>& keys);
 
   /**
    * @brief Associates a gamepad button with a logical action name.
@@ -132,8 +131,7 @@ class Input {
   /**
    * @brief Reads a gamepad analog axis in [-1, 1] with deadzone filtering.
    */
-  static float GetGamepadAxis(GamepadAxis axis, int gamepad_id = 0,
-                              float deadzone = 0.15f);
+  static float GetGamepadAxis(GamepadAxis axis, int gamepad_id = 0, float deadzone = 0.15f);
 
   /**
    * @brief Overrides a key state for deterministic headless unit tests.

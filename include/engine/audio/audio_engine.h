@@ -8,7 +8,9 @@ namespace engine::audio {
 
 struct SoundHandle {
   std::uint32_t id = 0;
-  bool IsValid() const { return id != 0; }
+  bool IsValid() const {
+    return id != 0;
+  }
 };
 
 /**
@@ -23,8 +25,7 @@ class AudioEngine {
   static SoundHandle LoadSound(const std::string& path);
   static void PlaySfx(SoundHandle handle, float volume = 1.0f);
 
-  static bool PlayMusic(const std::string& path, bool loop = true,
-                        float volume = 1.0f);
+  static bool PlayMusic(const std::string& path, bool loop = true, float volume = 1.0f);
   static void StopMusic();
   static bool IsMusicPlaying();
 

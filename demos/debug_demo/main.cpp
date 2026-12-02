@@ -1,9 +1,9 @@
+#include "engine/engine.h"
+#include "engine/renderer/font.h"
+
 #include <cstdlib>
 #include <iostream>
 #include <string>
-
-#include "engine/engine.h"
-#include "engine/renderer/font.h"
 
 int main(int argc, char** argv) {
   int max_frames = -1;
@@ -24,11 +24,9 @@ int main(int argc, char** argv) {
   }
 
   engine::renderer::PrimitiveRenderer::Initialize();
-  engine::renderer::RenderCommand::SetViewport(0, 0, window->GetWidth(),
-                                               window->GetHeight());
+  engine::renderer::RenderCommand::SetViewport(0, 0, window->GetWidth(), window->GetHeight());
 
-  auto font = engine::renderer::Font::Load(
-      "thirdparty/fonts/Quicksand-Regular.ttf", 18);
+  auto font = engine::renderer::Font::Load("thirdparty/fonts/Quicksand-Regular.ttf", 18);
 
   engine::debug::DevConsole console;
   engine::debug::StatsOverlay stats;
@@ -66,22 +64,18 @@ int main(int argc, char** argv) {
     engine::renderer::PrimitiveRenderer::BeginBatch(w, h);
 
     for (int i = 0; i < quad_count; ++i) {
-      engine::renderer::PrimitiveRenderer::DrawQuad(
-          80.0f + static_cast<float>(i * 90), 180.0f, 64.0f, 64.0f,
-          engine::renderer::Color::Cyan());
+      engine::renderer::PrimitiveRenderer::DrawQuad(80.0f + static_cast<float>(i * 90), 180.0f,
+                                                    64.0f, 64.0f, engine::renderer::Color::Cyan());
     }
 
     ui.BeginFrame(h);
-    if (ui.Button("toggle_console", {40.0f, 40.0f, 180.0f, 40.0f},
-                  "Toggle Console", font)) {
+    if (ui.Button("toggle_console", {40.0f, 40.0f, 180.0f, 40.0f}, "Toggle Console", font)) {
       console.Toggle();
     }
-    if (ui.Button("toggle_stats", {240.0f, 40.0f, 180.0f, 40.0f},
-                  "Toggle Stats", font)) {
+    if (ui.Button("toggle_stats", {240.0f, 40.0f, 180.0f, 40.0f}, "Toggle Stats", font)) {
       stats.Toggle();
     }
-    if (ui.Button("run_cmd", {440.0f, 40.0f, 180.0f, 40.0f},
-                  "Exec: add_quad", font)) {
+    if (ui.Button("run_cmd", {440.0f, 40.0f, 180.0f, 40.0f}, "Exec: add_quad", font)) {
       console.Execute("add_quad");
     }
     ui.EndFrame();

@@ -1,13 +1,13 @@
 #ifndef ENGINE_DEBUG_DEV_CONSOLE_H_
 #define ENGINE_DEBUG_DEV_CONSOLE_H_
 
+#include "engine/renderer/font.h"
+
 #include <functional>
 #include <memory>
 #include <string>
 #include <unordered_map>
 #include <vector>
-
-#include "engine/renderer/font.h"
 
 namespace engine::debug {
 
@@ -20,20 +20,33 @@ class DevConsole {
 
   DevConsole();
 
-  void RegisterCommand(const std::string& name, const std::string& description,
-                       CommandFn fn);
+  void RegisterCommand(const std::string& name, const std::string& description, CommandFn fn);
   bool Execute(const std::string& command_line);
 
-  void Toggle() { is_open_ = !is_open_; }
-  void SetOpen(bool open) { is_open_ = open; }
-  bool IsOpen() const { return is_open_; }
+  void Toggle() {
+    is_open_ = !is_open_;
+  }
+  void SetOpen(bool open) {
+    is_open_ = open;
+  }
+  bool IsOpen() const {
+    return is_open_;
+  }
 
   void Update();
 
-  void SetInputBuffer(const std::string& text) { input_buffer_ = text; }
-  const std::string& GetInputBuffer() const { return input_buffer_; }
-  const std::vector<std::string>& GetOutputLog() const { return output_log_; }
-  void ClearLog() { output_log_.clear(); }
+  void SetInputBuffer(const std::string& text) {
+    input_buffer_ = text;
+  }
+  const std::string& GetInputBuffer() const {
+    return input_buffer_;
+  }
+  const std::vector<std::string>& GetOutputLog() const {
+    return output_log_;
+  }
+  void ClearLog() {
+    output_log_.clear();
+  }
 
   void Render(float viewport_width, float viewport_height,
               const std::shared_ptr<engine::renderer::Font>& font) const;

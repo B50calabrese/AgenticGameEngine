@@ -1,6 +1,6 @@
-#include <gtest/gtest.h>
-
 #include "engine/platform/window.h"
+
+#include <gtest/gtest.h>
 
 TEST(WindowTest, DefaultPropertiesMatchExpected) {
   engine::platform::WindowProps props;
@@ -23,7 +23,8 @@ TEST(WindowTest, WindowCreationHandling) {
   auto window = engine::platform::Window::Create(props);
 
 #if defined(ENGINE_ENABLE_GLFW)
-  // If GLFW is enabled, creation succeeds when a display is available, or returns nullptr if headless
+  // If GLFW is enabled, creation succeeds when a display is available, or returns nullptr if
+  // headless
   if (window) {
     EXPECT_EQ(window->GetWidth(), 800u);
     EXPECT_EQ(window->GetHeight(), 600u);

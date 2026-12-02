@@ -15,13 +15,12 @@ struct Rect {
   float height = 0.0f;
 
   bool Contains(const engine::math::Vector2& point) const {
-    return point.x >= x && point.x <= (x + width) &&
-           point.y >= y && point.y <= (y + height);
+    return point.x >= x && point.x <= (x + width) && point.y >= y && point.y <= (y + height);
   }
 
   bool Overlaps(const Rect& other) const {
-    return x < (other.x + other.width) && (x + width) > other.x &&
-           y < (other.y + other.height) && (y + height) > other.y;
+    return x < (other.x + other.width) && (x + width) > other.x && y < (other.y + other.height) &&
+           (y + height) > other.y;
   }
 };
 

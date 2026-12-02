@@ -1,9 +1,9 @@
 #ifndef SRC_ENGINE_RENDERER_OPENGL_BUFFER_H_
 #define SRC_ENGINE_RENDERER_OPENGL_BUFFER_H_
 
-#include <cstdint>
-
 #include "engine/renderer/buffer.h"
+
+#include <cstdint>
 
 namespace engine::renderer {
 
@@ -18,10 +18,16 @@ class OpenGLVertexBuffer : public VertexBuffer {
 
   void SetData(const void* data, std::uint32_t size) override;
 
-  const BufferLayout& GetLayout() const override { return layout_; }
-  void SetLayout(const BufferLayout& layout) override { layout_ = layout; }
+  const BufferLayout& GetLayout() const override {
+    return layout_;
+  }
+  void SetLayout(const BufferLayout& layout) override {
+    layout_ = layout;
+  }
 
-  std::uint32_t GetRendererId() const { return renderer_id_; }
+  std::uint32_t GetRendererId() const {
+    return renderer_id_;
+  }
 
  private:
   std::uint32_t renderer_id_ = 0;
@@ -36,8 +42,12 @@ class OpenGLIndexBuffer : public IndexBuffer {
   void Bind() const override;
   void Unbind() const override;
 
-  std::uint32_t GetCount() const override { return count_; }
-  std::uint32_t GetRendererId() const { return renderer_id_; }
+  std::uint32_t GetCount() const override {
+    return count_;
+  }
+  std::uint32_t GetRendererId() const {
+    return renderer_id_;
+  }
 
  private:
   std::uint32_t renderer_id_ = 0;

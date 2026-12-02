@@ -1,11 +1,11 @@
 #ifndef SRC_ENGINE_RENDERER_OPENGL_VERTEX_ARRAY_H_
 #define SRC_ENGINE_RENDERER_OPENGL_VERTEX_ARRAY_H_
 
+#include "engine/renderer/vertex_array.h"
+
 #include <cstdint>
 #include <memory>
 #include <vector>
-
-#include "engine/renderer/vertex_array.h"
 
 namespace engine::renderer {
 
@@ -28,7 +28,9 @@ class OpenGLVertexArray : public VertexArray {
     return index_buffer_;
   }
 
-  std::uint32_t GetRendererId() const { return renderer_id_; }
+  std::uint32_t GetRendererId() const {
+    return renderer_id_;
+  }
 
  private:
   std::uint32_t renderer_id_ = 0;

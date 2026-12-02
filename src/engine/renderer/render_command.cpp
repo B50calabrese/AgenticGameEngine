@@ -2,6 +2,7 @@
 
 #if defined(ENGINE_ENABLE_OPENGL) || defined(ENGINE_ENABLE_GLFW)
 #include <glad/glad.h>
+
 #include <GLFW/glfw3.h>
 #endif
 
@@ -47,11 +48,11 @@ bool RenderCommand::IsInitialized() {
   return s_initialized;
 }
 
-void RenderCommand::SetViewport(std::uint32_t x, std::uint32_t y,
-                                std::uint32_t width, std::uint32_t height) {
+void RenderCommand::SetViewport(std::uint32_t x, std::uint32_t y, std::uint32_t width,
+                                std::uint32_t height) {
 #if defined(ENGINE_ENABLE_OPENGL) || defined(ENGINE_ENABLE_GLFW)
-  glViewport(static_cast<GLint>(x), static_cast<GLint>(y),
-             static_cast<GLsizei>(width), static_cast<GLsizei>(height));
+  glViewport(static_cast<GLint>(x), static_cast<GLint>(y), static_cast<GLsizei>(width),
+             static_cast<GLsizei>(height));
 #else
   (void)x;
   (void)y;
@@ -74,25 +75,20 @@ void RenderCommand::Clear() {
 #endif
 }
 
-void RenderCommand::DrawIndexed(
-    const std::shared_ptr<VertexArray>& vertex_array,
-    std::uint32_t index_count) {
+void RenderCommand::DrawIndexed(const std::shared_ptr<VertexArray>& vertex_array,
+                                std::uint32_t index_count) {
 #if defined(ENGINE_ENABLE_OPENGL) || defined(ENGINE_ENABLE_GLFW)
   vertex_array->Bind();
-  std::uint32_t count = index_count != 0
-                            ? index_count
-                            : vertex_array->GetIndexBuffer()->GetCount();
-  glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(count), GL_UNSIGNED_INT,
-                 nullptr);
+  std::uint32_t count = index_count != 0 ? index_count : vertex_array->GetIndexBuffer()->GetCount();
+  glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(count), GL_UNSIGNED_INT, nullptr);
 #else
   (void)vertex_array;
   (void)index_count;
 #endif
 }
 
-void RenderCommand::DrawLines(
-    const std::shared_ptr<VertexArray>& vertex_array,
-    std::uint32_t vertex_count) {
+void RenderCommand::DrawLines(const std::shared_ptr<VertexArray>& vertex_array,
+                              std::uint32_t vertex_count) {
 #if defined(ENGINE_ENABLE_OPENGL) || defined(ENGINE_ENABLE_GLFW)
   vertex_array->Bind();
   glDrawArrays(GL_LINES, 0, static_cast<GLsizei>(vertex_count));
