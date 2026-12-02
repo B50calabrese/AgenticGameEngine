@@ -48,7 +48,10 @@ Public headers live exclusively in `include/engine/renderer/`:
 | `shader.h` | `Shader` | GLSL program compilation, linking, and uniform dispatch (`SetInt`, `SetFloat`, `SetMat4`). |
 | `texture.h` | `Texture2D`, `TextureSpecification` | 2D GPU texture abstraction supporting procedural memory upload (`SetData`) and image file loading (`stb_image`). |
 | `framebuffer.h` | `Framebuffer`, `FramebufferSpecification` | Off-screen render target (FBO) abstraction for render-to-texture, picture-in-picture cameras, post-processing, and editor viewports (`REND-05`). |
-| `sprite_animation.h` | `SpriteAnimation` | Horizontal sprite-sheet frame stepping and UV sub-rectangle calculation. |
+| `material.h` | `Material2D`, `MaterialPreset` | Reusable 2D shader material with typed uniform overrides, 6 built-in presets, batch-flush switching (`PrimitiveRenderer::SetMaterial`), and fragment shader hot-reload (`REND-06`). |
+| `particle_system.h` | `Particle`, `ParticleEmitterConfig`, `ParticleEmitterComponent`, `ParticleSystem` | Pooled zero-allocation 2D particle emitters (burst + continuous) with hierarchy-aware world emission (`REND-07`). |
+| `tilemap.h` | `TileColliderRect`, `TilemapComponent`, `TilemapSystem` | Grid-based 2D tilemap rendering and greedy horizontal+vertical AABB collider baking (`REND-08`). |
+| `sprite_animation.h` | `SpriteAnimation` | Single-row and multi-row sprite-sheet frame stepping, UV sub-rectangle calculation, completion detection (`finished` / `just_finished`), and `next_clip` auto-transitions (`REND-10`). |
 | `render_command.h` | `RenderCommand` | Low-level context initialization (GLAD), clear color, viewport, and indexed/line draw execution. |
 | `primitive_renderer.h`| `PrimitiveRenderer` | Batched 2D geometry & textured quad renderer (up to 16 texture slots per batch) with frame statistics. |
 | `render_queue.h` | `RenderQueue` | Z-sorted submission queue that orders draw calls back-to-front before flushing through `PrimitiveRenderer`. |
@@ -82,7 +85,38 @@ Public headers live exclusively in `include/engine/renderer/`:
 
 ---
 
-## 5. Usage Example
+## 5. 2D Materials, Particles, Tilemaps & Multi-Row Sprite Animation (Milestone 12)
+
+### A. `Material2D` & Batch-Flush Switching (`REND-06`, `material.h`)
+- **Presets (`MaterialPreset`)**:
+  - `Default` — standard textured/colored batch shader.
+  - `HitFlash` — `u_FlashAmount` (`[0..1]`), `u_FlashColor` (`Color`).
+  - `Outline` — `u_OutlineColor` (`Color`), `u_OutlineThickness` (`float`).
+  - `Grayscale` — `u_Intensity` (`[0..1]`).
+  - `Dissolve` — `u_Threshold` (`[0..1]`), `u_EdgeColor` (`Color`).
+  - `WaveDistort` — `u_Time` (`float`), `u_Amplitude` (`float`), `u_Frequency` (`float`).
+- **Key API**:
+  - `Material2D::CreatePreset(MaterialPreset)` / `Material2D::CreateFromFragmentFile(fragment_path, name)`
+  - Uniform setters/getters: `SetFloat`, `SetFloat2`, `SetColor`, `SetInt`, `GetFloat`, `GetInt`
+  - `ReloadIfModified()` — checks file modification timestamp on file-backed fragment shaders and recompiles automatically.
+  - `PrimitiveRenderer::SetMaterial(material)` / `PrimitiveRenderer::ResetMaterial()` — flushes pending geometry only when the active material changes, preserving batching across consecutive draws sharing a material.
+
+### B. Pooled 2D Particles (`REND-07`, `particle_system.h`)
+- `ParticleEmitterComponent` embeds a pre-allocated `std::vector<Particle> pool` sized to `config.max_particles` (default `256`), supporting continuous `emit_rate`, on-demand `EmitBurst(count)`, gravity, size/color interpolation, and deterministic per-emitter PRNG (`rng_state`).
+- `ParticleSystem::Update(registry, dt)` and `ParticleSystem::Render(registry)` emit from `WorldTransform2DComponent` when attached to ECS hierarchies (falling back to `Transform2DComponent`).
+
+### C. Grid Tilemaps & Greedy Collider Baking (`REND-08`, `tilemap.h`)
+- `TilemapComponent` stores a `width * height` grid (`Resize`, `SetTile`, `GetTile`, `IsSolid`), `solid_tiles` set, optional UV-sliced `tileset` (`tileset_columns`, `tileset_rows`), and per-tile `tile_colors` fallback.
+- `TilemapSystem::Render(map, origin)` submits all non-empty tiles in a single `PrimitiveRenderer` batch.
+- `TilemapSystem::BakeMergedColliders(map, origin)` greedily merges adjacent solid tiles horizontally and vertically into minimal world-space `TileColliderRect` AABBs.
+
+### D. Multi-Row `SpriteAnimation` (`REND-10`, `sprite_animation.h`)
+- Supports multi-row sprite sheets via `row` and `total_rows` in `GetFrameUVs(out_uv_min, out_uv_max)`.
+- Non-looping clips (`loop = false`) set `finished = true` and single-frame `just_finished = true` on completion, and can specify `next_clip` for automatic transitions driven by `engine::ecs::AnimationSystem` (see [ECS Subsystem](ecs.md)).
+
+---
+
+## 6. Usage Example
 
 ```cpp
 #include "engine/engine.h"
@@ -160,7 +194,7 @@ if (fbo->IsComplete()) {
 
 ---
 
-## 6. Demo Validation
+## 7. Demo Validation & Related ADRs
 
 Run the renderer demos:
 ```bash
@@ -168,6 +202,7 @@ make primitives-demo
 make textures-demo
 make font-demo
 make m11-demo   # demos/m11_demo/main.cpp (off-screen Framebuffer PIP preview)
+make m12-demo   # demos/m12_demo/main.cpp (Material2D, Particles, Tilemap, Animation, Audio)
 ```
 For automated headless testing:
 ```bash
@@ -175,4 +210,7 @@ For automated headless testing:
 ./build/demos/textures_demo --frames 10
 ./build/demos/font_demo --frames 10
 ./build/demos/m11_demo --frames 10
+./build/demos/m12_demo --frames 10
 ```
+
+* **Related ADRs**: [ADR 0004 - Rendering Primitives & HAL](../adr/0004-rendering-primitives-and-hardware-abstraction.md), [ADR 0008 - Materials, Particles, Tilemaps & Miniaudio](../adr/0008-materials-particles-tilemaps-and-miniaudio.md)

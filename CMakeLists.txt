@@ -74,6 +74,7 @@ add_library(engine STATIC
     src/engine/core/version.cpp
     src/engine/debug/dev_console.cpp
     src/engine/debug/stats_overlay.cpp
+    src/engine/ecs/animation_system.cpp
     src/engine/ecs/entity_events.cpp
     src/engine/ecs/hierarchy.cpp
     src/engine/input/input.cpp
@@ -81,17 +82,20 @@ add_library(engine STATIC
     src/engine/math/transform.cpp
     src/engine/physics/physics_2d.cpp
     src/engine/platform/glfw_window.cpp
+    src/engine/renderer/material.cpp
     src/engine/renderer/opengl_buffer.cpp
     src/engine/renderer/opengl_framebuffer.cpp
     src/engine/renderer/opengl_shader.cpp
     src/engine/renderer/opengl_texture.cpp
     src/engine/renderer/opengl_vertex_array.cpp
+    src/engine/renderer/particle_system.cpp
     src/engine/renderer/primitive_renderer.cpp
     src/engine/renderer/render_command.cpp
     src/engine/renderer/render_queue.cpp
     src/engine/renderer/font.cpp
     src/engine/renderer/stb_image.cpp
     src/engine/renderer/stb_truetype.cpp
+    src/engine/renderer/tilemap.cpp
     src/engine/scripting/lua_state.cpp
     src/engine/scripting/script_system.cpp
     src/engine/serialization/project_manifest.cpp
@@ -127,6 +131,7 @@ endif()
 # Suppress compiler warnings for third-party GLAD C loader and stb_image
 set_source_files_properties(
     thirdparty/glad/src/glad.c
+    src/engine/audio/audio_engine.cpp
     src/engine/renderer/stb_image.cpp
     src/engine/renderer/stb_truetype.cpp
     src/engine/scripting/lua_state.cpp
@@ -168,6 +173,22 @@ add_library(lua_static STATIC ${LUA_CORE_SOURCES})
 target_include_directories(lua_static PUBLIC ${lua_SOURCE_DIR})
 set_target_properties(lua_static PROPERTIES COMPILE_OPTIONS "-w")
 target_link_libraries(engine PRIVATE lua_static)
+
+# miniaudio (Cross-platform real-time audio mixer, header-only, private to engine)
+FetchContent_Declare(
+    miniaudio
+    GIT_REPOSITORY https://github.com/mackron/miniaudio.git
+    GIT_TAG 0.11.21
+    GIT_SHALLOW TRUE
+)
+FetchContent_GetProperties(miniaudio)
+if(NOT miniaudio_POPULATED)
+    FetchContent_Populate(miniaudio)
+endif()
+target_include_directories(engine PRIVATE ${miniaudio_SOURCE_DIR})
+if(UNIX AND NOT APPLE)
+    target_link_libraries(engine PRIVATE pthread m ${CMAKE_DL_LIBS})
+endif()
 
 # Dear ImGui (docking branch) for Editor
 FetchContent_Declare(

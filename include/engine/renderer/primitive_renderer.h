@@ -2,6 +2,7 @@
 #define ENGINE_RENDERER_PRIMITIVE_RENDERER_H_
 
 #include "engine/renderer/color.h"
+#include "engine/renderer/material.h"
 #include "engine/renderer/texture.h"
 
 #include <cstdint>
@@ -74,6 +75,18 @@ class PrimitiveRenderer {
    * @brief Forces an immediate upload and draw of accumulated primitives.
    */
   static void Flush();
+
+  /**
+   * @brief Switches the active custom 2D material for subsequent draw calls,
+   * flushing pending geometry if the material changes. Pass nullptr to restore
+   * the default batch shader.
+   */
+  static void SetMaterial(const std::shared_ptr<Material2D>& material);
+
+  /**
+   * @brief Restores the default PrimitiveRenderer shader.
+   */
+  static void ResetMaterial();
 
   // --- Geometric Drawing Methods ---
 

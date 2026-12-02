@@ -11,14 +11,27 @@ The **Audio** (`engine::audio`) and **Serialization** (`engine::serialization`) 
 
 ## 1. Audio (`engine::audio::AudioEngine`)
 
-Defined in `include/engine/audio/audio_engine.h`, `AudioEngine` provides a static facade for SFX and background music playback using opaque `SoundHandle` identifiers (`id != 0` indicates a valid handle):
+Defined in `include/engine/audio/audio_engine.h`, `AudioEngine` is a cross-platform real-time audio mixer backed by **`miniaudio` (`v0.11.21`)** (`AUD-02`). `miniaudio.h` is strictly private to `src/engine/audio/audio_engine.cpp` so zero third-party audio headers leak into downstream consumers.
 
-- `static bool Initialize()` / `static void Shutdown()` / `static bool IsInitialized()`
-- `static SoundHandle LoadSound(const std::string& path)`
-- `static void PlaySfx(SoundHandle handle, float volume = 1.0f)`
-- `static bool PlayMusic(const std::string& path, bool loop = true, float volume = 1.0f)`
-- `static void StopMusic()` / `static bool IsMusicPlaying()`
-- `static void SetMasterVolume(float volume)` / `static float GetMasterVolume()`
+### Public API (`include/engine/audio/audio_engine.h`)
+Uses opaque `SoundHandle` identifiers (`id != 0` indicates a valid handle):
+
+| Method | Signature | Description |
+| :--- | :--- | :--- |
+| `Initialize` / `Shutdown` / `IsInitialized` | `bool Initialize()`, `void Shutdown()`, `bool IsInitialized()` | Initializes or tears down the `miniaudio` engine and device. |
+| `LoadSound` | `SoundHandle LoadSound(const std::string& path)` | Loads/registers an audio asset path and returns a `SoundHandle`. |
+| `PlaySfx` | `void PlaySfx(SoundHandle handle, float volume = 1.0f, float pitch = 1.0f)` | Plays a polyphonic sound effect voice with per-play `volume` and `pitch` multiplier. |
+| `PlayMusic` | `bool PlayMusic(const std::string& path, bool loop = true, float volume = 1.0f)` | Streams background music with optional looping and initial volume. |
+| `StopMusic` / `IsMusicPlaying` | `void StopMusic()`, `bool IsMusicPlaying()` | Stops or queries active background music playback. |
+| `SetMusicVolume` | `void SetMusicVolume(float volume)` | Adjusts background music volume live without restarting playback. |
+| `SetMasterVolume` / `GetMasterVolume` | `void SetMasterVolume(float volume)`, `float GetMasterVolume()` | Sets or queries the global mixer master volume. |
+| `GetActiveVoiceCount` | `std::size_t GetActiveVoiceCount()` | Returns the number of currently active SFX/music mixer voices. |
+| `IsUsingNullBackend` | `bool IsUsingNullBackend()` | Returns `true` when running on the automatic `ma_backend_null` fallback. |
+
+### Headless CI Fallback (`ma_backend_null`)
+When no hardware audio device is available (such as headless Linux CI containers), `AudioEngine::Initialize()` automatically falls back to `miniaudio`'s `ma_backend_null` device (`IsUsingNullBackend() == true`). All sound loading, voice tracking, volume/pitch calls, and tests execute deterministically without error.
+
+* **Related ADR**: [ADR 0008 - Materials, Particles, Tilemaps & Miniaudio](../adr/0008-materials-particles-tilemaps-and-miniaudio.md)
 
 ---
 
@@ -91,4 +104,7 @@ make audio-demo
 
 make save-demo
 ./build/demos/save_demo --frames 10
+
+make m12-demo
+./build/demos/m12_demo --frames 10
 ```

@@ -189,3 +189,12 @@ target_link_libraries(hierarchy_demo
     PRIVATE
         engine::engine
 )
+
+# Milestone 12 Indie Visuals & Real Audio Demo
+add_executable(m12_demo
+    m12_demo/main.cpp
+)
+target_link_libraries(m12_demo
+    PRIVATE
+        engine::engine
+)

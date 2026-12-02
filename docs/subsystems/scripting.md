@@ -89,7 +89,8 @@ Calling `lua.RegisterEngineBindings()` creates the global `engine` table with th
 | `engine.find_entity` | `engine.find_entity(tag) -> entity_id` | Finds an entity whose `TagComponent::tag` equals `tag` (`0` if not found). |
 | `engine.destroy_entity` | `engine.destroy_entity(entity_id)` | Queues `entity_id` for deferred destruction via `Registry::QueueDestroy`. |
 | `engine.is_colliding` | `engine.is_colliding(entity_a, entity_b) -> bool` | Performs an AABB overlap test between two entities possessing both `Transform2DComponent` and `BoxCollider2DComponent` (including triggers). |
-| `engine.play_anim` | `engine.play_anim(entity_id, clip_name)` | Switches `SpriteComponent::current_clip` to `clip_name` (if present in `clips` and not already active), copies the clip to `animation`, and calls `Reset()`. |
+| `engine.play_anim` | `engine.play_anim(entity_id, clip_name [, force_restart]) -> bool` | Delegates to `AnimationSystem::PlayClip` (`force_restart` defaults to `false`). Returns `true` if `clip_name` exists on `entity_id` and was activated. |
+| `engine.get_anim` | `engine.get_anim(entity_id) -> string` | Returns the active animation clip name via `AnimationSystem::GetCurrentClip` (`""` if none or unbound). |
 
 ### Hierarchy & Entity Events **(Registry)** (`ECS-04`)
 | Lua Hook | Signature | Description |

@@ -9,6 +9,7 @@ extern "C" {
 #include "engine/audio/audio_engine.h"
 #include "engine/core/event_bus.h"
 #include "engine/core/log.h"
+#include "engine/ecs/animation_system.h"
 #include "engine/ecs/components.h"
 #include "engine/ecs/entity_events.h"
 #include "engine/ecs/hierarchy.h"
@@ -344,19 +345,28 @@ int LuaLoadInt(lua_State* L) {
 
 int LuaPlayAnim(lua_State* L) {
   if (g_bound_registry == nullptr) {
-    return 0;
+    lua_pushboolean(L, 0);
+    return 1;
   }
   const auto eid = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
   const char* clip = luaL_checkstring(L, 2);
-  if (auto* sp = g_bound_registry->TryGetComponent<engine::ecs::SpriteComponent>(eid)) {
-    auto it = sp->clips.find(clip);
-    if (it != sp->clips.end() && sp->current_clip != clip) {
-      sp->current_clip = clip;
-      sp->animation = it->second;
-      sp->animation.Reset();
-    }
+  const bool force_restart = lua_toboolean(L, 3) != 0;
+  const bool ok = engine::ecs::AnimationSystem::PlayClip(
+      *g_bound_registry, eid, clip, force_restart);
+  lua_pushboolean(L, ok ? 1 : 0);
+  return 1;
+}
+
+int LuaGetAnim(lua_State* L) {
+  if (g_bound_registry == nullptr) {
+    lua_pushstring(L, "");
+    return 1;
   }
-  return 0;
+  const auto eid = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
+  const std::string clip =
+      engine::ecs::AnimationSystem::GetCurrentClip(*g_bound_registry, eid);
+  lua_pushlstring(L, clip.data(), clip.size());
+  return 1;
 }
 
 }  // namespace
@@ -974,6 +984,9 @@ void LuaState::RegisterEngineBindings() {
 
   lua_pushcfunction(state_, LuaPlayAnim);
   lua_setfield(state_, -2, "play_anim");
+
+  lua_pushcfunction(state_, LuaGetAnim);
+  lua_setfield(state_, -2, "get_anim");
 
   auto push_key = [&](const char* name, engine::input::KeyCode k) {
     lua_pushinteger(state_, static_cast<lua_Integer>(k));

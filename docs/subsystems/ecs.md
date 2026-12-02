@@ -3,8 +3,8 @@
 The **ECS** subsystem (`engine::ecs`) provides a data-oriented, cache-friendly Entity Component System built on contiguous `SparseSet<T>` pools, generational `EntityId`s, intrusive parent-child object trees (`ECS-04`), hierarchical world transform propagation, lifecycle signals, and per-registry `EntityEvents`.
 
 * **Status**: Active & Implemented
-* **Public Headers**: `include/engine/ecs/` (`entity.h`, `sparse_set.h`, `registry.h`, `components.h`, `hierarchy.h`, `entity_events.h`)
-* **Internal Source**: `src/engine/ecs/` (`hierarchy.cpp`, `entity_events.cpp`)
+* **Public Headers**: `include/engine/ecs/` (`entity.h`, `sparse_set.h`, `registry.h`, `components.h`, `hierarchy.h`, `entity_events.h`, `animation_system.h`)
+* **Internal Source**: `src/engine/ecs/` (`hierarchy.cpp`, `entity_events.cpp`, `animation_system.cpp`)
 * **Tests**: `tests/ecs_test.cpp`
 
 ---
@@ -20,6 +20,7 @@ Public headers live in `include/engine/ecs/`:
 | `registry.h` | `Registry`, `Registry::View<...>` | Central coordinator for entity/component lifecycle, `TryGetComponent`, `OnConstruct`/`OnDestroy`/`OnEntityDestroyed` signals, cascading `DestroyEntity`, `Events()`, `GetView<Ts...>().Each(...)`, and deferred destruction (`QueueDestroy` / `FlushDestroyed`). |
 | `hierarchy.h` | `HierarchyComponent`, `WorldTransform2DComponent`, `Hierarchy`, `TransformHierarchySystem` | Zero-allocation intrusive sibling object trees, cycle-safe reparenting, subtree traversal, and top-down local $\rightarrow$ world 2D transform propagation (`ECS-04`). |
 | `entity_events.h` | `EntityEvent`, `EntityEvents` | Per-`Registry` entity-scoped event dispatcher supporting direct delivery (`EmitTo`), ancestor bubbling (`EmitUp`), and subtree broadcast (`EmitDown`). |
+| `animation_system.h` | `AnimationSystem` | Drives multi-clip `SpriteComponent` animations, `next_clip` auto-transitions, and `"anim_finished"` `EntityEvents` (`REND-10`). |
 | `components.h` | Standard Components | Engine-provided components for tags, local transforms, sprites/animations, scripts, audio, 2D physics, colliders, and health. |
 
 ---
@@ -97,7 +98,19 @@ Public headers live in `include/engine/ecs/`:
 
 ---
 
-## 5. Standard Components (`include/engine/ecs/components.h`)
+## 5. Sprite Animation System (`REND-10`, `include/engine/ecs/animation_system.h`)
+
+`AnimationSystem` drives named multi-row `SpriteComponent` clip playback and integrates completion directly with `Registry::Events()`:
+
+| Method | Signature | Description |
+| :--- | :--- | :--- |
+| `PlayClip` | `static bool PlayClip(Registry& registry, EntityId entity, const std::string& clip_name, bool force_restart = false)` | Switches `entity` to `clip_name` inside `SpriteComponent::clips` (restarting from frame 0 if `force_restart` is `true` or the clip changed). Returns `true` if found and activated. |
+| `GetCurrentClip` | `static std::string GetCurrentClip(const Registry& registry, EntityId entity)` | Returns the active clip name on `entity` (or `""` if none). |
+| `Update` | `static void Update(Registry& registry, float dt)` | Advances all `SpriteComponent` animations by `dt`. When a non-looping clip finishes, emits `"anim_finished"` (payload = finished clip name) on `registry.Events()` and automatically switches to `next_clip` if configured. |
+
+---
+
+## 6. Standard Components (`include/engine/ecs/components.h`)
 
 | Component | Fields & Defaults | Role |
 | :--- | :--- | :--- |
@@ -112,7 +125,7 @@ Public headers live in `include/engine/ecs/`:
 
 ---
 
-## 6. Usage Example
+## 7. Usage Example
 
 ```cpp
 #include "engine/ecs/components.h"
@@ -144,7 +157,7 @@ registry.Events().EmitUp(turret, "damage", "15");
 
 ---
 
-## 7. Invariants & Memory Ownership
+## 8. Invariants & Memory Ownership
 
 1. **Pointer Invalidation**: Component pointers returned by `TryGetComponent` or references from `GetComponent` may be invalidated if the same component pool grows or removes elements via swap-and-pop.
 2. **Safe Destruction During Iteration**: Always use `QueueDestroy` inside `View::Each` callbacks and call `FlushDestroyed` after iteration completes.
@@ -152,7 +165,7 @@ registry.Events().EmitUp(turret, "damage", "15");
 
 ---
 
-## 8. Demo Validation & Related ADRs
+## 9. Demo Validation & Related ADRs
 
 ```bash
 make ecs-demo
@@ -160,6 +173,9 @@ make ecs-demo
 
 make hierarchy-demo
 ./build/demos/hierarchy_demo --frames 10
+
+make m12-demo
+./build/demos/m12_demo --frames 10
 ```
 
-* **Related ADR**: [ADR 0007 - ECS Object Trees & Hierarchical Entity Events](../adr/0007-ecs-hierarchy-and-entity-events.md)
+* **Related ADRs**: [ADR 0007 - ECS Object Trees & Hierarchical Entity Events](../adr/0007-ecs-hierarchy-and-entity-events.md), [ADR 0008 - Materials, Particles, Tilemaps & Miniaudio](../adr/0008-materials-particles-tilemaps-and-miniaudio.md)
