@@ -142,6 +142,15 @@ target_link_libraries(m12_test
         GTest::gtest_main
 )
 
+add_executable(m13_test
+    m13_test.cpp
+)
+target_link_libraries(m13_test
+    PRIVATE
+        engine::engine
+        GTest::gtest_main
+)
+
 include(GoogleTest)
 gtest_discover_tests(core_test)
 gtest_discover_tests(window_test)
@@ -159,3 +168,4 @@ gtest_discover_tests(debug_test)
 gtest_discover_tests(m11_test)
 gtest_discover_tests(hierarchy_test)
 gtest_discover_tests(m12_test)
+gtest_discover_tests(m13_test)

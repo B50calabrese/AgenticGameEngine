@@ -12,6 +12,7 @@ Architecture Decision Records capture important technical and design decisions, 
 * [0006 - Polling Input Architecture & Frame Timestep Clock](file:///home/antonio/code/AgenticGameEngine/docs/adr/0006-polling-input-and-frame-timestep.md)
 * [0007 - ECS Object Trees & Hierarchical Entity Events](file:///home/antonio/code/AgenticGameEngine/docs/adr/0007-ecs-hierarchy-and-entity-events.md)
 * [0008 - 2D Materials, Pooled Particles, Greedy Tilemaps, Multi-Row Animation & Miniaudio Mixer](file:///home/antonio/code/AgenticGameEngine/docs/adr/0008-materials-particles-tilemaps-and-miniaudio.md)
+* [0009 - Responsive UI Widgets, Physics Layers & Spatial Queries, and Camera2D](file:///home/antonio/code/AgenticGameEngine/docs/adr/0009-responsive-ui-physics-queries-and-camera2d.md)
 
 ## ADR Workflow
 

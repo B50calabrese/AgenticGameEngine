@@ -28,6 +28,7 @@ struct ActionState {
 engine::platform::Window* g_target_window = nullptr;
 std::unordered_map<std::string, ActionState> g_actions;
 std::unordered_map<int, bool> g_simulated_keys;
+std::string g_typed_chars;
 
 bool EvaluateActionRaw(const ActionState& state) {
   for (KeyCode key : state.keys) {
@@ -222,6 +223,16 @@ void Input::SetSimulatedKeyState(KeyCode key, bool pressed) {
 
 void Input::ClearSimulatedKeyStates() {
   g_simulated_keys.clear();
+}
+
+void Input::PushChar(char c) {
+  g_typed_chars.push_back(c);
+}
+
+std::string Input::ConsumeTypedChars() {
+  std::string out;
+  out.swap(g_typed_chars);
+  return out;
 }
 
 }  // namespace engine::input

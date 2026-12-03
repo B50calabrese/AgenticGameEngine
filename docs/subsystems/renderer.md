@@ -51,6 +51,7 @@ Public headers live exclusively in `include/engine/renderer/`:
 | `material.h` | `Material2D`, `MaterialPreset` | Reusable 2D shader material with typed uniform overrides, 6 built-in presets, batch-flush switching (`PrimitiveRenderer::SetMaterial`), and fragment shader hot-reload (`REND-06`). |
 | `particle_system.h` | `Particle`, `ParticleEmitterConfig`, `ParticleEmitterComponent`, `ParticleSystem` | Pooled zero-allocation 2D particle emitters (burst + continuous) with hierarchy-aware world emission (`REND-07`). |
 | `tilemap.h` | `TileColliderRect`, `TilemapComponent`, `TilemapSystem` | Grid-based 2D tilemap rendering and greedy horizontal+vertical AABB collider baking (`REND-08`). |
+| `camera_2d.h` | `Camera2DComponent`, `Camera2DSystem` | First-class 2D camera with smooth damped deadzone follow, world bounds clamping, zoom, trauma screen shake, `GetViewProjection`, and `ScreenToWorld`/`WorldToScreen` (`REND-09`). |
 | `sprite_animation.h` | `SpriteAnimation` | Single-row and multi-row sprite-sheet frame stepping, UV sub-rectangle calculation, completion detection (`finished` / `just_finished`), and `next_clip` auto-transitions (`REND-10`). |
 | `render_command.h` | `RenderCommand` | Low-level context initialization (GLAD), clear color, viewport, and indexed/line draw execution. |
 | `primitive_renderer.h`| `PrimitiveRenderer` | Batched 2D geometry & textured quad renderer (up to 16 texture slots per batch) with frame statistics. |

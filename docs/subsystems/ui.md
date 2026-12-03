@@ -10,8 +10,8 @@ Public headers live in `include/engine/ui/`:
 
 | Header | Class / Struct | Description |
 | :--- | :--- | :--- |
-| `rect.h` | `Rect` | Axis-aligned 2D rectangle (`x, y, width, height`) with `Contains(point)` and `Overlaps(other)` hit-testing helpers. |
-| `ui_context.h` | `UIContext`, `ButtonStyle` | Immediate-mode UI frame context (`BeginFrame`, `EndFrame`), `Panel`, `Label`, `Button`, `IsHovered`, and `IsDragging`. |
+| `rect.h` | `Rect`, `Anchor`, `NineSliceBorder`, `AnchorRect` | Axis-aligned 2D rectangle with hit-testing and responsive viewport/parent anchoring (`TopLeft`..`BottomRight`, `Stretch`). |
+| `ui_context.h` | `UIContext`, `ButtonStyle` | Immediate-mode UI context (`BeginFrame`, `EndFrame`, `Panel`, `NineSlicePanel`, `Label`, `Button`, `ProgressBar`, `Slider`, `Toggle`, `TextInput`, `FocusNext`/`FocusPrev`/`ActivateFocused`). |
 
 ---
 
@@ -50,11 +50,13 @@ ui.EndFrame();
 
 ## 3. Demo Validation
 
-Run the interactive UI demo:
+Run the interactive UI & Milestone 13 demos:
 ```bash
 make ui-demo
+make m13-demo
 ```
 For automated headless testing:
 ```bash
 ./build/demos/ui_demo --frames 10
+./build/demos/m13_demo --frames 10
 ```

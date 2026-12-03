@@ -56,6 +56,8 @@ struct BoxCollider2DComponent {
   engine::math::Vector2 size{32.0f, 32.0f};
   engine::math::Vector2 offset{0.0f, 0.0f};
   bool is_trigger = false;
+  std::uint32_t layer = 0x00000001u;
+  std::uint32_t mask = 0xFFFFFFFFu;
 };
 
 struct HealthComponent {

@@ -57,6 +57,18 @@ void GlfwWindow::Initialize(const WindowProps& props) {
   SetVSync(is_vsync_);
   engine::input::Input::SetTargetWindow(this);
 
+  glfwSetCharCallback(window_, [](GLFWwindow*, unsigned int codepoint) {
+    if (codepoint >= 32u && codepoint <= 126u) {
+      engine::input::Input::PushChar(static_cast<char>(codepoint));
+    }
+  });
+  glfwSetKeyCallback(window_, [](GLFWwindow*, int key, int, int action, int) {
+    if (key == GLFW_KEY_BACKSPACE &&
+        (action == GLFW_PRESS || action == GLFW_REPEAT)) {
+      engine::input::Input::PushChar('\b');
+    }
+  });
+
   ENGINE_LOG_INFO("Window initialized successfully.");
 }
 

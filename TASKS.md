@@ -26,9 +26,9 @@ _No feature specs currently in flight. To start an item below, `orchestrator` cr
 ### Milestone 13: Production In-Game UI & Physics
 | ID | Feature | Planned Spec | Status | Deps |
 | :--- | :--- | :--- | :--- | :--- |
-| `UI-02` | Anchored UI layout, 9-Slice sprites, widgets & focus nav | `docs/specs/responsive-ui-widgets.md` | `TODO` | `UI-01` |
-| `PHYS-02` | Collision layers/masks, enter/exit callbacks & `Raycast2D` | `docs/specs/collision-layers-raycast.md` | `TODO` | `ECS-03` |
-| `REND-09` | `Camera2D` component (follow, deadzone, bounds, screen shake) | `docs/specs/camera-2d-component.md` | `TODO` | `CORE-01`, `ECS-03` |
+| `UI-02` | Anchored UI layout, 9-Slice sprites, widgets & focus nav | `docs/specs/responsive-ui-widgets.md` | `DONE` | `UI-01` |
+| `PHYS-02` | Collision layers/masks, enter/exit callbacks & `Raycast2D` | `docs/specs/collision-layers-raycast.md` | `DONE` | `ECS-03` |
+| `REND-09` | `Camera2D` component (follow, deadzone, bounds, screen shake) | `docs/specs/camera-2d-component.md` | `DONE` | `CORE-01`, `ECS-03` |
 
 ### Milestone 14: Pro Editor Workflow
 | ID | Feature | Planned Spec | Status | Deps |
@@ -40,6 +40,7 @@ _No feature specs currently in flight. To start an item below, `orchestrator` cr
 ---
 
 ## 3. Latest Handoff Summary
+* **2026-12-02 (Milestone 13 — `feat/milestone-13-ui-physics-camera`)**: Completed `UI-02` (`AnchorRect`, `NineSlicePanel`, `ProgressBar`, `Slider`, `Toggle`, `TextInput`, keyboard focus nav + GLFW char callback), `PHYS-02` (collision layers/masks, stateful `collision_enter`/`exit` & `trigger_enter`/`exit` `EntityEvents`, `Raycast2D`, `OverlapCircle`, `OverlapBox` + Lua bindings), and `REND-09` (`Camera2DComponent` / `Camera2DSystem` with deadzone follow, bounds clamping, zoom, trauma shake, and `ScreenToWorld`/`WorldToScreen`). Added `make m13-demo`, 5 unit tests (**84/84 passing**), ADR 0009, and synced wiki docs.
 * **2026-12-02 (Milestone 12)**: Completed `REND-06` (`Material2D` presets + hot-reload), `REND-07` (`ParticleEmitterComponent` / `ParticleSystem`), `REND-08` (`TilemapComponent` + greedy merged AABB colliders), `REND-10` (multi-row `SpriteAnimation` + `AnimationSystem` + `"anim_finished"` events), and `AUD-02` (`miniaudio` real-time mixer with null fallback). Added `make m12-demo`, 5 unit tests (**79/79 passing**), ADR 0008, and synced wiki docs.
 * **2026-12-01 (`chore/agentic-infra-v2`)**: Consolidated `.agents/agents/` to 4 roles (`orchestrator`, `systems`, `coding`, `reviewer`), added `docs/specs/` state machine, `REVIEW.md`, `scripts/check_spec_gate.sh`, `.github/workflows/ci.yml`, and archived Milestones 0–11 to `docs/archive/tasks_archive.md`.
-* **Next Action**: Plan & execute **Milestone 13: Production In-Game UI & Physics** (`UI-02`, `PHYS-02`, `REND-09`).
+* **Next Action**: Review & merge `feat/milestone-13-ui-physics-camera`, then proceed to **Milestone 14: Pro Editor Workflow** (`EDIT-07`, `EDIT-08`, `EDIT-09`).
