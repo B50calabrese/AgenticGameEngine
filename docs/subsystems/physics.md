@@ -97,6 +97,6 @@ engine::physics::StepPhysics2D(registry, 1.0f / 60.0f);
 ## 4. Invariants, Threading & Memory Ownership
 
 1. **Main-Thread Execution**: `StepPhysics2D` mutates `Transform2DComponent` and `RigidBody2DComponent` pools directly and must be invoked on the simulation thread without concurrent structural edits to the `Registry`.
-2. **Zero Persistent State**: `StepPhysics2D` owns no heap state across frames; all simulation state lives in ECS components.
+2. **Contact Pair Cache**: `StepPhysics2D` tracks active overlapping collider pairs per `Registry` to fire edge-triggered `enter`/`exit` entity events. Call `ResetPhysicsContacts(registry)` whenever clearing or resetting a scene in-place without destroying the `Registry`.
 3. **Static vs. Dynamic Colliders**: Static geometry only needs `Transform2DComponent` and `BoxCollider2DComponent` (with `is_trigger = false`). Kinematic moving obstacles can add `RigidBody2DComponent` with `is_kinematic = true`.
 4. **Coordinate Convention**: Positive Y is upward; gravity applies `-400.0f * gravity_scale * dt` to `velocity.y`.

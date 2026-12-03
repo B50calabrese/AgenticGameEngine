@@ -91,6 +91,8 @@ Calling `lua.RegisterEngineBindings()` creates the global `engine` table with th
 | `engine.is_colliding` | `engine.is_colliding(entity_a, entity_b) -> bool` | Performs an AABB overlap test between two entities possessing both `Transform2DComponent` and `BoxCollider2DComponent` (including triggers). |
 | `engine.play_anim` | `engine.play_anim(entity_id, clip_name [, force_restart]) -> bool` | Delegates to `AnimationSystem::PlayClip` (`force_restart` defaults to `false`). Returns `true` if `clip_name` exists on `entity_id` and was activated. |
 | `engine.get_anim` | `engine.get_anim(entity_id) -> string` | Returns the active animation clip name via `AnimationSystem::GetCurrentClip` (`""` if none or unbound). |
+| `engine.raycast` | `engine.raycast(ox, oy, dx, dy, max_dist [, mask]) -> hit [, entity_id, hx, hy, dist]` | Casts a 2D ray via `Raycast2D` against colliders matching `mask` (defaults to `0xFFFFFFFF`). |
+| `engine.overlap_circle` | `engine.overlap_circle(cx, cy, radius [, mask]) -> table` | Returns a 1-indexed Lua array of `EntityId`s intersecting `(cx, cy, radius)` matching `mask`. |
 
 ### Hierarchy & Entity Events **(Registry)** (`ECS-04`)
 | Lua Hook | Signature | Description |
