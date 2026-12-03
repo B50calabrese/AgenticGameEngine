@@ -89,6 +89,7 @@ struct RendererData {
   std::shared_ptr<VertexArray> vertex_array;
   std::shared_ptr<VertexBuffer> vertex_buffer;
   std::shared_ptr<Shader> shader;
+  std::shared_ptr<Material2D> active_material;
   std::shared_ptr<Texture2D> white_texture;
 
   std::vector<PrimitiveVertex> vertex_buffer_cpu;
@@ -201,6 +202,7 @@ void PrimitiveRenderer::Shutdown() {
   s_data.white_texture.reset();
   s_data.vertex_array.reset();
   s_data.vertex_buffer.reset();
+  s_data.active_material.reset();
   s_data.shader.reset();
   s_data.vertex_buffer_cpu.clear();
   s_data.index_count = 0;
@@ -258,12 +260,27 @@ void PrimitiveRenderer::Flush() {
     }
   }
 
-  s_data.shader->Bind();
-  s_data.shader->SetMat4("u_ViewProjection", s_data.current_view_projection);
+  if (s_data.active_material && s_data.active_material->GetShader()) {
+    s_data.active_material->Apply(s_data.current_view_projection);
+  } else {
+    s_data.shader->Bind();
+    s_data.shader->SetMat4("u_ViewProjection", s_data.current_view_projection);
+  }
 
   RenderCommand::DrawIndexed(s_data.vertex_array, s_data.index_count);
   ++s_data.stats.draw_calls;
 }
+
+void PrimitiveRenderer::SetMaterial(
+    const std::shared_ptr<Material2D>& material) {
+  if (s_data.active_material == material) {
+    return;
+  }
+  NextBatch();
+  s_data.active_material = material;
+}
+
+void PrimitiveRenderer::ResetMaterial() { SetMaterial(nullptr); }
 
 void PrimitiveRenderer::NextBatch() {
   Flush();

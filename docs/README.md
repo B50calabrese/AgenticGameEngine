@@ -43,7 +43,8 @@ docs/
     ├── 0004-rendering-primitives-and-hardware-abstraction.md
     ├── 0005-linear-algebra-and-transform-primitives.md
     ├── 0006-polling-input-and-frame-timestep.md
-    └── 0007-ecs-hierarchy-and-entity-events.md
+    ├── 0007-ecs-hierarchy-and-entity-events.md
+    └── 0008-materials-particles-tilemaps-and-miniaudio.md
 ```
 
 ---
