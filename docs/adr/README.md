@@ -4,14 +4,18 @@ Architecture Decision Records capture important technical and design decisions, 
 
 ## Index of Records
 
-* [0001 - Record Architecture Decisions](file:///home/antonio/code/AgenticGameEngine/docs/adr/0001-record-architecture-decisions.md)
-* [0002 - Submodule-Friendly Modern CMake and Makefile Architecture](file:///home/antonio/code/AgenticGameEngine/docs/adr/0002-submodule-friendly-cmake-and-makefile.md)
-* [0003 - Abstract Window Interface and GLFW Backend](file:///home/antonio/code/AgenticGameEngine/docs/adr/0003-abstract-window-interface-and-glfw-backend.md)
-* [0004 - 2D Rendering Primitives & Hardware Abstraction Layer](file:///home/antonio/code/AgenticGameEngine/docs/adr/0004-rendering-primitives-and-hardware-abstraction.md)
-* [0005 - Linear Algebra & Spatial Transform Primitives](file:///home/antonio/code/AgenticGameEngine/docs/adr/0005-linear-algebra-and-transform-primitives.md)
-* [0006 - Polling Input Architecture & Frame Timestep Clock](file:///home/antonio/code/AgenticGameEngine/docs/adr/0006-polling-input-and-frame-timestep.md)
-* [0007 - ECS Object Trees & Hierarchical Entity Events](file:///home/antonio/code/AgenticGameEngine/docs/adr/0007-ecs-hierarchy-and-entity-events.md)
-* [0008 - 2D Materials, Pooled Particles, Greedy Tilemaps, Multi-Row Animation & Miniaudio Mixer](file:///home/antonio/code/AgenticGameEngine/docs/adr/0008-materials-particles-tilemaps-and-miniaudio.md)
+* [0001 - Record Architecture Decisions](0001-record-architecture-decisions.md)
+* [0002 - Submodule-Friendly Modern CMake and Makefile Architecture](0002-submodule-friendly-cmake-and-makefile.md)
+* [0003 - Abstract Window Interface and GLFW Backend](0003-abstract-window-interface-and-glfw-backend.md)
+* [0004 - 2D Rendering Primitives & Hardware Abstraction Layer](0004-rendering-primitives-and-hardware-abstraction.md)
+* [0005 - Linear Algebra & Spatial Transform Primitives](0005-linear-algebra-and-transform-primitives.md)
+* [0006 - Polling Input Architecture & Frame Timestep Clock](0006-polling-input-and-frame-timestep.md)
+* [0007 - ECS Object Trees & Hierarchical Entity Events](0007-ecs-hierarchy-and-entity-events.md)
+* [0008 - Sparse-Set ECS Architecture & Generational Entities](0008-sparse-set-ecs-architecture.md)
+* [0009 - Embedded Lua 5.4 Scripting, Opaque VM Isolation & Per-Entity `_ENV` Sandboxes](0009-lua-scripting-and-ecs-bindings.md)
+* [0010 - Lightweight Stateless 2D AABB Physics & Kinematics Model](0010-2d-physics-and-collision-model.md)
+* [0011 - Line-Oriented Key-Value Serialization for Save States, Projects & Scenes](0011-scene-project-and-save-serialization.md)
+* [0012 - Dual-Tier Immediate-Mode In-Game UI, Debug HUD & Editor Dear ImGui Isolation](0012-immediate-mode-ui-and-debug-overlay.md)
 
 ## ADR Workflow
 

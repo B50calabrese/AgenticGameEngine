@@ -133,6 +133,10 @@ target_link_libraries(hierarchy_test
         GTest::gtest_main
 )
 
+add_executable(physics_test
+    physics_test.cpp
+)
+target_link_libraries(physics_test
 add_executable(m12_test
     m12_test.cpp
 )
@@ -158,4 +162,5 @@ gtest_discover_tests(audio_serialization_test)
 gtest_discover_tests(debug_test)
 gtest_discover_tests(m11_test)
 gtest_discover_tests(hierarchy_test)
+gtest_discover_tests(physics_test)
 gtest_discover_tests(m12_test)
