@@ -59,7 +59,7 @@ Executes one physics simulation step of duration `dt` (seconds) in three phases:
 - **Spatial Queries**:
   - `RaycastHit2D Raycast2D(registry, origin, direction, max_distance, mask, ignore)` (slab intersection returning hit point, surface normal, distance, and entity; also `engine.raycast(...)` in Lua).
   - `OverlapCircle(registry, center, radius, mask)` (also `engine.overlap_circle(...)` in Lua) and `OverlapBox(registry, min_pt, max_pt, mask)`.
-- **Validation**: `tests/m13_test.cpp` and `make m13-demo` (see [ADR 0009](../adr/0009-responsive-ui-physics-queries-and-camera2d.md)).
+- **Validation**: `tests/m13_test.cpp` and `make m13-demo` (see [ADR 0014](../adr/0014-responsive-ui-physics-queries-and-camera2d.md)).
 
 ---
 

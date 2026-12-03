@@ -16,10 +16,8 @@ namespace {
 
 struct ColliderEntry {
   engine::ecs::EntityId id = engine::ecs::kNullEntity;
-  float x = 0.0f;
-  float y = 0.0f;
-  float w = 0.0f;
-  float h = 0.0f;
+  engine::math::Vector2 offset{0.0f, 0.0f};
+  engine::math::Vector2 size{0.0f, 0.0f};
   bool is_trigger = false;
   std::uint32_t layer = 1u;
   std::uint32_t mask = 0xFFFFFFFFu;
@@ -57,6 +55,10 @@ void ResetPhysicsContacts(const engine::ecs::Registry& registry) {
 }
 
 void StepPhysics2D(engine::ecs::Registry& registry, float dt) {
+  if (dt < 0.0f) {
+    return;
+  }
+
   // 1. Integrate velocities & gravity
   registry
       .GetView<engine::ecs::Transform2DComponent,
@@ -70,37 +72,48 @@ void StepPhysics2D(engine::ecs::Registry& registry, float dt) {
         }
       });
 
-  // 2. Collect all colliders (solid + trigger)
+  // 2. Collect all colliders (solid + trigger) storing offset/size so live
+  // transforms can be queried during resolution.
   std::vector<ColliderEntry> all_colliders;
   registry
       .GetView<engine::ecs::Transform2DComponent,
                engine::ecs::BoxCollider2DComponent>()
       .Each([&](engine::ecs::EntityId eid,
-                const engine::ecs::Transform2DComponent& tf,
+                const engine::ecs::Transform2DComponent&,
                 const engine::ecs::BoxCollider2DComponent& bc) {
-        all_colliders.push_back({eid, tf.position.x + bc.offset.x,
-                                 tf.position.y + bc.offset.y, bc.size.x,
-                                 bc.size.y, bc.is_trigger, bc.layer, bc.mask});
+        all_colliders.push_back(
+            {eid, bc.offset, bc.size, bc.is_trigger, bc.layer, bc.mask});
       });
 
   // 3. Detect overlapping pairs before solid push-out so solid enter/exit fires
   std::unordered_map<std::uint64_t, bool> current_pairs;
   for (std::size_t i = 0; i < all_colliders.size(); ++i) {
     const auto& a = all_colliders[i];
+    const auto& tfa =
+        registry.GetComponent<engine::ecs::Transform2DComponent>(a.id);
+    const float ax = tfa.position.x + a.offset.x;
+    const float ay = tfa.position.y + a.offset.y;
+
     for (std::size_t j = i + 1; j < all_colliders.size(); ++j) {
       const auto& b = all_colliders[j];
       if (!LayersInteract(a, b)) {
         continue;
       }
-      const bool overlaps = a.x < b.x + b.w && a.x + a.w > b.x &&
-                            a.y < b.y + b.h && a.y + a.h > b.y;
+      const auto& tfb =
+          registry.GetComponent<engine::ecs::Transform2DComponent>(b.id);
+      const float bx = tfb.position.x + b.offset.x;
+      const float by = tfb.position.y + b.offset.y;
+
+      const bool overlaps = ax < bx + b.size.x && ax + a.size.x > bx &&
+                            ay < by + b.size.y && ay + a.size.y > by;
       if (overlaps) {
         current_pairs[MakePairKey(a.id, b.id)] = (a.is_trigger || b.is_trigger);
       }
     }
   }
 
-  // 4. Resolve dynamic RigidBody2D against non-trigger, layer-matching colliders
+  // 4. Resolve dynamic RigidBody2D against non-trigger, layer-matching
+  // colliders using live transforms.
   registry
       .GetView<engine::ecs::Transform2DComponent,
                engine::ecs::RigidBody2DComponent,
@@ -112,31 +125,39 @@ void StepPhysics2D(engine::ecs::Registry& registry, float dt) {
         if (rb.is_kinematic || bc.is_trigger) {
           return;
         }
-        const ColliderEntry self{eid,      0.0f,         0.0f,     bc.size.x,
-                                 bc.size.y, bc.is_trigger, bc.layer, bc.mask};
+        const ColliderEntry self{eid,      bc.offset, bc.size,
+                                 bc.is_trigger, bc.layer, bc.mask};
         for (const auto& other : all_colliders) {
           if (other.id == eid || other.is_trigger ||
               !LayersInteract(self, other)) {
             continue;
           }
+          const auto& other_tf =
+              registry.GetComponent<engine::ecs::Transform2DComponent>(
+                  other.id);
+          const float ox_pos = other_tf.position.x + other.offset.x;
+          const float oy_pos = other_tf.position.y + other.offset.y;
+
           const float ax = tf.position.x + bc.offset.x;
           const float ay = tf.position.y + bc.offset.y;
           const float aw = bc.size.x;
           const float ah = bc.size.y;
 
-          const float ox = std::min(ax + aw, other.x + other.w) -
-                           std::max(ax, other.x);
-          const float oy = std::min(ay + ah, other.y + other.h) -
-                           std::max(ay, other.y);
+          const float ox = std::min(ax + aw, ox_pos + other.size.x) -
+                           std::max(ax, ox_pos);
+          const float oy = std::min(ay + ah, oy_pos + other.size.y) -
+                           std::max(ay, oy_pos);
           if (ox > 0.0f && oy > 0.0f) {
             if (ox < oy) {
               const float dir =
-                  (ax + aw * 0.5f < other.x + other.w * 0.5f) ? -1.0f : 1.0f;
+                  (ax + aw * 0.5f < ox_pos + other.size.x * 0.5f) ? -1.0f
+                                                                  : 1.0f;
               tf.position.x += dir * ox;
               rb.velocity.x = 0.0f;
             } else {
               const float dir =
-                  (ay + ah * 0.5f < other.y + other.h * 0.5f) ? -1.0f : 1.0f;
+                  (ay + ah * 0.5f < oy_pos + other.size.y * 0.5f) ? -1.0f
+                                                                  : 1.0f;
               tf.position.y += dir * oy;
               rb.velocity.y = 0.0f;
             }
@@ -184,8 +205,8 @@ RaycastHit2D Raycast2D(const engine::ecs::Registry& registry,
                        float max_distance, std::uint32_t mask,
                        engine::ecs::EntityId ignore) {
   RaycastHit2D best;
-  const float len = std::sqrt(direction.x * direction.x +
-                              direction.y * direction.y);
+  const float len =
+      std::sqrt(direction.x * direction.x + direction.y * direction.y);
   if (len < 1e-6f || max_distance <= 0.0f) {
     return best;
   }

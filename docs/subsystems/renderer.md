@@ -214,4 +214,4 @@ For automated headless testing:
 ./build/demos/m12_demo --frames 10
 ```
 
-* **Related ADRs**: [ADR 0004 - Rendering Primitives & HAL](../adr/0004-rendering-primitives-and-hardware-abstraction.md), [ADR 0008 - Materials, Particles, Tilemaps & Miniaudio](../adr/0008-materials-particles-tilemaps-and-miniaudio.md)
+* **Related ADRs**: [ADR 0004 - Rendering Primitives & HAL](../adr/0004-rendering-primitives-and-hardware-abstraction.md), [ADR 0013 - Materials, Particles, Tilemaps & Miniaudio](../adr/0013-materials-particles-tilemaps-and-miniaudio.md), [ADR 0014 - Responsive UI, Physics Queries & Camera2D](../adr/0014-responsive-ui-physics-queries-and-camera2d.md)

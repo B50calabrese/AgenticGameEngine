@@ -44,8 +44,13 @@ docs/
     ├── 0005-linear-algebra-and-transform-primitives.md
     ├── 0006-polling-input-and-frame-timestep.md
     ├── 0007-ecs-hierarchy-and-entity-events.md
-    ├── 0008-materials-particles-tilemaps-and-miniaudio.md
-    └── 0009-responsive-ui-physics-queries-and-camera2d.md
+    ├── 0008-sparse-set-ecs-architecture.md
+    ├── 0009-lua-scripting-and-ecs-bindings.md
+    ├── 0010-2d-physics-and-collision-model.md
+    ├── 0011-scene-project-and-save-serialization.md
+    ├── 0012-immediate-mode-ui-and-debug-overlay.md
+    ├── 0013-materials-particles-tilemaps-and-miniaudio.md
+    └── 0014-responsive-ui-physics-queries-and-camera2d.md
 ```
 
 ---

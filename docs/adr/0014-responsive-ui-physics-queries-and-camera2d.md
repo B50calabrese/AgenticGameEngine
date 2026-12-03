@@ -1,4 +1,4 @@
-# ADR 0009: Responsive UI Widgets, Physics Layers & Spatial Queries, and Camera2D
+# ADR 0014: Responsive UI Widgets, Physics Layers & Spatial Queries, and Camera2D
 
 * **Status**: Accepted
 * **Date**: 2026-12-02

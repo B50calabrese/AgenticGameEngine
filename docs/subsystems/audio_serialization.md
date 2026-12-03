@@ -31,7 +31,7 @@ Uses opaque `SoundHandle` identifiers (`id != 0` indicates a valid handle):
 ### Headless CI Fallback (`ma_backend_null`)
 When no hardware audio device is available (such as headless Linux CI containers), `AudioEngine::Initialize()` automatically falls back to `miniaudio`'s `ma_backend_null` device (`IsUsingNullBackend() == true`). All sound loading, voice tracking, volume/pitch calls, and tests execute deterministically without error.
 
-* **Related ADR**: [ADR 0008 - Materials, Particles, Tilemaps & Miniaudio](../adr/0008-materials-particles-tilemaps-and-miniaudio.md)
+* **Related ADR**: [ADR 0013 - Materials, Particles, Tilemaps & Miniaudio](../adr/0013-materials-particles-tilemaps-and-miniaudio.md)
 
 ---
 
