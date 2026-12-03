@@ -16,6 +16,8 @@ Architecture Decision Records capture important technical and design decisions, 
 * [0010 - Lightweight Stateless 2D AABB Physics & Kinematics Model](0010-2d-physics-and-collision-model.md)
 * [0011 - Line-Oriented Key-Value Serialization for Save States, Projects & Scenes](0011-scene-project-and-save-serialization.md)
 * [0012 - Dual-Tier Immediate-Mode In-Game UI, Debug HUD & Editor Dear ImGui Isolation](0012-immediate-mode-ui-and-debug-overlay.md)
+* [0013 - 2D Materials, Pooled Particles, Greedy Tilemaps, Multi-Row Animation & Miniaudio Mixer](0013-materials-particles-tilemaps-and-miniaudio.md)
+* [0014 - Responsive UI Widgets, Physics Layers & Spatial Queries, and Camera2D](0014-responsive-ui-physics-queries-and-camera2d.md)
 
 ## ADR Workflow
 

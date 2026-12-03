@@ -7,8 +7,10 @@
 #include "engine/renderer/texture.h"
 #include "engine/ui/rect.h"
 
+#include <cstddef>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace engine::ui {
 
@@ -17,27 +19,20 @@ struct ButtonStyle {
   engine::renderer::Color hover_color = engine::renderer::Color(0.32f, 0.36f, 0.45f, 1.0f);
   engine::renderer::Color active_color = engine::renderer::Color(0.16f, 0.18f, 0.24f, 1.0f);
   engine::renderer::Color border_color = engine::renderer::Color(0.55f, 0.60f, 0.70f, 1.0f);
+  engine::renderer::Color focus_border_color = engine::renderer::Color(0.95f, 0.80f, 0.25f, 1.0f);
   engine::renderer::Color text_color = engine::renderer::Color::White();
   std::shared_ptr<engine::renderer::Texture2D> texture = nullptr;
 };
 
 /**
- * @brief Lightweight immediate-mode 2D UI context for panels, labels, buttons,
- *        and mouse hit-testing (hover, click, drag).
+ * @brief Immediate-mode 2D UI context supporting anchored layouts, 9-Slice
+ * panels, labels, buttons, progress bars, sliders, toggles, text inputs,
+ * mouse hit-testing, and keyboard/gamepad focus navigation.
  */
 class UIContext {
  public:
-  /**
-   * @brief Begins a UI frame by polling engine::input::Input.
-   * @param viewport_height Used to convert top-left window mouse Y to bottom-left UI Y.
-   */
   void BeginFrame(float viewport_height);
-
-  /**
-   * @brief Begins a UI frame with explicit mouse state (useful for headless tests).
-   */
   void BeginFrame(const engine::math::Vector2& mouse_pos, bool mouse_down);
-
   void EndFrame();
 
   bool IsHovered(const Rect& bounds) const;
@@ -50,6 +45,15 @@ class UIContext {
              float border_thickness = 1.0f,
              const std::shared_ptr<engine::renderer::Texture2D>& texture = nullptr) const;
 
+  /**
+   * @brief Draws a 9-Slice scaled texture panel preserving crisp corner/edge
+   * border proportions at any destination size.
+   */
+  void NineSlicePanel(const Rect& bounds,
+                      const std::shared_ptr<engine::renderer::Texture2D>& texture,
+                      const NineSliceBorder& border,
+                      const engine::renderer::Color& tint = engine::renderer::Color::White()) const;
+
   void Label(const std::string& text, const engine::math::Vector2& position,
              const std::shared_ptr<engine::renderer::Font>& font,
              const engine::renderer::Color& color = engine::renderer::Color::White()) const;
@@ -57,6 +61,32 @@ class UIContext {
   bool Button(const std::string& id, const Rect& bounds, const std::string& label,
               const std::shared_ptr<engine::renderer::Font>& font,
               const ButtonStyle& style = ButtonStyle{});
+
+  void ProgressBar(
+      const Rect& bounds, float value_01,
+      const engine::renderer::Color& fill_color = engine::renderer::Color(0.24f, 0.82f, 0.45f,
+                                                                          1.0f),
+      const engine::renderer::Color& bg_color = engine::renderer::Color(0.14f, 0.16f, 0.22f, 1.0f),
+      const engine::renderer::Color& border_color = engine::renderer::Color(0.55f, 0.60f, 0.70f,
+                                                                            1.0f)) const;
+
+  bool Slider(const std::string& id, const Rect& bounds, float* value, float min_val, float max_val,
+              const std::string& label, const std::shared_ptr<engine::renderer::Font>& font);
+
+  bool Toggle(const std::string& id, const Rect& bounds, bool* value, const std::string& label,
+              const std::shared_ptr<engine::renderer::Font>& font);
+
+  bool TextInput(const std::string& id, const Rect& bounds, std::string* buffer,
+                 std::size_t max_len, const std::shared_ptr<engine::renderer::Font>& font);
+
+  // Keyboard / gamepad focus navigation
+  void FocusNext();
+  void FocusPrev();
+  void ActivateFocused();
+  void SetFocusedId(const std::string& id);
+  const std::string& GetFocusedId() const {
+    return focused_id_;
+  }
 
   const engine::math::Vector2& GetMousePosition() const {
     return mouse_pos_;
@@ -66,11 +96,18 @@ class UIContext {
   }
 
  private:
+  void RegisterFocusable(const std::string& id);
+
   engine::math::Vector2 mouse_pos_{0.0f, 0.0f};
   engine::math::Vector2 prev_mouse_pos_{0.0f, 0.0f};
   bool mouse_down_ = false;
   bool prev_mouse_down_ = false;
   std::string active_id_;
+  std::string focused_id_;
+  bool activate_focused_ = false;
+  std::string frame_typed_chars_;
+  std::vector<std::string> focus_order_;
+  std::vector<std::string> prev_focus_order_;
 };
 
 }  // namespace engine::ui

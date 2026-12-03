@@ -33,6 +33,7 @@
 #include "engine/physics/physics_2d.h"
 #include "engine/platform/window.h"
 #include "engine/renderer/buffer.h"
+#include "engine/renderer/camera_2d.h"
 #include "engine/renderer/color.h"
 #include "engine/renderer/framebuffer.h"
 #include "engine/renderer/material.h"

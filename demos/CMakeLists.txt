@@ -198,3 +198,12 @@ target_link_libraries(m12_demo
     PRIVATE
         engine::engine
 )
+
+# Milestone 13 Production UI, Physics & Camera2D Demo
+add_executable(m13_demo
+    m13_demo/main.cpp
+)
+target_link_libraries(m13_demo
+    PRIVATE
+        engine::engine
+)

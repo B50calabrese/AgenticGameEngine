@@ -1,14 +1,14 @@
 #ifndef ENGINE_RENDERER_TILEMAP_H_
 #define ENGINE_RENDERER_TILEMAP_H_
 
+#include "engine/math/vector2.h"
+#include "engine/renderer/color.h"
+#include "engine/renderer/texture.h"
+
 #include <memory>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
-
-#include "engine/math/vector2.h"
-#include "engine/renderer/color.h"
-#include "engine/renderer/texture.h"
 
 namespace engine::renderer {
 
@@ -74,9 +74,9 @@ class TilemapSystem {
    * @brief Merges adjacent solid tiles horizontally and vertically into minimal
    * world-space AABB rectangles.
    */
-  static std::vector<TileColliderRect> BakeMergedColliders(
-      const TilemapComponent& map,
-      const engine::math::Vector2& origin = {0.0f, 0.0f});
+  static std::vector<TileColliderRect> BakeMergedColliders(const TilemapComponent& map,
+                                                           const engine::math::Vector2& origin = {
+                                                               0.0f, 0.0f});
 
   /**
    * @brief Renders all non-empty tiles in a single PrimitiveRenderer batch.

@@ -82,6 +82,7 @@ add_library(engine STATIC
     src/engine/math/transform.cpp
     src/engine/physics/physics_2d.cpp
     src/engine/platform/glfw_window.cpp
+    src/engine/renderer/camera_2d.cpp
     src/engine/renderer/material.cpp
     src/engine/renderer/opengl_buffer.cpp
     src/engine/renderer/opengl_framebuffer.cpp

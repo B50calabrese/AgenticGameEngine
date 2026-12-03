@@ -50,7 +50,16 @@ Executes one physics simulation step of duration `dt` (seconds) in three phases:
 | :--- | :--- | :--- | :--- |
 | `size` | `engine::math::Vector2` | `{32.0f, 32.0f}` | Width and height of the axis-aligned bounding box. |
 | `offset` | `engine::math::Vector2` | `{0.0f, 0.0f}` | Local offset added to `Transform2DComponent::position` to compute world-space AABB origin. |
-| `is_trigger` | `bool` | `false` | When `true`, excluded from solid collision resolution (can still be queried for overlap, e.g. via `engine.is_colliding` in Lua). |
+| `is_trigger` | `bool` | `false` | When `true`, excluded from solid push-out and emits `"trigger_enter"` / `"trigger_exit"` events via `Registry::Events()`. |
+| `layer` | `std::uint32_t` | `0x00000001u` | Bitmask identifying which collision layer(s) this collider belongs to. |
+| `mask` | `std::uint32_t` | `0xFFFFFFFFu` | Bitmask specifying which layers this collider interacts with (`(A.layer & B.mask) && (B.layer & A.mask)`). |
+
+### D. Spatial Queries & Contact Events (`PHYS-02`)
+- **Contact Events**: `StepPhysics2D` tracks active overlapping pairs per `Registry` and emits `"collision_enter"`, `"collision_exit"`, `"trigger_enter"`, and `"trigger_exit"` via `registry.Events().EmitTo(...)` (payload = other `EntityId`). Call `ResetPhysicsContacts(registry)` when resetting a scene in-place.
+- **Spatial Queries**:
+  - `RaycastHit2D Raycast2D(registry, origin, direction, max_distance, mask, ignore)` (slab intersection returning hit point, surface normal, distance, and entity; also `engine.raycast(...)` in Lua).
+  - `OverlapCircle(registry, center, radius, mask)` (also `engine.overlap_circle(...)` in Lua) and `OverlapBox(registry, min_pt, max_pt, mask)`.
+- **Validation**: `tests/m13_test.cpp` and `make m13-demo` (see [ADR 0014](../adr/0014-responsive-ui-physics-queries-and-camera2d.md)).
 
 ---
 
@@ -88,6 +97,6 @@ engine::physics::StepPhysics2D(registry, 1.0f / 60.0f);
 ## 4. Invariants, Threading & Memory Ownership
 
 1. **Main-Thread Execution**: `StepPhysics2D` mutates `Transform2DComponent` and `RigidBody2DComponent` pools directly and must be invoked on the simulation thread without concurrent structural edits to the `Registry`.
-2. **Zero Persistent State**: `StepPhysics2D` owns no heap state across frames; all simulation state lives in ECS components.
+2. **Contact Pair Cache**: `StepPhysics2D` tracks active overlapping collider pairs per `Registry` to fire edge-triggered `enter`/`exit` entity events. Call `ResetPhysicsContacts(registry)` whenever clearing or resetting a scene in-place without destroying the `Registry`.
 3. **Static vs. Dynamic Colliders**: Static geometry only needs `Transform2DComponent` and `BoxCollider2DComponent` (with `is_trigger = false`). Kinematic moving obstacles can add `RigidBody2DComponent` with `is_kinematic = true`.
 4. **Coordinate Convention**: Positive Y is upward; gravity applies `-400.0f * gravity_scale * dt` to `velocity.y`.

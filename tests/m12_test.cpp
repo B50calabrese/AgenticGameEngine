@@ -1,8 +1,3 @@
-#include <gtest/gtest.h>
-
-#include <string>
-#include <vector>
-
 #include "engine/audio/audio_engine.h"
 #include "engine/ecs/animation_system.h"
 #include "engine/ecs/components.h"
@@ -10,6 +5,11 @@
 #include "engine/renderer/material.h"
 #include "engine/renderer/particle_system.h"
 #include "engine/renderer/tilemap.h"
+
+#include <string>
+#include <vector>
+
+#include <gtest/gtest.h>
 
 TEST(MaterialTest, UniformStorageAndDefaults) {
   engine::renderer::Material2D mat(nullptr, "UnitTestMat");
@@ -25,10 +25,8 @@ TEST(MaterialTest, UniformStorageAndDefaults) {
 TEST(ParticleSystemTest, BurstEmissionAndLifetimeExpiry) {
   engine::ecs::Registry reg;
   const auto e = reg.CreateEntity();
-  reg.AddComponent<engine::ecs::Transform2DComponent>(
-      e, engine::math::Vector2(100.0f, 200.0f));
-  auto& emitter =
-      reg.AddComponent<engine::renderer::ParticleEmitterComponent>(e);
+  reg.AddComponent<engine::ecs::Transform2DComponent>(e, engine::math::Vector2(100.0f, 200.0f));
+  auto& emitter = reg.AddComponent<engine::renderer::ParticleEmitterComponent>(e);
   emitter.config.max_particles = 32;
   emitter.config.emit_rate = 0.0f;
   emitter.config.min_lifetime = 0.2f;
@@ -96,9 +94,9 @@ TEST(AnimationSystemTest, NonLoopingClipEmitsAnimFinishedAndTransitions) {
   sp.clips["attack"] = attack;
 
   std::vector<std::string> finished_clips;
-  reg.Events().Subscribe(
-      hero, "anim_finished",
-      [&](engine::ecs::EntityEvent& ev) { finished_clips.push_back(ev.payload); });
+  reg.Events().Subscribe(hero, "anim_finished", [&](engine::ecs::EntityEvent& ev) {
+    finished_clips.push_back(ev.payload);
+  });
 
   ASSERT_TRUE(engine::ecs::AnimationSystem::PlayClip(reg, hero, "attack"));
   EXPECT_EQ(engine::ecs::AnimationSystem::GetCurrentClip(reg, hero), "attack");
@@ -127,8 +125,7 @@ TEST(AudioEngineTest, MiniaudioInitLoadVolumeAndShutdown) {
   EXPECT_TRUE(sfx.IsValid());
   engine::audio::AudioEngine::PlaySfx(sfx, 0.8f, 1.2f);
 
-  EXPECT_TRUE(engine::audio::AudioEngine::PlayMusic("procedural_m12_bgm", true,
-                                                    0.4f));
+  EXPECT_TRUE(engine::audio::AudioEngine::PlayMusic("procedural_m12_bgm", true, 0.4f));
   EXPECT_TRUE(engine::audio::AudioEngine::IsMusicPlaying());
   engine::audio::AudioEngine::SetMusicVolume(0.25f);
   engine::audio::AudioEngine::StopMusic();

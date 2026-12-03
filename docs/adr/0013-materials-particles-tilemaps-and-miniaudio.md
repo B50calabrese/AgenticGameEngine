@@ -1,4 +1,4 @@
-# ADR 0008: 2D Materials, Pooled Particles, Greedy Tilemaps, Multi-Row Animation & Miniaudio Mixer
+# ADR 0013: 2D Materials, Pooled Particles, Greedy Tilemaps, Multi-Row Animation & Miniaudio Mixer
 
 * **Status**: Accepted
 * **Date**: 2026-12-02

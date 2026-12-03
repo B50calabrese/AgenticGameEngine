@@ -26,8 +26,7 @@ class AudioEngine {
   static bool IsInitialized();
 
   static SoundHandle LoadSound(const std::string& path);
-  static void PlaySfx(SoundHandle handle, float volume = 1.0f,
-                      float pitch = 1.0f);
+  static void PlaySfx(SoundHandle handle, float volume = 1.0f, float pitch = 1.0f);
 
   static bool PlayMusic(const std::string& path, bool loop = true, float volume = 1.0f);
   static void StopMusic();

@@ -1,9 +1,9 @@
 #ifndef ENGINE_RENDERER_SPRITE_ANIMATION_H_
 #define ENGINE_RENDERER_SPRITE_ANIMATION_H_
 
-#include <string>
-
 #include "engine/math/vector2.h"
+
+#include <string>
 
 namespace engine::renderer {
 

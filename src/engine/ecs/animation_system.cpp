@@ -4,8 +4,7 @@
 
 namespace engine::ecs {
 
-bool AnimationSystem::PlayClip(Registry& registry, EntityId entity,
-                               const std::string& clip_name,
+bool AnimationSystem::PlayClip(Registry& registry, EntityId entity, const std::string& clip_name,
                                bool force_restart) {
   auto* sprite = registry.TryGetComponent<SpriteComponent>(entity);
   if (sprite == nullptr) {
@@ -24,8 +23,7 @@ bool AnimationSystem::PlayClip(Registry& registry, EntityId entity,
   return true;
 }
 
-std::string AnimationSystem::GetCurrentClip(const Registry& registry,
-                                            EntityId entity) {
+std::string AnimationSystem::GetCurrentClip(const Registry& registry, EntityId entity) {
   const auto* sprite = registry.TryGetComponent<SpriteComponent>(entity);
   if (sprite == nullptr) {
     return "";
@@ -41,14 +39,12 @@ void AnimationSystem::Update(Registry& registry, float dt) {
   };
   std::vector<CompletedClip> completed;
 
-  registry.GetView<SpriteComponent>().Each(
-      [&](EntityId entity, SpriteComponent& sprite) {
-        sprite.animation.Update(dt);
-        if (sprite.animation.just_finished) {
-          completed.push_back(
-              {entity, sprite.current_clip, sprite.animation.next_clip});
-        }
-      });
+  registry.GetView<SpriteComponent>().Each([&](EntityId entity, SpriteComponent& sprite) {
+    sprite.animation.Update(dt);
+    if (sprite.animation.just_finished) {
+      completed.push_back({entity, sprite.current_clip, sprite.animation.next_clip});
+    }
+  });
 
   for (const auto& item : completed) {
     if (!registry.IsAlive(item.entity)) {

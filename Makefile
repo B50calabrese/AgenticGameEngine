@@ -91,6 +91,9 @@ hierarchy-demo: build
 m12-demo: build
 	./$(BUILD_DIR)/demos/m12_demo
 
+m13-demo: build
+	./$(BUILD_DIR)/demos/m13_demo
+
 format:
 	@if command -v clang-format >/dev/null 2>&1; then \
 		find include src tests demos -name "*.h" -o -name "*.cpp" | xargs clang-format -i; \

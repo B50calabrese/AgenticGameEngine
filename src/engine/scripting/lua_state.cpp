@@ -15,6 +15,7 @@ extern "C" {
 #include "engine/ecs/hierarchy.h"
 #include "engine/ecs/registry.h"
 #include "engine/input/input.h"
+#include "engine/physics/physics_2d.h"
 #include "engine/renderer/color.h"
 #include "engine/renderer/primitive_renderer.h"
 #include "engine/serialization/save_state.h"
@@ -351,8 +352,8 @@ int LuaPlayAnim(lua_State* L) {
   const auto eid = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
   const char* clip = luaL_checkstring(L, 2);
   const bool force_restart = lua_toboolean(L, 3) != 0;
-  const bool ok = engine::ecs::AnimationSystem::PlayClip(
-      *g_bound_registry, eid, clip, force_restart);
+  const bool ok =
+      engine::ecs::AnimationSystem::PlayClip(*g_bound_registry, eid, clip, force_restart);
   lua_pushboolean(L, ok ? 1 : 0);
   return 1;
 }
@@ -363,9 +364,49 @@ int LuaGetAnim(lua_State* L) {
     return 1;
   }
   const auto eid = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
-  const std::string clip =
-      engine::ecs::AnimationSystem::GetCurrentClip(*g_bound_registry, eid);
+  const std::string clip = engine::ecs::AnimationSystem::GetCurrentClip(*g_bound_registry, eid);
   lua_pushlstring(L, clip.data(), clip.size());
+  return 1;
+}
+
+int LuaRaycast(lua_State* L) {
+  if (g_bound_registry == nullptr) {
+    lua_pushboolean(L, 0);
+    return 1;
+  }
+  const float ox = static_cast<float>(luaL_checknumber(L, 1));
+  const float oy = static_cast<float>(luaL_checknumber(L, 2));
+  const float dx = static_cast<float>(luaL_checknumber(L, 3));
+  const float dy = static_cast<float>(luaL_checknumber(L, 4));
+  const float max_dist = static_cast<float>(luaL_checknumber(L, 5));
+  const std::uint32_t mask = static_cast<std::uint32_t>(luaL_optinteger(L, 6, 0xFFFFFFFF));
+  const auto hit =
+      engine::physics::Raycast2D(*g_bound_registry, {ox, oy}, {dx, dy}, max_dist, mask);
+  lua_pushboolean(L, hit.hit ? 1 : 0);
+  if (!hit.hit) {
+    return 1;
+  }
+  lua_pushinteger(L, static_cast<lua_Integer>(hit.entity));
+  lua_pushnumber(L, hit.point.x);
+  lua_pushnumber(L, hit.point.y);
+  lua_pushnumber(L, hit.distance);
+  return 5;
+}
+
+int LuaOverlapCircle(lua_State* L) {
+  lua_newtable(L);
+  if (g_bound_registry == nullptr) {
+    return 1;
+  }
+  const float cx = static_cast<float>(luaL_checknumber(L, 1));
+  const float cy = static_cast<float>(luaL_checknumber(L, 2));
+  const float radius = static_cast<float>(luaL_checknumber(L, 3));
+  const std::uint32_t mask = static_cast<std::uint32_t>(luaL_optinteger(L, 4, 0xFFFFFFFF));
+  const auto hits = engine::physics::OverlapCircle(*g_bound_registry, {cx, cy}, radius, mask);
+  for (std::size_t i = 0; i < hits.size(); ++i) {
+    lua_pushinteger(L, static_cast<lua_Integer>(hits[i]));
+    lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+  }
   return 1;
 }
 
@@ -987,6 +1028,12 @@ void LuaState::RegisterEngineBindings() {
 
   lua_pushcfunction(state_, LuaGetAnim);
   lua_setfield(state_, -2, "get_anim");
+
+  lua_pushcfunction(state_, LuaRaycast);
+  lua_setfield(state_, -2, "raycast");
+
+  lua_pushcfunction(state_, LuaOverlapCircle);
+  lua_setfield(state_, -2, "overlap_circle");
 
   auto push_key = [&](const char* name, engine::input::KeyCode k) {
     lua_pushinteger(state_, static_cast<lua_Integer>(k));

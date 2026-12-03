@@ -142,6 +142,17 @@ class Input {
    * @brief Clears all simulated key state overrides.
    */
   static void ClearSimulatedKeyStates();
+
+  /**
+   * @brief Appends a typed character (printable ASCII or '\b' for backspace) to
+   * the per-frame text input queue. Called by GLFW callbacks or unit tests.
+   */
+  static void PushChar(char c);
+
+  /**
+   * @brief Returns and clears all queued characters typed since the last call.
+   */
+  static std::string ConsumeTypedChars();
 };
 
 }  // namespace engine::input

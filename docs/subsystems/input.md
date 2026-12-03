@@ -76,6 +76,8 @@ Standard enums in `engine::input` match `GLFW_GAMEPAD_BUTTON_*` and `GLFW_GAMEPA
 | :--- | :--- | :--- |
 | `SetSimulatedKeyState` | `static void SetSimulatedKeyState(KeyCode key, bool pressed)` | Overrides a key state for deterministic headless unit tests without a window. |
 | `ClearSimulatedKeyStates` | `static void ClearSimulatedKeyStates()` | Clears all simulated key state overrides. |
+| `PushChar` | `static void PushChar(char c)` | Appends a typed ASCII character (or `'\b'` for backspace) to the per-frame text input queue. Wired automatically to `glfwSetCharCallback` / `glfwSetKeyCallback` in `GlfwWindow` and callable directly in headless UI tests. |
+| `ConsumeTypedChars` | `static std::string ConsumeTypedChars()` | Returns and clears all characters queued since the last call (consumed once per frame by `UIContext::BeginFrame`). |
 
 Related Core Timing:
 | Header | Type | Description |

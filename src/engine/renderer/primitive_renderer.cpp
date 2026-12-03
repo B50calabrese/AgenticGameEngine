@@ -271,8 +271,7 @@ void PrimitiveRenderer::Flush() {
   ++s_data.stats.draw_calls;
 }
 
-void PrimitiveRenderer::SetMaterial(
-    const std::shared_ptr<Material2D>& material) {
+void PrimitiveRenderer::SetMaterial(const std::shared_ptr<Material2D>& material) {
   if (s_data.active_material == material) {
     return;
   }
@@ -280,7 +279,9 @@ void PrimitiveRenderer::SetMaterial(
   s_data.active_material = material;
 }
 
-void PrimitiveRenderer::ResetMaterial() { SetMaterial(nullptr); }
+void PrimitiveRenderer::ResetMaterial() {
+  SetMaterial(nullptr);
+}
 
 void PrimitiveRenderer::NextBatch() {
   Flush();
