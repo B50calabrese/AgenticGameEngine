@@ -1,12 +1,12 @@
 #ifndef ENGINE_RENDERER_PARTICLE_SYSTEM_H_
 #define ENGINE_RENDERER_PARTICLE_SYSTEM_H_
 
-#include <cstdint>
-#include <vector>
-
 #include "engine/ecs/registry.h"
 #include "engine/math/vector2.h"
 #include "engine/renderer/color.h"
+
+#include <cstdint>
+#include <vector>
 
 namespace engine::renderer {
 
@@ -55,7 +55,9 @@ struct ParticleEmitterComponent {
   /**
    * @brief Queues an immediate burst of `count` particles on the next Update().
    */
-  void EmitBurst(std::uint32_t count) { pending_burst += count; }
+  void EmitBurst(std::uint32_t count) {
+    pending_burst += count;
+  }
 };
 
 /**

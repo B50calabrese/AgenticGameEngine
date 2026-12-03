@@ -1,13 +1,13 @@
 #ifndef ENGINE_RENDERER_CAMERA_2D_H_
 #define ENGINE_RENDERER_CAMERA_2D_H_
 
-#include <algorithm>
-#include <cstdint>
-
 #include "engine/ecs/entity.h"
 #include "engine/ecs/registry.h"
 #include "engine/math/matrix4.h"
 #include "engine/math/vector2.h"
+
+#include <algorithm>
+#include <cstdint>
 
 namespace engine::renderer {
 
@@ -59,14 +59,14 @@ class Camera2DSystem {
   /**
    * @brief Converts bottom-left screen coordinates [0..W, 0..H] to world space.
    */
-  static engine::math::Vector2 ScreenToWorld(
-      const Camera2DComponent& cam, const engine::math::Vector2& screen_pos);
+  static engine::math::Vector2 ScreenToWorld(const Camera2DComponent& cam,
+                                             const engine::math::Vector2& screen_pos);
 
   /**
    * @brief Converts world-space coordinates to bottom-left screen coordinates.
    */
-  static engine::math::Vector2 WorldToScreen(
-      const Camera2DComponent& cam, const engine::math::Vector2& world_pos);
+  static engine::math::Vector2 WorldToScreen(const Camera2DComponent& cam,
+                                             const engine::math::Vector2& world_pos);
 };
 
 }  // namespace engine::renderer

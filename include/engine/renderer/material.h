@@ -1,14 +1,14 @@
 #ifndef ENGINE_RENDERER_MATERIAL_H_
 #define ENGINE_RENDERER_MATERIAL_H_
 
+#include "engine/math/vector2.h"
+#include "engine/renderer/color.h"
+#include "engine/renderer/shader.h"
+
 #include <cstdint>
 #include <memory>
 #include <string>
 #include <unordered_map>
-
-#include "engine/math/vector2.h"
-#include "engine/renderer/color.h"
-#include "engine/renderer/shader.h"
 
 namespace engine::renderer {
 
@@ -18,11 +18,11 @@ namespace engine::renderer {
  */
 enum class MaterialPreset {
   Default = 0,
-  HitFlash,     // u_FlashAmount [0..1], u_FlashColor (vec4)
-  Outline,      // u_OutlineColor (vec4), u_OutlineThickness (float)
-  Grayscale,    // u_Intensity [0..1]
-  Dissolve,     // u_Threshold [0..1], u_EdgeColor (vec4)
-  WaveDistort   // u_Time (float), u_Amplitude (float), u_Frequency (float)
+  HitFlash,    // u_FlashAmount [0..1], u_FlashColor (vec4)
+  Outline,     // u_OutlineColor (vec4), u_OutlineThickness (float)
+  Grayscale,   // u_Intensity [0..1]
+  Dissolve,    // u_Threshold [0..1], u_EdgeColor (vec4)
+  WaveDistort  // u_Time (float), u_Amplitude (float), u_Frequency (float)
 };
 
 /**
@@ -31,8 +31,7 @@ enum class MaterialPreset {
  */
 class Material2D {
  public:
-  explicit Material2D(std::shared_ptr<Shader> shader,
-                      std::string name = "CustomMaterial");
+  explicit Material2D(std::shared_ptr<Shader> shader, std::string name = "CustomMaterial");
 
   void SetFloat(const std::string& name, float value);
   void SetFloat2(const std::string& name, const engine::math::Vector2& value);
@@ -55,8 +54,12 @@ class Material2D {
    */
   bool ReloadIfModified();
 
-  const std::shared_ptr<Shader>& GetShader() const { return shader_; }
-  const std::string& GetName() const { return name_; }
+  const std::shared_ptr<Shader>& GetShader() const {
+    return shader_;
+  }
+  const std::string& GetName() const {
+    return name_;
+  }
 
   /**
    * @brief Creates a Material2D from one of the built-in 2D shader presets.
@@ -67,8 +70,8 @@ class Material2D {
    * @brief Creates a Material2D from a custom GLSL fragment shader file on disk
    * using the standard PrimitiveRenderer vertex shader.
    */
-  static std::shared_ptr<Material2D> CreateFromFragmentFile(
-      const std::string& fragment_path, const std::string& name = "");
+  static std::shared_ptr<Material2D> CreateFromFragmentFile(const std::string& fragment_path,
+                                                            const std::string& name = "");
 
  private:
   std::shared_ptr<Shader> shader_;

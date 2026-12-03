@@ -1,10 +1,10 @@
 #ifndef ENGINE_ECS_ANIMATION_SYSTEM_H_
 #define ENGINE_ECS_ANIMATION_SYSTEM_H_
 
-#include <string>
-
 #include "engine/ecs/entity.h"
 #include "engine/ecs/registry.h"
+
+#include <string>
 
 namespace engine::ecs {
 
@@ -20,8 +20,7 @@ class AnimationSystem {
    * already playing.
    * @return True if the clip exists on `entity` and was activated.
    */
-  static bool PlayClip(Registry& registry, EntityId entity,
-                       const std::string& clip_name,
+  static bool PlayClip(Registry& registry, EntityId entity, const std::string& clip_name,
                        bool force_restart = false);
 
   /**

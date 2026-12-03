@@ -1,7 +1,7 @@
 #include "engine/audio/audio_engine.h"
 
 #define MINIAUDIO_IMPLEMENTATION
-#include <miniaudio.h>
+#include "engine/core/log.h"
 
 #include <algorithm>
 #include <cmath>
@@ -11,7 +11,7 @@
 #include <unordered_map>
 #include <vector>
 
-#include "engine/core/log.h"
+#include <miniaudio.h>
 
 namespace engine::audio {
 
@@ -42,22 +42,17 @@ AudioState& GetState() {
   return state;
 }
 
-void WriteWavFile(const std::string& path,
-                  const std::vector<std::int16_t>& samples, int sample_rate) {
-  const std::uint32_t data_size =
-      static_cast<std::uint32_t>(samples.size() * sizeof(std::int16_t));
+void WriteWavFile(const std::string& path, const std::vector<std::int16_t>& samples,
+                  int sample_rate) {
+  const std::uint32_t data_size = static_cast<std::uint32_t>(samples.size() * sizeof(std::int16_t));
   const std::uint32_t chunk_size = 36 + data_size;
 
   std::ofstream out(path, std::ios::binary);
   if (!out) {
     return;
   }
-  auto write_u32 = [&](std::uint32_t v) {
-    out.write(reinterpret_cast<const char*>(&v), 4);
-  };
-  auto write_u16 = [&](std::uint16_t v) {
-    out.write(reinterpret_cast<const char*>(&v), 2);
-  };
+  auto write_u32 = [&](std::uint32_t v) { out.write(reinterpret_cast<const char*>(&v), 4); };
+  auto write_u16 = [&](std::uint16_t v) { out.write(reinterpret_cast<const char*>(&v), 2); };
 
   out.write("RIFF", 4);
   write_u32(chunk_size);
@@ -75,8 +70,7 @@ void WriteWavFile(const std::string& path,
   out.write(reinterpret_cast<const char*>(samples.data()), data_size);
 }
 
-void GenerateSynthSfxWav(const std::string& path, float base_freq_hz,
-                         float duration_sec) {
+void GenerateSynthSfxWav(const std::string& path, float base_freq_hz, float duration_sec) {
   constexpr int kSampleRate = 44100;
   const int count = static_cast<int>(kSampleRate * duration_sec);
   std::vector<std::int16_t> samples(static_cast<std::size_t>(count));
@@ -85,10 +79,9 @@ void GenerateSynthSfxWav(const std::string& path, float base_freq_hz,
     const float progress = static_cast<float>(i) / static_cast<float>(count);
     const float env = (1.0f - progress) * (1.0f - progress);
     const float freq = base_freq_hz * (1.0f + 0.35f * (1.0f - progress));
-    const float val = std::sin(kTwoPi * freq * t) * 0.75f +
-                      std::sin(kTwoPi * freq * 2.0f * t) * 0.25f;
-    samples[static_cast<std::size_t>(i)] =
-        static_cast<std::int16_t>(val * env * 18000.0f);
+    const float val =
+        std::sin(kTwoPi * freq * t) * 0.75f + std::sin(kTwoPi * freq * 2.0f * t) * 0.25f;
+    samples[static_cast<std::size_t>(i)] = static_cast<std::int16_t>(val * env * 18000.0f);
   }
   WriteWavFile(path, samples, kSampleRate);
 }
@@ -104,30 +97,28 @@ void GenerateSynthMusicWav(const std::string& path) {
     const int step = static_cast<int>(t * 2.0f) % 4;
     const float local_t = std::fmod(t * 2.0f, 1.0f);
     const float env = std::sin(3.14159265f * local_t);
-    const float pad = 0.25f * std::sin(kTwoPi * 130.81f * t) +
-                      0.18f * std::sin(kTwoPi * 196.00f * t);
+    const float pad =
+        0.25f * std::sin(kTwoPi * 130.81f * t) + 0.18f * std::sin(kTwoPi * 196.00f * t);
     const float arp = 0.32f * std::sin(kTwoPi * notes[step] * t) * env;
-    samples[static_cast<std::size_t>(i)] =
-        static_cast<std::int16_t>((pad + arp) * 14000.0f);
+    samples[static_cast<std::size_t>(i)] = static_cast<std::int16_t>((pad + arp) * 14000.0f);
   }
   WriteWavFile(path, samples, kSampleRate);
 }
 
 void ReapFinishedVoices(AudioState& s) {
-  s.active_voices.erase(
-      std::remove_if(s.active_voices.begin(), s.active_voices.end(),
-                     [](const std::unique_ptr<ma_sound>& voice) {
-                       if (!voice) {
-                         return true;
-                       }
-                       if (ma_sound_at_end(voice.get()) == MA_TRUE ||
-                           ma_sound_is_playing(voice.get()) == MA_FALSE) {
-                         ma_sound_uninit(voice.get());
-                         return true;
-                       }
-                       return false;
-                     }),
-      s.active_voices.end());
+  s.active_voices.erase(std::remove_if(s.active_voices.begin(), s.active_voices.end(),
+                                       [](const std::unique_ptr<ma_sound>& voice) {
+                                         if (!voice) {
+                                           return true;
+                                         }
+                                         if (ma_sound_at_end(voice.get()) == MA_TRUE ||
+                                             ma_sound_is_playing(voice.get()) == MA_FALSE) {
+                                           ma_sound_uninit(voice.get());
+                                           return true;
+                                         }
+                                         return false;
+                                       }),
+                        s.active_voices.end());
 }
 
 }  // namespace
@@ -154,8 +145,7 @@ bool AudioEngine::Initialize() {
     if (ma_engine_init(&cfg, &s.engine) != MA_SUCCESS) {
       ma_context_uninit(&s.null_context);
       s.has_null_context = false;
-      ENGINE_LOG_ERROR(
-          "[AudioEngine] Failed to initialize miniaudio null engine.");
+      ENGINE_LOG_ERROR("[AudioEngine] Failed to initialize miniaudio null engine.");
       return false;
     }
     s.using_null_backend = true;
@@ -164,8 +154,7 @@ bool AudioEngine::Initialize() {
   ma_engine_set_volume(&s.engine, s.master_volume);
   s.initialized = true;
   ENGINE_LOG_INFO(std::string("[AudioEngine] Initialized (miniaudio, ") +
-                  (s.using_null_backend ? "null backend" : "hardware mixer") +
-                  ").");
+                  (s.using_null_backend ? "null backend" : "hardware mixer") + ").");
   return true;
 }
 
@@ -196,7 +185,9 @@ void AudioEngine::Shutdown() {
   ENGINE_LOG_INFO("[AudioEngine] Shut down.");
 }
 
-bool AudioEngine::IsInitialized() { return GetState().initialized; }
+bool AudioEngine::IsInitialized() {
+  return GetState().initialized;
+}
 
 SoundHandle AudioEngine::LoadSound(const std::string& path) {
   auto& s = GetState();
@@ -230,9 +221,8 @@ void AudioEngine::PlaySfx(SoundHandle handle, float volume, float pitch) {
   }
 
   auto voice = std::make_unique<ma_sound>();
-  const ma_result res = ma_sound_init_from_file(
-      &s.engine, play_path.c_str(), MA_SOUND_FLAG_DECODE, nullptr, nullptr,
-      voice.get());
+  const ma_result res = ma_sound_init_from_file(&s.engine, play_path.c_str(), MA_SOUND_FLAG_DECODE,
+                                                nullptr, nullptr, voice.get());
   if (res != MA_SUCCESS) {
     ENGINE_LOG_WARN("[AudioEngine] Failed to decode SFX: " + play_path);
     return;
@@ -260,9 +250,8 @@ bool AudioEngine::PlayMusic(const std::string& path, bool loop, float volume) {
     }
   }
 
-  const ma_result res = ma_sound_init_from_file(
-      &s.engine, play_path.c_str(), MA_SOUND_FLAG_STREAM, nullptr, nullptr,
-      &s.music_sound);
+  const ma_result res = ma_sound_init_from_file(&s.engine, play_path.c_str(), MA_SOUND_FLAG_STREAM,
+                                                nullptr, nullptr, &s.music_sound);
   if (res != MA_SUCCESS) {
     ENGINE_LOG_WARN("[AudioEngine] Failed to stream music: " + play_path);
     return false;
@@ -289,7 +278,9 @@ void AudioEngine::StopMusic() {
   s.current_music_path.clear();
 }
 
-bool AudioEngine::IsMusicPlaying() { return GetState().music_playing; }
+bool AudioEngine::IsMusicPlaying() {
+  return GetState().music_playing;
+}
 
 void AudioEngine::SetMusicVolume(float volume) {
   auto& s = GetState();
@@ -307,7 +298,9 @@ void AudioEngine::SetMasterVolume(float volume) {
   }
 }
 
-float AudioEngine::GetMasterVolume() { return GetState().master_volume; }
+float AudioEngine::GetMasterVolume() {
+  return GetState().master_volume;
+}
 
 std::size_t AudioEngine::GetActiveVoiceCount() {
   auto& s = GetState();

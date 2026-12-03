@@ -63,8 +63,7 @@ void GlfwWindow::Initialize(const WindowProps& props) {
     }
   });
   glfwSetKeyCallback(window_, [](GLFWwindow*, int key, int, int action, int) {
-    if (key == GLFW_KEY_BACKSPACE &&
-        (action == GLFW_PRESS || action == GLFW_REPEAT)) {
+    if (key == GLFW_KEY_BACKSPACE && (action == GLFW_PRESS || action == GLFW_REPEAT)) {
       engine::input::Input::PushChar('\b');
     }
   });

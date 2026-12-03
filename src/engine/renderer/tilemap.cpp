@@ -11,8 +11,7 @@ std::vector<TileColliderRect> TilemapSystem::BakeMergedColliders(
     return result;
   }
 
-  std::vector<bool> visited(static_cast<std::size_t>(map.width * map.height),
-                            false);
+  std::vector<bool> visited(static_cast<std::size_t>(map.width * map.height), false);
   auto idx = [&](int x, int y) -> std::size_t {
     return static_cast<std::size_t>(y * map.width + x);
   };
@@ -25,8 +24,7 @@ std::vector<TileColliderRect> TilemapSystem::BakeMergedColliders(
 
       // 1. Expand horizontally as far as possible
       int run_w = 1;
-      while (x + run_w < map.width && !visited[idx(x + run_w, y)] &&
-             map.IsSolid(x + run_w, y)) {
+      while (x + run_w < map.width && !visited[idx(x + run_w, y)] && map.IsSolid(x + run_w, y)) {
         ++run_w;
       }
 
@@ -35,8 +33,7 @@ std::vector<TileColliderRect> TilemapSystem::BakeMergedColliders(
       bool can_expand = true;
       while (y + run_h < map.height && can_expand) {
         for (int dx = 0; dx < run_w; ++dx) {
-          if (visited[idx(x + dx, y + run_h)] ||
-              !map.IsSolid(x + dx, y + run_h)) {
+          if (visited[idx(x + dx, y + run_h)] || !map.IsSolid(x + dx, y + run_h)) {
             can_expand = false;
             break;
           }
@@ -62,18 +59,15 @@ std::vector<TileColliderRect> TilemapSystem::BakeMergedColliders(
   return result;
 }
 
-void TilemapSystem::Render(const TilemapComponent& map,
-                           const engine::math::Vector2& origin) {
+void TilemapSystem::Render(const TilemapComponent& map, const engine::math::Vector2& origin) {
   if (map.width <= 0 || map.height <= 0 || map.tiles.empty()) {
     return;
   }
 
-  const bool use_texture = map.tileset && map.tileset->IsLoaded() &&
-                           map.tileset_columns > 0 && map.tileset_rows > 0;
-  const float inv_cols =
-      use_texture ? (1.0f / static_cast<float>(map.tileset_columns)) : 1.0f;
-  const float inv_rows =
-      use_texture ? (1.0f / static_cast<float>(map.tileset_rows)) : 1.0f;
+  const bool use_texture =
+      map.tileset && map.tileset->IsLoaded() && map.tileset_columns > 0 && map.tileset_rows > 0;
+  const float inv_cols = use_texture ? (1.0f / static_cast<float>(map.tileset_columns)) : 1.0f;
+  const float inv_rows = use_texture ? (1.0f / static_cast<float>(map.tileset_rows)) : 1.0f;
 
   for (int y = 0; y < map.height; ++y) {
     for (int x = 0; x < map.width; ++x) {
@@ -89,20 +83,17 @@ void TilemapSystem::Render(const TilemapComponent& map,
         const int row = id / map.tileset_columns;
         const engine::math::Vector2 uv_min(static_cast<float>(col) * inv_cols,
                                            static_cast<float>(row) * inv_rows);
-        const engine::math::Vector2 uv_max(uv_min.x + inv_cols,
-                                           uv_min.y + inv_rows);
-        PrimitiveRenderer::DrawTexturedQuad(
-            engine::math::Vector2(wx, wy),
-            engine::math::Vector2(map.tile_size, map.tile_size), map.tileset,
-            uv_min, uv_max, 0.0f, Color::White());
+        const engine::math::Vector2 uv_max(uv_min.x + inv_cols, uv_min.y + inv_rows);
+        PrimitiveRenderer::DrawTexturedQuad(engine::math::Vector2(wx, wy),
+                                            engine::math::Vector2(map.tile_size, map.tile_size),
+                                            map.tileset, uv_min, uv_max, 0.0f, Color::White());
       } else {
         Color col(0.35f, 0.42f, 0.52f, 1.0f);
         auto it = map.tile_colors.find(id);
         if (it != map.tile_colors.end()) {
           col = it->second;
         }
-        PrimitiveRenderer::DrawQuad(wx, wy, map.tile_size - 1.0f,
-                                    map.tile_size - 1.0f, col);
+        PrimitiveRenderer::DrawQuad(wx, wy, map.tile_size - 1.0f, map.tile_size - 1.0f, col);
       }
     }
   }

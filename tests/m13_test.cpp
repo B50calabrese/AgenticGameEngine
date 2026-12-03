@@ -1,9 +1,3 @@
-#include <gtest/gtest.h>
-
-#include <cmath>
-#include <string>
-#include <vector>
-
 #include "engine/ecs/components.h"
 #include "engine/ecs/registry.h"
 #include "engine/input/input.h"
@@ -12,27 +6,32 @@
 #include "engine/ui/rect.h"
 #include "engine/ui/ui_context.h"
 
+#include <cmath>
+#include <string>
+#include <vector>
+
+#include <gtest/gtest.h>
+
 TEST(UITest, AnchorRectLayoutCalculations) {
   const engine::ui::Rect viewport{0.0f, 0.0f, 1000.0f, 600.0f};
 
-  const auto tl = engine::ui::AnchorRect(viewport, engine::ui::Anchor::TopLeft,
-                                         {200.0f, 50.0f}, {0.0f, 0.0f}, 10.0f);
+  const auto tl = engine::ui::AnchorRect(viewport, engine::ui::Anchor::TopLeft, {200.0f, 50.0f},
+                                         {0.0f, 0.0f}, 10.0f);
   EXPECT_FLOAT_EQ(tl.x, 10.0f);
   EXPECT_FLOAT_EQ(tl.y, 540.0f);
 
-  const auto br =
-      engine::ui::AnchorRect(viewport, engine::ui::Anchor::BottomRight,
-                             {120.0f, 40.0f}, {0.0f, 0.0f}, 15.0f);
+  const auto br = engine::ui::AnchorRect(viewport, engine::ui::Anchor::BottomRight, {120.0f, 40.0f},
+                                         {0.0f, 0.0f}, 15.0f);
   EXPECT_FLOAT_EQ(br.x, 865.0f);
   EXPECT_FLOAT_EQ(br.y, 15.0f);
 
-  const auto center = engine::ui::AnchorRect(
-      viewport, engine::ui::Anchor::Center, {100.0f, 100.0f});
+  const auto center =
+      engine::ui::AnchorRect(viewport, engine::ui::Anchor::Center, {100.0f, 100.0f});
   EXPECT_FLOAT_EQ(center.x, 450.0f);
   EXPECT_FLOAT_EQ(center.y, 250.0f);
 
-  const auto stretch = engine::ui::AnchorRect(
-      viewport, engine::ui::Anchor::Stretch, {0.0f, 0.0f}, {0.0f, 0.0f}, 20.0f);
+  const auto stretch = engine::ui::AnchorRect(viewport, engine::ui::Anchor::Stretch, {0.0f, 0.0f},
+                                              {0.0f, 0.0f}, 20.0f);
   EXPECT_FLOAT_EQ(stretch.x, 20.0f);
   EXPECT_FLOAT_EQ(stretch.y, 20.0f);
   EXPECT_FLOAT_EQ(stretch.width, 960.0f);
@@ -86,52 +85,43 @@ TEST(Physics2DTest, LayerMaskFilteringAndTriggerEnterExitEvents) {
   constexpr std::uint32_t kLayerTrigger = 0x4u;
 
   const auto player = reg.CreateEntity();
-  reg.AddComponent<engine::ecs::Transform2DComponent>(
-      player, engine::math::Vector2(0.0f, 0.0f));
-  reg.AddComponent<engine::ecs::RigidBody2DComponent>(
-      player, engine::math::Vector2(100.0f, 0.0f), 0.0f, 0.0f, false);
+  reg.AddComponent<engine::ecs::Transform2DComponent>(player, engine::math::Vector2(0.0f, 0.0f));
+  reg.AddComponent<engine::ecs::RigidBody2DComponent>(player, engine::math::Vector2(100.0f, 0.0f),
+                                                      0.0f, 0.0f, false);
   reg.AddComponent<engine::ecs::BoxCollider2DComponent>(
-      player, engine::math::Vector2(20.0f, 20.0f),
-      engine::math::Vector2(0.0f, 0.0f), false, kLayerPlayer,
+      player, engine::math::Vector2(20.0f, 20.0f), engine::math::Vector2(0.0f, 0.0f), false,
+      kLayerPlayer,
       kLayerPlayer | kLayerTrigger);  // Ignores kLayerGhost!
 
   // Ghost wall at x=15 (overlapping player, but masked out!)
   const auto ghost_wall = reg.CreateEntity();
-  reg.AddComponent<engine::ecs::Transform2DComponent>(
-      ghost_wall, engine::math::Vector2(15.0f, 0.0f));
+  reg.AddComponent<engine::ecs::Transform2DComponent>(ghost_wall,
+                                                      engine::math::Vector2(15.0f, 0.0f));
   reg.AddComponent<engine::ecs::BoxCollider2DComponent>(
-      ghost_wall, engine::math::Vector2(20.0f, 20.0f),
-      engine::math::Vector2(0.0f, 0.0f), false, kLayerGhost, kLayerGhost);
+      ghost_wall, engine::math::Vector2(20.0f, 20.0f), engine::math::Vector2(0.0f, 0.0f), false,
+      kLayerGhost, kLayerGhost);
 
   // Trigger zone at x=25
   const auto trigger = reg.CreateEntity();
-  reg.AddComponent<engine::ecs::Transform2DComponent>(
-      trigger, engine::math::Vector2(25.0f, 0.0f));
+  reg.AddComponent<engine::ecs::Transform2DComponent>(trigger, engine::math::Vector2(25.0f, 0.0f));
   reg.AddComponent<engine::ecs::BoxCollider2DComponent>(
-      trigger, engine::math::Vector2(20.0f, 20.0f),
-      engine::math::Vector2(0.0f, 0.0f), true, kLayerTrigger, kLayerPlayer);
+      trigger, engine::math::Vector2(20.0f, 20.0f), engine::math::Vector2(0.0f, 0.0f), true,
+      kLayerTrigger, kLayerPlayer);
 
   std::vector<std::string> events;
   reg.Events().Subscribe(player, "trigger_enter",
-                         [&](engine::ecs::EntityEvent&) {
-                           events.push_back("trigger_enter");
-                         });
+                         [&](engine::ecs::EntityEvent&) { events.push_back("trigger_enter"); });
   reg.Events().Subscribe(player, "trigger_exit",
-                         [&](engine::ecs::EntityEvent&) {
-                           events.push_back("trigger_exit");
-                         });
+                         [&](engine::ecs::EntityEvent&) { events.push_back("trigger_exit"); });
 
   // Step 1: player moves to x=10 -> passes right through ghost_wall, enters trigger!
   engine::physics::StepPhysics2D(reg, 0.1f);
-  EXPECT_NEAR(
-      reg.GetComponent<engine::ecs::Transform2DComponent>(player).position.x,
-      10.0f, 1e-4f);
+  EXPECT_NEAR(reg.GetComponent<engine::ecs::Transform2DComponent>(player).position.x, 10.0f, 1e-4f);
   ASSERT_EQ(events.size(), 1u);
   EXPECT_EQ(events[0], "trigger_enter");
 
   // Step 2: move far past trigger -> fires trigger_exit
-  reg.GetComponent<engine::ecs::Transform2DComponent>(player).position.x =
-      100.0f;
+  reg.GetComponent<engine::ecs::Transform2DComponent>(player).position.x = 100.0f;
   engine::physics::StepPhysics2D(reg, 0.01f);
   ASSERT_EQ(events.size(), 2u);
   EXPECT_EQ(events[1], "trigger_exit");
@@ -141,22 +131,20 @@ TEST(Physics2DTest, LayerMaskFilteringAndTriggerEnterExitEvents) {
 TEST(Physics2DTest, Raycast2DAndOverlapCircleQueries) {
   engine::ecs::Registry reg;
   const auto wall_a = reg.CreateEntity();
-  reg.AddComponent<engine::ecs::Transform2DComponent>(
-      wall_a, engine::math::Vector2(100.0f, 0.0f));
-  reg.AddComponent<engine::ecs::BoxCollider2DComponent>(
-      wall_a, engine::math::Vector2(40.0f, 40.0f),
-      engine::math::Vector2(0.0f, 0.0f), false, 0x1u, 0xFFFFFFFFu);
+  reg.AddComponent<engine::ecs::Transform2DComponent>(wall_a, engine::math::Vector2(100.0f, 0.0f));
+  reg.AddComponent<engine::ecs::BoxCollider2DComponent>(wall_a, engine::math::Vector2(40.0f, 40.0f),
+                                                        engine::math::Vector2(0.0f, 0.0f), false,
+                                                        0x1u, 0xFFFFFFFFu);
 
   const auto wall_b = reg.CreateEntity();
-  reg.AddComponent<engine::ecs::Transform2DComponent>(
-      wall_b, engine::math::Vector2(200.0f, 0.0f));
-  reg.AddComponent<engine::ecs::BoxCollider2DComponent>(
-      wall_b, engine::math::Vector2(40.0f, 40.0f),
-      engine::math::Vector2(0.0f, 0.0f), false, 0x2u, 0xFFFFFFFFu);
+  reg.AddComponent<engine::ecs::Transform2DComponent>(wall_b, engine::math::Vector2(200.0f, 0.0f));
+  reg.AddComponent<engine::ecs::BoxCollider2DComponent>(wall_b, engine::math::Vector2(40.0f, 40.0f),
+                                                        engine::math::Vector2(0.0f, 0.0f), false,
+                                                        0x2u, 0xFFFFFFFFu);
 
   // Raycast hitting nearest wall_a
-  const auto hit = engine::physics::Raycast2D(reg, {0.0f, 20.0f}, {1.0f, 0.0f},
-                                              500.0f, 0xFFFFFFFFu);
+  const auto hit =
+      engine::physics::Raycast2D(reg, {0.0f, 20.0f}, {1.0f, 0.0f}, 500.0f, 0xFFFFFFFFu);
   ASSERT_TRUE(hit.hit);
   EXPECT_EQ(hit.entity, wall_a);
   EXPECT_NEAR(hit.distance, 100.0f, 1e-3f);
@@ -164,15 +152,13 @@ TEST(Physics2DTest, Raycast2DAndOverlapCircleQueries) {
   EXPECT_NEAR(hit.normal.x, -1.0f, 1e-3f);
 
   // Mask 0x2 skips wall_a and hits wall_b!
-  const auto hit_b =
-      engine::physics::Raycast2D(reg, {0.0f, 20.0f}, {1.0f, 0.0f}, 500.0f, 0x2u);
+  const auto hit_b = engine::physics::Raycast2D(reg, {0.0f, 20.0f}, {1.0f, 0.0f}, 500.0f, 0x2u);
   ASSERT_TRUE(hit_b.hit);
   EXPECT_EQ(hit_b.entity, wall_b);
   EXPECT_NEAR(hit_b.distance, 200.0f, 1e-3f);
 
   // OverlapCircle around (120, 20) radius 25 hits wall_a only
-  const auto nearby =
-      engine::physics::OverlapCircle(reg, {120.0f, 20.0f}, 25.0f);
+  const auto nearby = engine::physics::OverlapCircle(reg, {120.0f, 20.0f}, 25.0f);
   ASSERT_EQ(nearby.size(), 1u);
   EXPECT_EQ(nearby[0], wall_a);
 }
@@ -180,8 +166,8 @@ TEST(Physics2DTest, Raycast2DAndOverlapCircleQueries) {
 TEST(Camera2DTest, FollowDeadzoneBoundsZoomShakeAndScreenToWorld) {
   engine::ecs::Registry reg;
   const auto target = reg.CreateEntity();
-  reg.AddComponent<engine::ecs::Transform2DComponent>(
-      target, engine::math::Vector2(800.0f, 400.0f));
+  reg.AddComponent<engine::ecs::Transform2DComponent>(target,
+                                                      engine::math::Vector2(800.0f, 400.0f));
 
   const auto cam_entity = reg.CreateEntity();
   auto& cam = reg.AddComponent<engine::renderer::Camera2DComponent>(cam_entity);
@@ -206,10 +192,8 @@ TEST(Camera2DTest, FollowDeadzoneBoundsZoomShakeAndScreenToWorld) {
 
   // ScreenToWorld <-> WorldToScreen round-trip
   const engine::math::Vector2 world_pt{612.5f, 290.0f};
-  const auto screen_pt =
-      engine::renderer::Camera2DSystem::WorldToScreen(cam, world_pt);
-  const auto back =
-      engine::renderer::Camera2DSystem::ScreenToWorld(cam, screen_pt);
+  const auto screen_pt = engine::renderer::Camera2DSystem::WorldToScreen(cam, world_pt);
+  const auto back = engine::renderer::Camera2DSystem::ScreenToWorld(cam, screen_pt);
   EXPECT_NEAR(back.x, world_pt.x, 1e-3f);
   EXPECT_NEAR(back.y, world_pt.y, 1e-3f);
 }

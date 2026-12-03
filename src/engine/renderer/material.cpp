@@ -1,11 +1,11 @@
 #include "engine/renderer/material.h"
 
+#include "engine/core/log.h"
+
 #include <filesystem>
 #include <fstream>
 #include <sstream>
 #include <utility>
-
-#include "engine/core/log.h"
 
 namespace engine::renderer {
 
@@ -163,8 +163,7 @@ void Material2D::SetFloat(const std::string& name, float value) {
   float_uniforms_[name] = value;
 }
 
-void Material2D::SetFloat2(const std::string& name,
-                           const engine::math::Vector2& value) {
+void Material2D::SetFloat2(const std::string& name, const engine::math::Vector2& value) {
   vec2_uniforms_[name] = value;
 }
 
@@ -292,12 +291,11 @@ std::shared_ptr<Material2D> Material2D::CreatePreset(MaterialPreset preset) {
   return mat;
 }
 
-std::shared_ptr<Material2D> Material2D::CreateFromFragmentFile(
-    const std::string& fragment_path, const std::string& name) {
+std::shared_ptr<Material2D> Material2D::CreateFromFragmentFile(const std::string& fragment_path,
+                                                               const std::string& name) {
   const std::string frag_src = ReadTextFile(fragment_path);
   if (frag_src.empty()) {
-    ENGINE_LOG_ERROR("[Material2D] Could not read fragment shader: " +
-                     fragment_path);
+    ENGINE_LOG_ERROR("[Material2D] Could not read fragment shader: " + fragment_path);
     return nullptr;
   }
   const std::string mat_name = name.empty() ? fragment_path : name;

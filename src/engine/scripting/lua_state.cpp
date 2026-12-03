@@ -352,8 +352,8 @@ int LuaPlayAnim(lua_State* L) {
   const auto eid = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
   const char* clip = luaL_checkstring(L, 2);
   const bool force_restart = lua_toboolean(L, 3) != 0;
-  const bool ok = engine::ecs::AnimationSystem::PlayClip(
-      *g_bound_registry, eid, clip, force_restart);
+  const bool ok =
+      engine::ecs::AnimationSystem::PlayClip(*g_bound_registry, eid, clip, force_restart);
   lua_pushboolean(L, ok ? 1 : 0);
   return 1;
 }
@@ -364,8 +364,7 @@ int LuaGetAnim(lua_State* L) {
     return 1;
   }
   const auto eid = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
-  const std::string clip =
-      engine::ecs::AnimationSystem::GetCurrentClip(*g_bound_registry, eid);
+  const std::string clip = engine::ecs::AnimationSystem::GetCurrentClip(*g_bound_registry, eid);
   lua_pushlstring(L, clip.data(), clip.size());
   return 1;
 }
@@ -380,10 +379,9 @@ int LuaRaycast(lua_State* L) {
   const float dx = static_cast<float>(luaL_checknumber(L, 3));
   const float dy = static_cast<float>(luaL_checknumber(L, 4));
   const float max_dist = static_cast<float>(luaL_checknumber(L, 5));
-  const std::uint32_t mask =
-      static_cast<std::uint32_t>(luaL_optinteger(L, 6, 0xFFFFFFFF));
-  const auto hit = engine::physics::Raycast2D(
-      *g_bound_registry, {ox, oy}, {dx, dy}, max_dist, mask);
+  const std::uint32_t mask = static_cast<std::uint32_t>(luaL_optinteger(L, 6, 0xFFFFFFFF));
+  const auto hit =
+      engine::physics::Raycast2D(*g_bound_registry, {ox, oy}, {dx, dy}, max_dist, mask);
   lua_pushboolean(L, hit.hit ? 1 : 0);
   if (!hit.hit) {
     return 1;
@@ -403,10 +401,8 @@ int LuaOverlapCircle(lua_State* L) {
   const float cx = static_cast<float>(luaL_checknumber(L, 1));
   const float cy = static_cast<float>(luaL_checknumber(L, 2));
   const float radius = static_cast<float>(luaL_checknumber(L, 3));
-  const std::uint32_t mask =
-      static_cast<std::uint32_t>(luaL_optinteger(L, 4, 0xFFFFFFFF));
-  const auto hits = engine::physics::OverlapCircle(
-      *g_bound_registry, {cx, cy}, radius, mask);
+  const std::uint32_t mask = static_cast<std::uint32_t>(luaL_optinteger(L, 4, 0xFFFFFFFF));
+  const auto hits = engine::physics::OverlapCircle(*g_bound_registry, {cx, cy}, radius, mask);
   for (std::size_t i = 0; i < hits.size(); ++i) {
     lua_pushinteger(L, static_cast<lua_Integer>(hits[i]));
     lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));

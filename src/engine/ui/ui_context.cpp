@@ -1,25 +1,23 @@
 #include "engine/ui/ui_context.h"
 
-#include <algorithm>
-#include <cmath>
-#include <cstdio>
-
 #include "engine/input/input.h"
 #include "engine/input/mouse_button_codes.h"
 #include "engine/renderer/primitive_renderer.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
 
 namespace engine::ui {
 
 void UIContext::BeginFrame(float viewport_height) {
   const auto raw_pos = engine::input::Input::GetMousePosition();
   const engine::math::Vector2 ui_pos(raw_pos.x, viewport_height - raw_pos.y);
-  const bool is_down = engine::input::Input::IsMouseButtonPressed(
-      engine::input::MouseButton::Left);
+  const bool is_down = engine::input::Input::IsMouseButtonPressed(engine::input::MouseButton::Left);
   BeginFrame(ui_pos, is_down);
 }
 
-void UIContext::BeginFrame(const engine::math::Vector2& mouse_pos,
-                           bool mouse_down) {
+void UIContext::BeginFrame(const engine::math::Vector2& mouse_pos, bool mouse_down) {
   prev_mouse_pos_ = mouse_pos_;
   prev_mouse_down_ = mouse_down_;
   mouse_pos_ = mouse_pos;
@@ -59,8 +57,7 @@ void UIContext::RegisterFocusable(const std::string& id) {
 }
 
 void UIContext::FocusNext() {
-  const auto& order =
-      !focus_order_.empty() ? focus_order_ : prev_focus_order_;
+  const auto& order = !focus_order_.empty() ? focus_order_ : prev_focus_order_;
   if (order.empty()) {
     return;
   }
@@ -73,8 +70,7 @@ void UIContext::FocusNext() {
 }
 
 void UIContext::FocusPrev() {
-  const auto& order =
-      !focus_order_.empty() ? focus_order_ : prev_focus_order_;
+  const auto& order = !focus_order_.empty() ? focus_order_ : prev_focus_order_;
   if (order.empty()) {
     return;
   }
@@ -86,36 +82,36 @@ void UIContext::FocusPrev() {
   }
 }
 
-void UIContext::ActivateFocused() { activate_focused_ = true; }
+void UIContext::ActivateFocused() {
+  activate_focused_ = true;
+}
 
-void UIContext::SetFocusedId(const std::string& id) { focused_id_ = id; }
+void UIContext::SetFocusedId(const std::string& id) {
+  focused_id_ = id;
+}
 
-void UIContext::Panel(
-    const Rect& bounds, const engine::renderer::Color& bg_color,
-    const engine::renderer::Color& border_color, float border_thickness,
-    const std::shared_ptr<engine::renderer::Texture2D>& texture) const {
+void UIContext::Panel(const Rect& bounds, const engine::renderer::Color& bg_color,
+                      const engine::renderer::Color& border_color, float border_thickness,
+                      const std::shared_ptr<engine::renderer::Texture2D>& texture) const {
   if (texture) {
     engine::renderer::PrimitiveRenderer::DrawTexturedQuad(
         {bounds.x, bounds.y}, {bounds.width, bounds.height}, texture, bg_color);
   } else {
-    engine::renderer::PrimitiveRenderer::DrawQuad(
-        {bounds.x, bounds.y}, {bounds.width, bounds.height}, bg_color);
+    engine::renderer::PrimitiveRenderer::DrawQuad({bounds.x, bounds.y},
+                                                  {bounds.width, bounds.height}, bg_color);
   }
   if (border_color.a > 0.0f && border_thickness > 0.0f) {
     engine::renderer::PrimitiveRenderer::DrawRectOutline(
-        bounds.x, bounds.y, bounds.width, bounds.height, border_color,
-        border_thickness);
+        bounds.x, bounds.y, bounds.width, bounds.height, border_color, border_thickness);
   }
 }
 
-void UIContext::NineSlicePanel(
-    const Rect& bounds,
-    const std::shared_ptr<engine::renderer::Texture2D>& texture,
-    const NineSliceBorder& border, const engine::renderer::Color& tint) const {
-  if (!texture || !texture->IsLoaded() || texture->GetWidth() == 0 ||
-      texture->GetHeight() == 0) {
-    Panel(bounds, tint, engine::renderer::Color(0.55f, 0.65f, 0.80f, 1.0f),
-          2.0f);
+void UIContext::NineSlicePanel(const Rect& bounds,
+                               const std::shared_ptr<engine::renderer::Texture2D>& texture,
+                               const NineSliceBorder& border,
+                               const engine::renderer::Color& tint) const {
+  if (!texture || !texture->IsLoaded() || texture->GetWidth() == 0 || texture->GetHeight() == 0) {
+    Panel(bounds, tint, engine::renderer::Color(0.55f, 0.65f, 0.80f, 1.0f), 2.0f);
     return;
   }
 
@@ -145,15 +141,14 @@ void UIContext::NineSlicePanel(
       if (w <= 0.0f) {
         continue;
       }
-      engine::renderer::PrimitiveRenderer::DrawTexturedQuad(
-          {xs[col], ys[row]}, {w, h}, texture, {us[col], vs[row]},
-          {us[col + 1], vs[row + 1]}, 0.0f, tint);
+      engine::renderer::PrimitiveRenderer::DrawTexturedQuad({xs[col], ys[row]}, {w, h}, texture,
+                                                            {us[col], vs[row]},
+                                                            {us[col + 1], vs[row + 1]}, 0.0f, tint);
     }
   }
 }
 
-void UIContext::Label(const std::string& text,
-                      const engine::math::Vector2& position,
+void UIContext::Label(const std::string& text, const engine::math::Vector2& position,
                       const std::shared_ptr<engine::renderer::Font>& font,
                       const engine::renderer::Color& color) const {
   if (font) {
@@ -161,8 +156,7 @@ void UIContext::Label(const std::string& text,
   }
 }
 
-bool UIContext::Button(const std::string& id, const Rect& bounds,
-                       const std::string& label,
+bool UIContext::Button(const std::string& id, const Rect& bounds, const std::string& label,
                        const std::shared_ptr<engine::renderer::Font>& font,
                        const ButtonStyle& style) {
   RegisterFocusable(id);
@@ -196,8 +190,7 @@ bool UIContext::Button(const std::string& id, const Rect& bounds,
   const auto border = focused ? style.focus_border_color : style.border_color;
   Panel(bounds, fill, border, focused ? 2.5f : 1.5f, style.texture);
   if (font && !label.empty()) {
-    const engine::math::Vector2 text_pos(bounds.x + 12.0f,
-                                         bounds.y + bounds.height * 0.35f);
+    const engine::math::Vector2 text_pos(bounds.x + 12.0f, bounds.y + bounds.height * 0.35f);
     font->DrawString(label, text_pos, style.text_color);
   }
 
@@ -214,13 +207,13 @@ void UIContext::ProgressBar(const Rect& bounds, float value_01,
     const float pad = 2.0f;
     const float fill_w = std::max(0.0f, (bounds.width - pad * 2.0f) * clamped);
     const float fill_h = std::max(0.0f, bounds.height - pad * 2.0f);
-    engine::renderer::PrimitiveRenderer::DrawQuad(
-        {bounds.x + pad, bounds.y + pad}, {fill_w, fill_h}, fill_color);
+    engine::renderer::PrimitiveRenderer::DrawQuad({bounds.x + pad, bounds.y + pad},
+                                                  {fill_w, fill_h}, fill_color);
   }
 }
 
-bool UIContext::Slider(const std::string& id, const Rect& bounds, float* value,
-                       float min_val, float max_val, const std::string& label,
+bool UIContext::Slider(const std::string& id, const Rect& bounds, float* value, float min_val,
+                       float max_val, const std::string& label,
                        const std::shared_ptr<engine::renderer::Font>& font) {
   if (value == nullptr || max_val <= min_val) {
     return false;
@@ -236,8 +229,7 @@ bool UIContext::Slider(const std::string& id, const Rect& bounds, float* value,
   }
 
   if (active_id_ == id && mouse_down_ && bounds.width > 0.0f) {
-    const float t =
-        std::clamp((mouse_pos_.x - bounds.x) / bounds.width, 0.0f, 1.0f);
+    const float t = std::clamp((mouse_pos_.x - bounds.x) / bounds.width, 0.0f, 1.0f);
     const float next_val = min_val + t * (max_val - min_val);
     if (std::fabs(next_val - *value) > 1e-5f) {
       *value = next_val;
@@ -245,24 +237,20 @@ bool UIContext::Slider(const std::string& id, const Rect& bounds, float* value,
     }
   }
 
-  const float t =
-      std::clamp((*value - min_val) / (max_val - min_val), 0.0f, 1.0f);
-  const auto border =
-      focused ? engine::renderer::Color(0.95f, 0.80f, 0.25f, 1.0f)
-              : engine::renderer::Color(0.55f, 0.60f, 0.70f, 1.0f);
-  Panel(bounds, engine::renderer::Color(0.15f, 0.18f, 0.24f, 1.0f), border,
-        focused ? 2.5f : 1.5f);
+  const float t = std::clamp((*value - min_val) / (max_val - min_val), 0.0f, 1.0f);
+  const auto border = focused ? engine::renderer::Color(0.95f, 0.80f, 0.25f, 1.0f)
+                              : engine::renderer::Color(0.55f, 0.60f, 0.70f, 1.0f);
+  Panel(bounds, engine::renderer::Color(0.15f, 0.18f, 0.24f, 1.0f), border, focused ? 2.5f : 1.5f);
 
   const float fill_w = std::max(0.0f, (bounds.width - 4.0f) * t);
-  engine::renderer::PrimitiveRenderer::DrawQuad(
-      {bounds.x + 2.0f, bounds.y + 2.0f}, {fill_w, bounds.height - 4.0f},
-      engine::renderer::Color(0.24f, 0.62f, 0.88f, 0.9f));
+  engine::renderer::PrimitiveRenderer::DrawQuad({bounds.x + 2.0f, bounds.y + 2.0f},
+                                                {fill_w, bounds.height - 4.0f},
+                                                engine::renderer::Color(0.24f, 0.62f, 0.88f, 0.9f));
 
   // Knob
   const float knob_x = bounds.x + t * (bounds.width - 10.0f);
   engine::renderer::PrimitiveRenderer::DrawQuad(
-      {knob_x, bounds.y - 2.0f}, {10.0f, bounds.height + 4.0f},
-      engine::renderer::Color::White());
+      {knob_x, bounds.y - 2.0f}, {10.0f, bounds.height + 4.0f}, engine::renderer::Color::White());
 
   if (font) {
     char buf[64];
@@ -302,9 +290,8 @@ bool UIContext::Toggle(const std::string& id, const Rect& bounds, bool* value,
 
   const auto bg = *value ? engine::renderer::Color(0.20f, 0.52f, 0.34f, 1.0f)
                          : engine::renderer::Color(0.20f, 0.22f, 0.28f, 1.0f);
-  const auto border =
-      focused ? engine::renderer::Color(0.95f, 0.80f, 0.25f, 1.0f)
-              : engine::renderer::Color(0.55f, 0.60f, 0.70f, 1.0f);
+  const auto border = focused ? engine::renderer::Color(0.95f, 0.80f, 0.25f, 1.0f)
+                              : engine::renderer::Color(0.55f, 0.60f, 0.70f, 1.0f);
   Panel(bounds, bg, border, focused ? 2.5f : 1.5f);
 
   const float box_sz = std::max(8.0f, bounds.height - 10.0f);
@@ -321,8 +308,8 @@ bool UIContext::Toggle(const std::string& id, const Rect& bounds, bool* value,
   return toggled;
 }
 
-bool UIContext::TextInput(const std::string& id, const Rect& bounds,
-                          std::string* buffer, std::size_t max_len,
+bool UIContext::TextInput(const std::string& id, const Rect& bounds, std::string* buffer,
+                          std::size_t max_len,
                           const std::shared_ptr<engine::renderer::Font>& font) {
   if (buffer == nullptr) {
     return false;
@@ -353,16 +340,13 @@ bool UIContext::TextInput(const std::string& id, const Rect& bounds,
     }
   }
 
-  const auto border =
-      focused ? engine::renderer::Color(0.95f, 0.80f, 0.25f, 1.0f)
-              : engine::renderer::Color(0.50f, 0.55f, 0.65f, 1.0f);
-  Panel(bounds, engine::renderer::Color(0.11f, 0.13f, 0.18f, 1.0f), border,
-        focused ? 2.5f : 1.5f);
+  const auto border = focused ? engine::renderer::Color(0.95f, 0.80f, 0.25f, 1.0f)
+                              : engine::renderer::Color(0.50f, 0.55f, 0.65f, 1.0f);
+  Panel(bounds, engine::renderer::Color(0.11f, 0.13f, 0.18f, 1.0f), border, focused ? 2.5f : 1.5f);
 
   if (font) {
     const std::string display = focused ? (*buffer + "_") : *buffer;
-    font->DrawString(display,
-                     {bounds.x + 10.0f, bounds.y + bounds.height * 0.28f},
+    font->DrawString(display, {bounds.x + 10.0f, bounds.y + bounds.height * 0.28f},
                      engine::renderer::Color::White());
   }
   return changed;
