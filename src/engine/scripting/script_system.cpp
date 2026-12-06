@@ -38,7 +38,7 @@ void ScriptSystem::Update(engine::ecs::Registry& registry, LuaState& lua, float 
         lua.SetCurrentEntity(entity);
         lua.SetEntityNumber(entity, "entity_id", static_cast<double>(entity));
         lua.SetEntityNumber(entity, "dt", static_cast<double>(dt));
-        lua.CallEntityFunction(entity, "on_update");
+        lua.CallEntityFunction(entity, "on_update", static_cast<double>(dt));
         lua.ClearCurrentEntity();
       });
 }

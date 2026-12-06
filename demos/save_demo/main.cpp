@@ -2,6 +2,7 @@
 #include "engine/renderer/font.h"
 
 #include <cstdlib>
+#include <filesystem>
 #include <iostream>
 #include <string>
 
@@ -30,7 +31,8 @@ int main(int argc, char** argv) {
 
   int gold = 100;
   std::string status = "Ready";
-  const std::string save_path = "/tmp/age_save_demo.sav";
+  const std::string save_path =
+      (std::filesystem::temp_directory_path() / "age_save_demo.sav").string();
   engine::ui::UIContext ui;
 
   int frame = 0;

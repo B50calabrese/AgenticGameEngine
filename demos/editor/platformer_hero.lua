@@ -8,7 +8,7 @@ local vy = 0.0
 local grounded = false
 local state = "playing"
 
-function on_update(entity_id, dt)
+function on_update(dt)
     if state ~= "playing" then
         return
     end

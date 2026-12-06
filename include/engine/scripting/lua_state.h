@@ -53,6 +53,8 @@ class LuaState {
    */
   bool CallEntityFunction(std::uint32_t entity_id, const std::string& name,
                           std::string* out_error = nullptr);
+  bool CallEntityFunction(std::uint32_t entity_id, const std::string& name, double arg1,
+                          std::string* out_error = nullptr);
 
   void SetEntityNumber(std::uint32_t entity_id, const std::string& name, double value);
   double GetEntityNumber(std::uint32_t entity_id, const std::string& name,
@@ -80,6 +82,8 @@ class LuaState {
   bool IsValid() const {
     return state_ != nullptr;
   }
+
+  static engine::ecs::Registry* GetBridgeRegistry(lua_State* L);
 
  private:
   struct EventBridge;

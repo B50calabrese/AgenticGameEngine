@@ -7,7 +7,7 @@ local base_y = nil
 local amplitude = 80.0
 local freq = 2.0
 
-function on_update(entity_id, dt)
+function on_update(dt)
     if base_x == nil then
         base_x, base_y = engine.get_position(entity_id)
     end
