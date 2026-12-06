@@ -1,6 +1,7 @@
 #include "engine/engine.h"
 
 #include <cstdlib>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <string>
@@ -13,7 +14,8 @@ int main(int argc, char** argv) {
     }
   }
 
-  const std::string script_path = "/tmp/age_ecs_lua_demo.lua";
+  const std::string script_path =
+      (std::filesystem::temp_directory_path() / "age_ecs_lua_demo.lua").string();
   {
     std::ofstream out(script_path);
     out << "x = 160\n"

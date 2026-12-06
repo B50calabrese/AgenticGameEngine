@@ -50,6 +50,7 @@
 #include "engine/scripting/script_system.h"
 #include "engine/serialization/project_manifest.h"
 #include "engine/serialization/save_state.h"
+#include "engine/serialization/scene_serializer.h"
 #include "engine/ui/rect.h"
 #include "engine/ui/ui_context.h"
 

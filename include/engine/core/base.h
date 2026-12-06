@@ -26,12 +26,4 @@
 #define ENGINE_DEBUGBREAK()
 #endif
 
-// Utility aliases
-namespace engine {
-
-using EntityID = std::uint32_t;
-constexpr EntityID kNullEntity = 0;
-
-}  // namespace engine
-
 #endif  // ENGINE_CORE_BASE_H_

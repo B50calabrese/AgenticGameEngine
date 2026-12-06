@@ -26,12 +26,11 @@ struct GlyphMetrics {
 };
 
 /**
- * @brief Simple TrueType font handling using stb_truetype.
+ * @brief TrueType font loader and renderer using stb_truetype.
  *
- * This minimal implementation loads a TTF file and creates a 1x1 white texture
- * as a placeholder atlas. Glyph packing is not performed for the demo – the
- * class provides the required API surface for compilation and a stub for future
- * development.
+ * Packs ASCII glyph bitmaps into an RGBA8 GPU texture atlas via
+ * stbtt_BakeFontBitmap() and renders textured quads per glyph with optional
+ * rotation.
  */
 class Font {
  public:

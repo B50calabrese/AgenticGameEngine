@@ -213,7 +213,9 @@ void AudioEngine::PlaySfx(SoundHandle handle, float volume, float pitch) {
 
   std::string play_path = it->second;
   if (!std::filesystem::exists(play_path)) {
-    play_path = "/tmp/age_sfx_" + std::to_string(handle.id) + ".wav";
+    play_path =
+        (std::filesystem::temp_directory_path() / ("age_sfx_" + std::to_string(handle.id) + ".wav"))
+            .string();
     if (!std::filesystem::exists(play_path)) {
       const float freq = 440.0f + static_cast<float>((handle.id % 5) * 110);
       GenerateSynthSfxWav(play_path, freq, 0.14f);
@@ -244,7 +246,7 @@ bool AudioEngine::PlayMusic(const std::string& path, bool loop, float volume) {
 
   std::string play_path = path;
   if (!std::filesystem::exists(play_path)) {
-    play_path = "/tmp/age_music_synth.wav";
+    play_path = (std::filesystem::temp_directory_path() / "age_music_synth.wav").string();
     if (!std::filesystem::exists(play_path)) {
       GenerateSynthMusicWav(play_path);
     }

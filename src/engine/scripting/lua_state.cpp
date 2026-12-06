@@ -176,16 +176,15 @@ int LuaEmitEvent(lua_State* L) {
   return 0;
 }
 
-engine::ecs::Registry* g_bound_registry = nullptr;
-
 int LuaSetPosition(lua_State* L) {
-  if (g_bound_registry == nullptr) {
+  auto* reg = LuaState::GetBridgeRegistry(L);
+  if (reg == nullptr) {
     return 0;
   }
   const auto eid = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
   const float x = static_cast<float>(luaL_checknumber(L, 2));
   const float y = static_cast<float>(luaL_checknumber(L, 3));
-  if (auto* tf = g_bound_registry->TryGetComponent<engine::ecs::Transform2DComponent>(eid)) {
+  if (auto* tf = reg->TryGetComponent<engine::ecs::Transform2DComponent>(eid)) {
     tf->position.x = x;
     tf->position.y = y;
   }
@@ -193,13 +192,14 @@ int LuaSetPosition(lua_State* L) {
 }
 
 int LuaGetPosition(lua_State* L) {
-  if (g_bound_registry == nullptr) {
+  auto* reg = LuaState::GetBridgeRegistry(L);
+  if (reg == nullptr) {
     lua_pushnumber(L, 0.0);
     lua_pushnumber(L, 0.0);
     return 2;
   }
   const auto eid = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
-  if (auto* tf = g_bound_registry->TryGetComponent<engine::ecs::Transform2DComponent>(eid)) {
+  if (auto* tf = reg->TryGetComponent<engine::ecs::Transform2DComponent>(eid)) {
     lua_pushnumber(L, tf->position.x);
     lua_pushnumber(L, tf->position.y);
     return 2;
@@ -210,13 +210,14 @@ int LuaGetPosition(lua_State* L) {
 }
 
 int LuaMoveEntity(lua_State* L) {
-  if (g_bound_registry == nullptr) {
+  auto* reg = LuaState::GetBridgeRegistry(L);
+  if (reg == nullptr) {
     return 0;
   }
   const auto eid = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
   const float dx = static_cast<float>(luaL_checknumber(L, 2));
   const float dy = static_cast<float>(luaL_checknumber(L, 3));
-  if (auto* tf = g_bound_registry->TryGetComponent<engine::ecs::Transform2DComponent>(eid)) {
+  if (auto* tf = reg->TryGetComponent<engine::ecs::Transform2DComponent>(eid)) {
     tf->position.x += dx;
     tf->position.y += dy;
   }
@@ -224,13 +225,14 @@ int LuaMoveEntity(lua_State* L) {
 }
 
 int LuaSetVelocity(lua_State* L) {
-  if (g_bound_registry == nullptr) {
+  auto* reg = LuaState::GetBridgeRegistry(L);
+  if (reg == nullptr) {
     return 0;
   }
   const auto eid = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
   const float vx = static_cast<float>(luaL_checknumber(L, 2));
   const float vy = static_cast<float>(luaL_checknumber(L, 3));
-  if (auto* rb = g_bound_registry->TryGetComponent<engine::ecs::RigidBody2DComponent>(eid)) {
+  if (auto* rb = reg->TryGetComponent<engine::ecs::RigidBody2DComponent>(eid)) {
     rb->velocity.x = vx;
     rb->velocity.y = vy;
   }
@@ -238,13 +240,14 @@ int LuaSetVelocity(lua_State* L) {
 }
 
 int LuaGetVelocity(lua_State* L) {
-  if (g_bound_registry == nullptr) {
+  auto* reg = LuaState::GetBridgeRegistry(L);
+  if (reg == nullptr) {
     lua_pushnumber(L, 0.0);
     lua_pushnumber(L, 0.0);
     return 2;
   }
   const auto eid = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
-  if (auto* rb = g_bound_registry->TryGetComponent<engine::ecs::RigidBody2DComponent>(eid)) {
+  if (auto* rb = reg->TryGetComponent<engine::ecs::RigidBody2DComponent>(eid)) {
     lua_pushnumber(L, rb->velocity.x);
     lua_pushnumber(L, rb->velocity.y);
     return 2;
@@ -255,41 +258,48 @@ int LuaGetVelocity(lua_State* L) {
 }
 
 int LuaFindEntity(lua_State* L) {
-  if (g_bound_registry == nullptr) {
-    lua_pushinteger(L, 0);
+  auto* reg = LuaState::GetBridgeRegistry(L);
+  if (reg == nullptr) {
+    lua_pushnil(L);
     return 1;
   }
   const char* target = luaL_checkstring(L, 1);
-  engine::ecs::EntityId found = 0;
-  g_bound_registry->GetView<engine::ecs::TagComponent>().Each(
+  engine::ecs::EntityId found = engine::ecs::kNullEntity;
+  reg->GetView<engine::ecs::TagComponent>().Each(
       [&](engine::ecs::EntityId eid, const engine::ecs::TagComponent& tag) {
         if (tag.tag == target) {
           found = eid;
         }
       });
-  lua_pushinteger(L, static_cast<lua_Integer>(found));
+  if (found == engine::ecs::kNullEntity) {
+    lua_pushnil(L);
+  } else {
+    lua_pushinteger(L, static_cast<lua_Integer>(found));
+  }
   return 1;
 }
 
 int LuaDestroyEntity(lua_State* L) {
-  if (g_bound_registry != nullptr) {
+  auto* reg = LuaState::GetBridgeRegistry(L);
+  if (reg != nullptr) {
     const auto eid = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
-    g_bound_registry->QueueDestroy(eid);
+    reg->QueueDestroy(eid);
   }
   return 0;
 }
 
 int LuaIsColliding(lua_State* L) {
-  if (g_bound_registry == nullptr) {
+  auto* reg = LuaState::GetBridgeRegistry(L);
+  if (reg == nullptr) {
     lua_pushboolean(L, 0);
     return 1;
   }
   const auto a = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
   const auto b = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 2));
-  auto* tfa = g_bound_registry->TryGetComponent<engine::ecs::Transform2DComponent>(a);
-  auto* tfb = g_bound_registry->TryGetComponent<engine::ecs::Transform2DComponent>(b);
-  auto* ca = g_bound_registry->TryGetComponent<engine::ecs::BoxCollider2DComponent>(a);
-  auto* cb = g_bound_registry->TryGetComponent<engine::ecs::BoxCollider2DComponent>(b);
+  auto* tfa = reg->TryGetComponent<engine::ecs::Transform2DComponent>(a);
+  auto* tfb = reg->TryGetComponent<engine::ecs::Transform2DComponent>(b);
+  auto* ca = reg->TryGetComponent<engine::ecs::BoxCollider2DComponent>(a);
+  auto* cb = reg->TryGetComponent<engine::ecs::BoxCollider2DComponent>(b);
   if (!tfa || !tfb || !ca || !cb) {
     lua_pushboolean(L, 0);
     return 1;
@@ -345,32 +355,34 @@ int LuaLoadInt(lua_State* L) {
 }
 
 int LuaPlayAnim(lua_State* L) {
-  if (g_bound_registry == nullptr) {
+  auto* reg = LuaState::GetBridgeRegistry(L);
+  if (reg == nullptr) {
     lua_pushboolean(L, 0);
     return 1;
   }
   const auto eid = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
   const char* clip = luaL_checkstring(L, 2);
   const bool force_restart = lua_toboolean(L, 3) != 0;
-  const bool ok =
-      engine::ecs::AnimationSystem::PlayClip(*g_bound_registry, eid, clip, force_restart);
+  const bool ok = engine::ecs::AnimationSystem::PlayClip(*reg, eid, clip, force_restart);
   lua_pushboolean(L, ok ? 1 : 0);
   return 1;
 }
 
 int LuaGetAnim(lua_State* L) {
-  if (g_bound_registry == nullptr) {
+  auto* reg = LuaState::GetBridgeRegistry(L);
+  if (reg == nullptr) {
     lua_pushstring(L, "");
     return 1;
   }
   const auto eid = static_cast<engine::ecs::EntityId>(luaL_checkinteger(L, 1));
-  const std::string clip = engine::ecs::AnimationSystem::GetCurrentClip(*g_bound_registry, eid);
+  const std::string clip = engine::ecs::AnimationSystem::GetCurrentClip(*reg, eid);
   lua_pushlstring(L, clip.data(), clip.size());
   return 1;
 }
 
 int LuaRaycast(lua_State* L) {
-  if (g_bound_registry == nullptr) {
+  auto* reg = LuaState::GetBridgeRegistry(L);
+  if (reg == nullptr) {
     lua_pushboolean(L, 0);
     return 1;
   }
@@ -380,8 +392,7 @@ int LuaRaycast(lua_State* L) {
   const float dy = static_cast<float>(luaL_checknumber(L, 4));
   const float max_dist = static_cast<float>(luaL_checknumber(L, 5));
   const std::uint32_t mask = static_cast<std::uint32_t>(luaL_optinteger(L, 6, 0xFFFFFFFF));
-  const auto hit =
-      engine::physics::Raycast2D(*g_bound_registry, {ox, oy}, {dx, dy}, max_dist, mask);
+  const auto hit = engine::physics::Raycast2D(*reg, {ox, oy}, {dx, dy}, max_dist, mask);
   lua_pushboolean(L, hit.hit ? 1 : 0);
   if (!hit.hit) {
     return 1;
@@ -395,14 +406,15 @@ int LuaRaycast(lua_State* L) {
 
 int LuaOverlapCircle(lua_State* L) {
   lua_newtable(L);
-  if (g_bound_registry == nullptr) {
+  auto* reg = LuaState::GetBridgeRegistry(L);
+  if (reg == nullptr) {
     return 1;
   }
   const float cx = static_cast<float>(luaL_checknumber(L, 1));
   const float cy = static_cast<float>(luaL_checknumber(L, 2));
   const float radius = static_cast<float>(luaL_checknumber(L, 3));
   const std::uint32_t mask = static_cast<std::uint32_t>(luaL_optinteger(L, 4, 0xFFFFFFFF));
-  const auto hits = engine::physics::OverlapCircle(*g_bound_registry, {cx, cy}, radius, mask);
+  const auto hits = engine::physics::OverlapCircle(*reg, {cx, cy}, radius, mask);
   for (std::size_t i = 0; i < hits.size(); ++i) {
     lua_pushinteger(L, static_cast<lua_Integer>(hits[i]));
     lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
@@ -896,6 +908,50 @@ bool LuaState::CallEntityFunction(std::uint32_t entity_id, const std::string& na
   return true;
 }
 
+bool LuaState::CallEntityFunction(std::uint32_t entity_id, const std::string& name, double arg1,
+                                  std::string* out_error) {
+  if (state_ == nullptr || !event_bridge_) {
+    if (out_error != nullptr) {
+      *out_error = "LuaState is null";
+    }
+    return false;
+  }
+  auto it = event_bridge_->entity_envs.find(entity_id);
+  if (it == event_bridge_->entity_envs.end()) {
+    if (out_error != nullptr) {
+      *out_error = "Entity has no script environment";
+    }
+    return false;
+  }
+  lua_rawgeti(state_, LUA_REGISTRYINDEX, it->second);
+  lua_pushstring(state_, name.c_str());
+  lua_rawget(state_, -2);
+  lua_remove(state_, -2);
+
+  if (!lua_isfunction(state_, -1)) {
+    lua_pop(state_, 1);
+    if (out_error != nullptr) {
+      *out_error = "Entity function not found: " + name;
+    }
+    return false;
+  }
+
+  lua_pushnumber(state_, arg1);
+  const auto prev_entity = event_bridge_->current_entity;
+  event_bridge_->current_entity = entity_id;
+  const int rc = lua_pcall(state_, 1, 0, 0);
+  event_bridge_->current_entity = prev_entity;
+
+  if (rc != LUA_OK) {
+    if (out_error != nullptr) {
+      *out_error = lua_tostring(state_, -1);
+    }
+    lua_pop(state_, 1);
+    return false;
+  }
+  return true;
+}
+
 void LuaState::SetEntityNumber(std::uint32_t entity_id, const std::string& name, double value) {
   if (state_ == nullptr || !event_bridge_) {
     return;
@@ -984,29 +1040,14 @@ void LuaState::RegisterEngineBindings() {
   bind_bridge_fn("get_children", LuaGetChildren);
   bind_bridge_fn("get_world_position", LuaGetWorldPosition);
 
-  lua_pushcfunction(state_, LuaSetPosition);
-  lua_setfield(state_, -2, "set_position");
-
-  lua_pushcfunction(state_, LuaGetPosition);
-  lua_setfield(state_, -2, "get_position");
-
-  lua_pushcfunction(state_, LuaMoveEntity);
-  lua_setfield(state_, -2, "move");
-
-  lua_pushcfunction(state_, LuaSetVelocity);
-  lua_setfield(state_, -2, "set_velocity");
-
-  lua_pushcfunction(state_, LuaGetVelocity);
-  lua_setfield(state_, -2, "get_velocity");
-
-  lua_pushcfunction(state_, LuaFindEntity);
-  lua_setfield(state_, -2, "find_entity");
-
-  lua_pushcfunction(state_, LuaDestroyEntity);
-  lua_setfield(state_, -2, "destroy_entity");
-
-  lua_pushcfunction(state_, LuaIsColliding);
-  lua_setfield(state_, -2, "is_colliding");
+  bind_bridge_fn("set_position", LuaSetPosition);
+  bind_bridge_fn("get_position", LuaGetPosition);
+  bind_bridge_fn("move", LuaMoveEntity);
+  bind_bridge_fn("set_velocity", LuaSetVelocity);
+  bind_bridge_fn("get_velocity", LuaGetVelocity);
+  bind_bridge_fn("find_entity", LuaFindEntity);
+  bind_bridge_fn("destroy_entity", LuaDestroyEntity);
+  bind_bridge_fn("is_colliding", LuaIsColliding);
 
   lua_pushcfunction(state_, LuaPlaySfx);
   lua_setfield(state_, -2, "play_sfx");
@@ -1023,17 +1064,10 @@ void LuaState::RegisterEngineBindings() {
   lua_pushcfunction(state_, LuaLoadInt);
   lua_setfield(state_, -2, "load_int");
 
-  lua_pushcfunction(state_, LuaPlayAnim);
-  lua_setfield(state_, -2, "play_anim");
-
-  lua_pushcfunction(state_, LuaGetAnim);
-  lua_setfield(state_, -2, "get_anim");
-
-  lua_pushcfunction(state_, LuaRaycast);
-  lua_setfield(state_, -2, "raycast");
-
-  lua_pushcfunction(state_, LuaOverlapCircle);
-  lua_setfield(state_, -2, "overlap_circle");
+  bind_bridge_fn("play_anim", LuaPlayAnim);
+  bind_bridge_fn("get_anim", LuaGetAnim);
+  bind_bridge_fn("raycast", LuaRaycast);
+  bind_bridge_fn("overlap_circle", LuaOverlapCircle);
 
   auto push_key = [&](const char* name, engine::input::KeyCode k) {
     lua_pushinteger(state_, static_cast<lua_Integer>(k));
@@ -1052,8 +1086,12 @@ void LuaState::RegisterEngineBindings() {
   lua_setglobal(state_, "engine");
 }
 
+engine::ecs::Registry* LuaState::GetBridgeRegistry(lua_State* L) {
+  auto* bridge = static_cast<LuaState::EventBridge*>(lua_touserdata(L, lua_upvalueindex(1)));
+  return (bridge != nullptr) ? bridge->ActiveRegistry() : nullptr;
+}
+
 void LuaState::BindRegistry(engine::ecs::Registry* registry) {
-  g_bound_registry = registry;
   if (!event_bridge_) {
     return;
   }
