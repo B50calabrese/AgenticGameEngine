@@ -10,99 +10,9 @@
 #include <string>
 #include <vector>
 
-namespace {
+#include "../common/demo_assets.h"
 
-std::string ResolveAssetPath(const std::string& relative) {
-  if (std::filesystem::exists(relative)) {
-    return relative;
-  }
-  const std::string parent = "../../" + relative;
-  if (std::filesystem::exists(parent)) {
-    return parent;
-  }
-  return relative;
-}
-
-// Generates a crisp 4-column x 3-row (128x96) procedural hero sprite sheet:
-// Row 0: Idle (cyan knight breathing)
-// Row 1: Run (emerald knight striding)
-// Row 2: Attack (amber/gold knight sword slash)
-std::shared_ptr<engine::renderer::Texture2D> CreateHeroSpriteSheet() {
-  constexpr std::uint32_t kCell = 32;
-  constexpr std::uint32_t kCols = 4;
-  constexpr std::uint32_t kRows = 3;
-  constexpr std::uint32_t kW = kCell * kCols;
-  constexpr std::uint32_t kH = kCell * kRows;
-
-  std::vector<std::uint8_t> pixels(kW * kH * 4, 0);
-  auto put_px = [&](int x, int y, std::uint8_t r, std::uint8_t g, std::uint8_t b, std::uint8_t a) {
-    if (x < 0 || y < 0 || x >= static_cast<int>(kW) || y >= static_cast<int>(kH)) {
-      return;
-    }
-    const std::size_t idx = (static_cast<std::size_t>(y) * kW + static_cast<std::size_t>(x)) * 4;
-    pixels[idx + 0] = r;
-    pixels[idx + 1] = g;
-    pixels[idx + 2] = b;
-    pixels[idx + 3] = a;
-  };
-  auto fill_rect = [&](int x0, int y0, int w, int h, std::uint8_t r, std::uint8_t g, std::uint8_t b,
-                       std::uint8_t a = 255) {
-    for (int y = y0; y < y0 + h; ++y) {
-      for (int x = x0; x < x0 + w; ++x) {
-        put_px(x, y, r, g, b, a);
-      }
-    }
-  };
-
-  for (int row = 0; row < static_cast<int>(kRows); ++row) {
-    for (int col = 0; col < static_cast<int>(kCols); ++col) {
-      const int ox = col * static_cast<int>(kCell);
-      const int oy = row * static_cast<int>(kCell);
-      const int bob = (col % 2 == 1) ? 2 : 0;
-
-      // Body palette per animation row
-      std::uint8_t br = 60, bg = 200, bb = 240;
-      if (row == 1) {
-        br = 60;
-        bg = 230;
-        bb = 135;
-      } else if (row == 2) {
-        br = 250;
-        bg = 150;
-        bb = 45;
-      }
-
-      // Legs
-      const int stride = (row == 1) ? ((col % 2 == 0) ? 3 : -3) : 0;
-      fill_rect(ox + 9 + stride, oy + 4, 5, 8, 45, 55, 75);
-      fill_rect(ox + 18 - stride, oy + 4, 5, 8, 45, 55, 75);
-
-      // Torso + Head
-      fill_rect(ox + 8, oy + 11 + bob, 16, 11, br, bg, bb);
-      fill_rect(ox + 10, oy + 22 + bob, 12, 8, 245, 220, 195);
-      // Eyes
-      fill_rect(ox + 17, oy + 25 + bob, 2, 2, 20, 25, 35);
-      fill_rect(ox + 20, oy + 25 + bob, 2, 2, 20, 25, 35);
-
-      // Attack slash arc on Row 2
-      if (row == 2) {
-        const int reach = 4 + col * 3;
-        fill_rect(ox + 23, oy + 12 + col * 2, reach, 5, 255, 245, 140);
-      }
-    }
-  }
-
-  engine::renderer::TextureSpecification spec;
-  spec.width = kW;
-  spec.height = kH;
-  spec.format = engine::renderer::TextureFormat::RGBA8;
-  spec.generate_mips = false;
-  auto tex = engine::renderer::Texture2D::Create(spec);
-  tex->SetData(pixels.data(), static_cast<std::uint32_t>(pixels.size()));
-  return tex;
-}
-
-}  // namespace
+namespace {}  // namespace
 
 int main(int argc, char** argv) {
   int max_frames = -1;
@@ -133,7 +43,7 @@ int main(int argc, char** argv) {
 
   engine::core::AssetManager::Clear();
   auto font = engine::core::AssetManager::GetFont(
-      ResolveAssetPath("thirdparty/fonts/Quicksand-Regular.ttf"), 17);
+      engine::core::AssetManager::ResolvePath("thirdparty/fonts/Quicksand-Regular.ttf"), 17);
 
   // Input Actions
   using engine::input::Input;
@@ -211,7 +121,7 @@ int main(int argc, char** argv) {
                                                            engine::math::Vector2(480.0f, 260.0f));
   auto& hero_sp = registry.AddComponent<engine::ecs::SpriteComponent>(hero);
   hero_sp.size = {64.0f, 64.0f};
-  hero_sp.texture = CreateHeroSpriteSheet();
+  hero_sp.texture = demo_assets::CreateHeroSpriteSheet();
 
   engine::renderer::SpriteAnimation idle_clip;
   idle_clip.frame_count = 4;

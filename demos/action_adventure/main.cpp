@@ -9,6 +9,8 @@
 #include <string>
 #include <vector>
 
+#include "../common/demo_assets.h"
+
 namespace {
 
 constexpr float kScreenW = 960.0f;
@@ -66,147 +68,19 @@ bool CirclesOverlap(float x1, float y1, float r1, float x2, float y2, float r2) 
   return (dx * dx + dy * dy) <= (r * r);
 }
 
-std::shared_ptr<engine::renderer::Texture2D> MakeTex(std::uint32_t w, std::uint32_t h,
-                                                     const std::vector<std::uint8_t>& pixels) {
-  engine::renderer::TextureSpecification spec;
-  spec.width = w;
-  spec.height = h;
-  spec.format = engine::renderer::TextureFormat::RGBA8;
-  spec.generate_mips = false;
-  auto tex = engine::renderer::Texture2D::Create(spec);
-  tex->SetData(pixels.data(), static_cast<std::uint32_t>(pixels.size()));
-  return tex;
-}
-
-std::shared_ptr<engine::renderer::Texture2D> CreateSlimeSheet() {
-  std::vector<std::uint8_t> px(32 * 16 * 4, 0);
-  auto put = [&](int x, int y, uint8_t r, uint8_t g, uint8_t b) {
-    int i = (y * 32 + x) * 4;
-    px[i] = r;
-    px[i + 1] = g;
-    px[i + 2] = b;
-    px[i + 3] = 255;
-  };
-  for (int f = 0; f < 2; ++f) {
-    int ox = f * 16;
-    for (int y = 2; y < 14 - f * 2; ++y) {
-      for (int x = 2; x < 14; ++x) {
-        if (y == 7 && (x == 5 || x == 10))
-          put(ox + x, y, 20, 20, 30);
-        else
-          put(ox + x, y, 220, 60, 75);
-      }
-    }
-  }
-  return MakeTex(32, 16, px);
-}
-
-std::shared_ptr<engine::renderer::Texture2D> CreateBrazierSheet() {
-  std::vector<std::uint8_t> px(32 * 16 * 4, 0);
-  auto put = [&](int x, int y, uint8_t r, uint8_t g, uint8_t b) {
-    int i = (y * 32 + x) * 4;
-    px[i] = r;
-    px[i + 1] = g;
-    px[i + 2] = b;
-    px[i + 3] = 255;
-  };
-  for (int f = 0; f < 2; ++f) {
-    int ox = f * 16;
-    for (int y = 2; y < 7; ++y)
-      for (int x = 3; x < 13; ++x)
-        put(ox + x, y, 90, 90, 105);
-    for (int y = 7; y < 14 + f; ++y)
-      for (int x = 5; x < 11; ++x)
-        put(ox + x, y, 250, static_cast<uint8_t>(120 + (y - 7) * 18), 20);
-  }
-  return MakeTex(32, 16, px);
-}
-
-std::shared_ptr<engine::renderer::Texture2D> CreateCrateTex() {
-  std::vector<std::uint8_t> px(16 * 16 * 4, 0);
-  for (int y = 1; y < 15; ++y) {
-    for (int x = 1; x < 15; ++x) {
-      int i = (y * 16 + x) * 4;
-      bool border = (x == 1 || x == 14 || y == 1 || y == 14 || x == y);
-      px[i] = border ? 100 : 155;
-      px[i + 1] = border ? 60 : 98;
-      px[i + 2] = border ? 30 : 48;
-      px[i + 3] = 255;
-    }
-  }
-  return MakeTex(16, 16, px);
-}
-
-std::shared_ptr<engine::renderer::Texture2D> CreateArrowTex() {
-  std::vector<std::uint8_t> px(16 * 8 * 4, 0);
-  for (int x = 2; x < 12; ++x) {
-    int i = (4 * 16 + x) * 4;
-    px[i] = 200;
-    px[i + 1] = 170;
-    px[i + 2] = 120;
-    px[i + 3] = 255;
-  }
-  for (int y = 2; y < 7; ++y) {
-    int i = (y * 16 + 12) * 4;
-    px[i] = 220;
-    px[i + 1] = 230;
-    px[i + 2] = 245;
-    px[i + 3] = 255;
-  }
-  return MakeTex(16, 8, px);
-}
-
-std::shared_ptr<engine::renderer::Texture2D> CreateRelicTex() {
-  std::vector<std::uint8_t> px(16 * 16 * 4, 0);
-  for (int y = 3; y < 13; ++y) {
-    for (int x = 3; x < 13; ++x) {
-      int i = (y * 16 + x) * 4;
-      px[i] = 250;
-      px[i + 1] = 215;
-      px[i + 2] = 40;
-      px[i + 3] = 255;
-    }
-  }
-  return MakeTex(16, 16, px);
-}
-
-std::shared_ptr<engine::renderer::Texture2D> CreateSwordTex() {
-  std::vector<std::uint8_t> px(16 * 32 * 4, 0);
-  auto put = [&](int x, int y, uint8_t r, uint8_t g, uint8_t b) {
-    int i = (y * 16 + x) * 4;
-    px[i] = r;
-    px[i + 1] = g;
-    px[i + 2] = b;
-    px[i + 3] = 255;
-  };
-  // Hilt (bottom)
-  for (int y = 2; y < 7; ++y)
-    for (int x = 7; x <= 8; ++x)
-      put(x, y, 130, 75, 35);
-  // Gold crossguard
-  for (int y = 7; y < 9; ++y)
-    for (int x = 4; x <= 11; ++x)
-      put(x, y, 240, 195, 50);
-  // Silver blade
-  for (int y = 9; y < 29; ++y)
-    for (int x = 6; x <= 9; ++x)
-      put(x, y, x <= 7 ? 210 : 240, x <= 7 ? 220 : 245, 255);
-  return MakeTex(16, 32, px);
-}
-
 class ActionAdventureGame {
  public:
   ActionAdventureGame(std::shared_ptr<engine::renderer::Font> font) : font_(std::move(font)) {
     hero_tex_ = engine::renderer::Texture2D::Create("demos/sprite_anim_demo/hero_run.png");
     slime_tex_ = engine::renderer::Texture2D::Create("demos/action_adventure/enemy_run.png");
     if (!slime_tex_ || !slime_tex_->IsLoaded()) {
-      slime_tex_ = CreateSlimeSheet();
+      slime_tex_ = demo_assets::CreateSlimeSheet();
     }
-    brazier_tex_ = CreateBrazierSheet();
-    crate_tex_ = CreateCrateTex();
-    arrow_tex_ = CreateArrowTex();
-    relic_tex_ = CreateRelicTex();
-    sword_tex_ = CreateSwordTex();
+    brazier_tex_ = demo_assets::CreateBrazierSheet();
+    crate_tex_ = demo_assets::CreateCrateTex();
+    arrow_tex_ = demo_assets::CreateArrowTex();
+    relic_tex_ = demo_assets::CreateRelicTex();
+    sword_tex_ = demo_assets::CreateSwordTex();
 
     sfx_shoot_ = engine::audio::AudioEngine::LoadSound("sfx/shoot.wav");
     sfx_hit_ = engine::audio::AudioEngine::LoadSound("sfx/hit.wav");

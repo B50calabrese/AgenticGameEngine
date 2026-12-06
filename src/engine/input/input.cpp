@@ -117,6 +117,11 @@ engine::math::Vector2 Input::GetMousePosition() {
 #endif
 }
 
+engine::math::Vector2 Input::GetMousePositionBottomLeft(float viewport_height) {
+  const auto pos = GetMousePosition();
+  return engine::math::Vector2(pos.x, viewport_height - pos.y);
+}
+
 float Input::GetMouseX() {
   return GetMousePosition().x;
 }

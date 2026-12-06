@@ -67,6 +67,7 @@ endif()
 # -----------------------------------------------------------------------------
 add_library(engine STATIC
     src/engine/audio/audio_engine.cpp
+    src/engine/core/application.cpp
     src/engine/core/asset_manager.cpp
     src/engine/core/clock.cpp
     src/engine/core/log.cpp

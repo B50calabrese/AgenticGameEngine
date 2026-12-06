@@ -1,5 +1,6 @@
 #include "engine/core/asset_manager.h"
 
+#include <filesystem>
 #include <unordered_map>
 #include <utility>
 
@@ -7,6 +8,7 @@ namespace engine::core {
 
 namespace {
 
+std::string g_asset_root;
 std::unordered_map<std::string, std::shared_ptr<engine::renderer::Texture2D>> g_textures;
 std::unordered_map<std::string, std::shared_ptr<engine::renderer::Font>> g_fonts;
 std::uint64_t g_cache_hits = 0;
@@ -18,16 +20,38 @@ std::string MakeFontKey(const std::string& path, int pixel_height) {
 
 }  // namespace
 
+void AssetManager::SetAssetRoot(const std::string& root_path) {
+  g_asset_root = root_path;
+}
+
+std::string AssetManager::ResolvePath(const std::string& relative_path) {
+  if (relative_path.empty() || std::filesystem::exists(relative_path)) {
+    return relative_path;
+  }
+  if (!g_asset_root.empty()) {
+    const auto rooted = std::filesystem::path(g_asset_root) / relative_path;
+    if (std::filesystem::exists(rooted)) {
+      return rooted.string();
+    }
+  }
+  const auto parent = std::filesystem::path("../..") / relative_path;
+  if (std::filesystem::exists(parent)) {
+    return parent.string();
+  }
+  return relative_path;
+}
+
 std::shared_ptr<engine::renderer::Texture2D> AssetManager::GetTexture(const std::string& path) {
-  auto it = g_textures.find(path);
+  const std::string resolved = ResolvePath(path);
+  auto it = g_textures.find(resolved);
   if (it != g_textures.end()) {
     ++g_cache_hits;
     return it->second;
   }
   ++g_cache_misses;
-  auto tex = engine::renderer::Texture2D::Create(path);
+  auto tex = engine::renderer::Texture2D::Create(resolved);
   if (tex) {
-    g_textures[path] = tex;
+    g_textures[resolved] = tex;
   }
   return tex;
 }
@@ -41,14 +65,15 @@ void AssetManager::RegisterTexture(const std::string& key,
 
 std::shared_ptr<engine::renderer::Font> AssetManager::GetFont(const std::string& path,
                                                               int pixel_height) {
-  const std::string key = MakeFontKey(path, pixel_height);
+  const std::string resolved = ResolvePath(path);
+  const std::string key = MakeFontKey(resolved, pixel_height);
   auto it = g_fonts.find(key);
   if (it != g_fonts.end()) {
     ++g_cache_hits;
     return it->second;
   }
   ++g_cache_misses;
-  auto font = engine::renderer::Font::Load(path, pixel_height);
+  auto font = engine::renderer::Font::Load(resolved, pixel_height);
   if (font) {
     g_fonts[key] = font;
   }

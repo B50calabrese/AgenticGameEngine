@@ -19,6 +19,18 @@ namespace engine::core {
 class AssetManager {
  public:
   /**
+   * @brief Sets the base asset root directory used by ResolvePath().
+   */
+  static void SetAssetRoot(const std::string& root_path);
+
+  /**
+   * @brief Resolves `relative_path` by checking as-is, `asset_root /
+   * relative_path`, `../../relative_path`, and finally returning
+   * `relative_path`.
+   */
+  static std::string ResolvePath(const std::string& relative_path);
+
+  /**
    * @brief Returns a cached Texture2D for `path`, loading from disk on first
    * request.
    */
