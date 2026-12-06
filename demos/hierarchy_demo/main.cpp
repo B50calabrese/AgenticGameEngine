@@ -13,17 +13,6 @@
 
 namespace {
 
-std::string ResolveAssetPath(const std::string& relative) {
-  if (std::filesystem::exists(relative)) {
-    return relative;
-  }
-  const std::string parent = "../../" + relative;
-  if (std::filesystem::exists(parent)) {
-    return parent;
-  }
-  return relative;
-}
-
 struct DemoScene {
   engine::ecs::EntityId tank = engine::ecs::kNullEntity;
   engine::ecs::EntityId turret = engine::ecs::kNullEntity;
@@ -63,7 +52,7 @@ int main(int argc, char** argv) {
 
   engine::core::AssetManager::Clear();
   auto font = engine::core::AssetManager::GetFont(
-      ResolveAssetPath("thirdparty/fonts/Quicksand-Regular.ttf"), 17);
+      engine::core::AssetManager::ResolvePath("thirdparty/fonts/Quicksand-Regular.ttf"), 17);
 
   // Input action bindings
   using engine::input::Input;
@@ -116,7 +105,7 @@ int main(int argc, char** argv) {
     registry.AddComponent<engine::ecs::Transform2DComponent>(scene.tank,
                                                              engine::math::Vector2(480.0f, 310.0f));
     registry.AddComponent<engine::ecs::ScriptComponent>(
-        scene.tank, ResolveAssetPath("demos/hierarchy_demo/tank.lua"));
+        scene.tank, engine::core::AssetManager::ResolvePath("demos/hierarchy_demo/tank.lua"));
 
     // 2. Child Turret -> Grandchild Barrel
     scene.turret = registry.CreateEntity();
@@ -124,7 +113,7 @@ int main(int argc, char** argv) {
     registry.AddComponent<engine::ecs::Transform2DComponent>(
         scene.turret, engine::math::Vector2(0.0f, 0.0f), engine::math::Vector2(1.0f, 1.0f), 0.4f);
     registry.AddComponent<engine::ecs::ScriptComponent>(
-        scene.turret, ResolveAssetPath("demos/hierarchy_demo/turret.lua"));
+        scene.turret, engine::core::AssetManager::ResolvePath("demos/hierarchy_demo/turret.lua"));
     engine::ecs::Hierarchy::SetParent(registry, scene.turret, scene.tank);
 
     scene.barrel = registry.CreateEntity();

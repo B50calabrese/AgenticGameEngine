@@ -84,6 +84,12 @@ class Input {
    */
   static engine::math::Vector2 GetMousePosition();
 
+  /**
+   * @brief Returns mouse cursor position converted to bottom-left origin
+   * (`{pos.x, viewport_height - pos.y}`).
+   */
+  static engine::math::Vector2 GetMousePositionBottomLeft(float viewport_height);
+
   static float GetMouseX();
   static float GetMouseY();
 

@@ -7,20 +7,7 @@
 #include <iostream>
 #include <string>
 
-namespace {
-
-std::string ResolveAssetPath(const std::string& relative) {
-  if (std::filesystem::exists(relative)) {
-    return relative;
-  }
-  const std::string parent = "../../" + relative;
-  if (std::filesystem::exists(parent)) {
-    return parent;
-  }
-  return relative;
-}
-
-}  // namespace
+namespace {}  // namespace
 
 int main(int argc, char** argv) {
   int max_frames = -1;
@@ -45,7 +32,8 @@ int main(int argc, char** argv) {
 
   // 1. CORE-03: AssetManager ref-counted caching (request font twice to show hit)
   engine::core::AssetManager::Clear();
-  const std::string font_path = ResolveAssetPath("thirdparty/fonts/Quicksand-Regular.ttf");
+  const std::string font_path =
+      engine::core::AssetManager::ResolvePath("thirdparty/fonts/Quicksand-Regular.ttf");
   auto font = engine::core::AssetManager::GetFont(font_path, 18);
   auto font_cached = engine::core::AssetManager::GetFont(font_path, 18);
   (void)font_cached;
@@ -85,14 +73,14 @@ int main(int argc, char** argv) {
   registry.AddComponent<engine::ecs::Transform2DComponent>(orbiter,
                                                            engine::math::Vector2(270.0f, 290.0f));
   registry.AddComponent<engine::ecs::ScriptComponent>(
-      orbiter, ResolveAssetPath("demos/m11_demo/orbiter.lua"));
+      orbiter, engine::core::AssetManager::ResolvePath("demos/m11_demo/orbiter.lua"));
 
   const auto bouncer = registry.CreateEntity();
   registry.AddComponent<engine::ecs::TagComponent>(bouncer, "Bouncer");
   registry.AddComponent<engine::ecs::Transform2DComponent>(bouncer,
                                                            engine::math::Vector2(500.0f, 290.0f));
   registry.AddComponent<engine::ecs::ScriptComponent>(
-      bouncer, ResolveAssetPath("demos/m11_demo/bouncer.lua"));
+      bouncer, engine::core::AssetManager::ResolvePath("demos/m11_demo/bouncer.lua"));
 
   // 4. REND-05: Off-Screen Framebuffer (FBO) for Picture-in-Picture preview
   engine::renderer::FramebufferSpecification fbo_spec;

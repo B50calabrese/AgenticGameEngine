@@ -2,6 +2,7 @@
 #define ENGINE_ENGINE_H_
 
 #include "engine/audio/audio_engine.h"
+#include "engine/core/application.h"
 #include "engine/core/assert.h"
 #include "engine/core/asset_manager.h"
 #include "engine/core/base.h"
