@@ -13,16 +13,16 @@ Lightweight C++17 / OpenGL 2D+ game engine with Lua 5.4 scripting, built for cle
 * `make build` — Configure CMake and compile engine, tests, and demos.
 * `make test` — Build and run the Google Test suite via `ctest`.
 * `make demo` — Build and launch the sandbox demo (demos support `--frames N` headless mode).
-* `make format` — Format `include/`, `src/`, `tests/`, and `demos/` with `clang-format`.
+* `make format` — Format `include/`, `src/`, `tests/`, `demos/`, and `tools/` with `clang-format`.
 
 ## 3. 4-Agent Pipeline & Spec State Machine
 All non-trivial work flows through `docs/specs/<feature>.md`. **Stop-on-Mismatch**: If a spec's YAML `owner` does not match your role, stop immediately and report `status` and `owner`.
 
 | Agent | Trigger `status` | Owned Paths | Forbidden Edits | Next `status` (`owner`) |
 | :--- | :--- | :--- | :--- | :--- |
-| `orchestrator` | New / `APPROVED` | `TASKS.md`, `docs/specs/`, `docs/` | `include/`, `src/`, `tests/`, `demos/` | `NEEDS_DESIGN` (`systems`) or `READY_FOR_CODE` (`coding`) |
-| `systems` | `NEEDS_DESIGN` | `include/engine/`, `CMakeLists.txt`, `Makefile`, `docs/adr/`, spec | `src/`, `tests/`, `demos/` | `READY_FOR_CODE` (`coding`) |
-| `coding` | `READY_FOR_CODE`, `CHANGES_REQUESTED` | `src/engine/`, `tests/`, `demos/` (in `allowed_paths`), spec | Outside `allowed_paths`, locked headers | `READY_FOR_REVIEW` (`reviewer`) |
+| `orchestrator` | New / `APPROVED` | `TASKS.md`, `docs/specs/`, `docs/` | `include/`, `src/`, `tests/`, `demos/`, `tools/` | `NEEDS_DESIGN` (`systems`) or `READY_FOR_CODE` (`coding`) |
+| `systems` | `NEEDS_DESIGN` | `include/engine/`, `CMakeLists.txt`, `Makefile`, `docs/adr/`, spec | `src/`, `tests/`, `demos/`, `tools/` | `READY_FOR_CODE` (`coding`) |
+| `coding` | `READY_FOR_CODE`, `CHANGES_REQUESTED` | `src/engine/`, `tests/`, `demos/`, `tools/` (in `allowed_paths`), spec | Outside `allowed_paths`, locked headers | `READY_FOR_REVIEW` (`reviewer`) |
 | `reviewer` | `READY_FOR_REVIEW` | `docs/specs/<feature>.md` (`## Review Findings` + state only) | All code, header, build, & wiki files | `APPROVED` (`orchestrator`) or `CHANGES_REQUESTED` (`coding`) |
 
 ## 4. Canonical References

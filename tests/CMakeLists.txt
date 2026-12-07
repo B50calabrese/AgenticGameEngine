@@ -162,11 +162,11 @@ target_link_libraries(m13_test
 
 add_executable(editor_viewport_asset_test
     editor_viewport_asset_test.cpp
-    ../demos/editor/asset_browser_model.cpp
+    ../tools/editor/asset_browser_model.cpp
 )
 target_include_directories(editor_viewport_asset_test
     PRIVATE
-        ${CMAKE_SOURCE_DIR}/demos/editor
+        ${CMAKE_SOURCE_DIR}/tools/editor
 )
 target_link_libraries(editor_viewport_asset_test
     PRIVATE

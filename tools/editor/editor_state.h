@@ -1,5 +1,5 @@
-#ifndef DEMOS_EDITOR_EDITOR_STATE_H_
-#define DEMOS_EDITOR_EDITOR_STATE_H_
+#ifndef TOOLS_EDITOR_EDITOR_STATE_H_
+#define TOOLS_EDITOR_EDITOR_STATE_H_
 
 #include "engine/engine.h"
 
@@ -36,4 +36,4 @@ struct EditorState {
 
 }  // namespace editor
 
-#endif  // DEMOS_EDITOR_EDITOR_STATE_H_
+#endif  // TOOLS_EDITOR_EDITOR_STATE_H_

@@ -1,5 +1,5 @@
-#ifndef DEMOS_EDITOR_VIEWPORT_MATH_H_
-#define DEMOS_EDITOR_VIEWPORT_MATH_H_
+#ifndef TOOLS_EDITOR_VIEWPORT_MATH_H_
+#define TOOLS_EDITOR_VIEWPORT_MATH_H_
 
 #include "engine/math/vector2.h"
 
@@ -48,4 +48,4 @@ inline bool ClampViewportSize(float avail_w, float avail_h, std::uint32_t* out_w
 
 }  // namespace editor
 
-#endif  // DEMOS_EDITOR_VIEWPORT_MATH_H_
+#endif  // TOOLS_EDITOR_VIEWPORT_MATH_H_

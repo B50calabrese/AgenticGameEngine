@@ -21,6 +21,7 @@ endif()
 
 option(ENGINE_BUILD_TESTS "Build unit tests" ${ENGINE_IS_TOP_LEVEL})
 option(ENGINE_BUILD_DEMOS "Build demo applications" ${ENGINE_IS_TOP_LEVEL})
+option(ENGINE_BUILD_TOOLS "Build editor and standalone runtime tools" ${ENGINE_IS_TOP_LEVEL})
 
 # -----------------------------------------------------------------------------
 # 2. Dependencies (Option A: System package with FetchContent fallback)
@@ -246,6 +247,10 @@ endif()
 
 if(ENGINE_BUILD_DEMOS)
     add_subdirectory(demos)
+endif()
+
+if(ENGINE_BUILD_TOOLS)
+    add_subdirectory(tools)
 endif()
 
 # -----------------------------------------------------------------------------

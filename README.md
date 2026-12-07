@@ -159,12 +159,15 @@ For full integration details, see the **[Submodule Consumer Guide](docs/guides/s
 │   └── ui/                # UIContext, Rect, Anchor, AnchorRect, NineSliceBorder
 ├── src/engine/            # Internal engine implementation (private)
 ├── tests/                 # Unit test suite using Google Test
-├── demos/                 # Runnable demos, showcase games, editor, and runtime
+├── demos/                 # Runnable demos, showcase games, and editor sample scenes
 │   ├── README.md          # Complete demo catalog & Makefile targets
 │   ├── common/demo_assets.h
-│   ├── editor/            # ImGui 2D editor (main.cpp, editor_state.h, hierarchy_panel.*, inspector_panel.*, sprite_editor_panel.*)
-│   ├── runtime/           # Standalone .age project / .scene runtime
+│   ├── editor_samples/    # Sample .scene and .lua files for editor / runtime testing
 │   └── ...                # 18 tutorial demos & 3 playable games
+├── tools/                 # Standalone authoring & runtime tools (ENGINE_BUILD_TOOLS)
+│   ├── CMakeLists.txt
+│   ├── editor/            # ImGui 2D editor (EditorApp, menu_bar.*, FBO Scene/Game viewports, Asset Browser, panels)
+│   └── runtime/           # Standalone .age project / .scene runtime (age_runtime)
 ├── docs/                  # Living Engine Documentation Wiki (docs/README.md)
 │   ├── specs/             # Feature spec state machine (README.md, TEMPLATE.md)
 │   ├── architecture/      # High-level architecture and system design

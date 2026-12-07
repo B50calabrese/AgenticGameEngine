@@ -1,5 +1,5 @@
-#ifndef DEMOS_EDITOR_ASSET_BROWSER_MODEL_H_
-#define DEMOS_EDITOR_ASSET_BROWSER_MODEL_H_
+#ifndef TOOLS_EDITOR_ASSET_BROWSER_MODEL_H_
+#define TOOLS_EDITOR_ASSET_BROWSER_MODEL_H_
 
 #include <filesystem>
 #include <string>
@@ -27,4 +27,4 @@ std::filesystem::path ResolveParentDirectory(const std::filesystem::path& root,
 
 }  // namespace editor
 
-#endif  // DEMOS_EDITOR_ASSET_BROWSER_MODEL_H_
+#endif  // TOOLS_EDITOR_ASSET_BROWSER_MODEL_H_
