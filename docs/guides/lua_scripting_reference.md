@@ -1,0 +1,117 @@
+# Lua Scripting Reference
+
+All entity scripts execute in Lua 5.4 inside isolated per-entity `_ENV` sandboxes managed by `engine::scripting::LuaState` and updated each tick by `engine::scripting::ScriptSystem::Update(registry, lua, dt)`.
+
+---
+
+## 1. Entity Script Lifecycle
+
+When an entity has a `ScriptComponent` pointing to a `.lua` file:
+
+* **`on_create()`**: Called once when the script first loads and whenever `ScriptSystem` detects a file timestamp modification (hot-reload).
+* **`on_update(dt)`**: Called every frame with `dt` (seconds) passed as the single function argument.
+* **`_ENV` Injected Variables**: `ScriptSystem` sets `entity_id` and `dt` inside each entity's isolated `_ENV` before invoking `on_create()` and `on_update(dt)`.
+
+> **Rule (`on_update(dt)`)**: Always declare `function on_update(dt)` with a single `dt` parameter — **never** include `entity_id` in the parameter list. Adding an extra parameter causes Lua to shadow the `_ENV`-injected `entity_id` with `nil`.
+
+---
+
+## 2. `engine.*` API Reference
+
+All functions live in the global `engine` table populated by `LuaState::RegisterEngineBindings()`. Functions marked **(Registry)** require a bound ECS registry (`lua.BindRegistry(&registry)`).
+
+### Core, Rendering, Input & Global Events
+
+| Function | Arguments | Return Value(s) | Notes |
+| :--- | :--- | :--- | :--- |
+| `engine.log` | `(msg)` | `nil` | Logs `[Lua] <msg>` via `ENGINE_LOG_INFO`. |
+| `engine.draw_quad` | `(x, y, w, h [, r, g, b, a])` | `nil` | Draws a colored quad (`r,g,b,a` default to `1.0`). |
+| `engine.draw_circle` | `(x, y, radius [, r, g, b, a])` | `nil` | Draws a filled circle (`r,g,b,a` default to `1.0`). |
+| `engine.is_key_pressed` | `(key_code)` | `bool` | Checks `Input::IsKeyPressed` using `engine.KEY_*`. |
+| `engine.is_action_pressed` | `(action_name)` | `bool` | True while bound key/gamepad action is held. |
+| `engine.is_action_just_pressed` | `(action_name)` | `bool` | True only on rising edge frame. |
+| `engine.is_action_just_released` | `(action_name)` | `bool` | True only on falling edge frame. |
+| `engine.emit` | `(event_name [, payload])` | `nil` | Emits on `EventBus::Global()` (`payload` defaults to `""`). |
+| `engine.on` | `(event_name, callback)` | `nil` | Subscribes `callback(payload)` to `EventBus::Global()`. |
+
+### ECS, Physics & Animation **(Registry)**
+
+| Function | Arguments | Return Value(s) | Notes |
+| :--- | :--- | :--- | :--- |
+| `engine.set_position` | `(entity_id, x, y)` | `nil` | Sets `Transform2DComponent::position`. |
+| `engine.get_position` | `(entity_id)` | `x, y` | Returns `0, 0` if missing or unbound. |
+| `engine.move` | `(entity_id, dx, dy)` | `nil` | Adds `(dx, dy)` to `Transform2DComponent::position`. |
+| `engine.set_velocity` | `(entity_id, vx, vy)` | `nil` | Sets `RigidBody2DComponent::velocity`. |
+| `engine.get_velocity` | `(entity_id)` | `vx, vy` | Returns `0, 0` if missing or unbound. |
+| `engine.find_entity` | `(tag)` | `entity_id \| nil` | Matches `TagComponent::tag`; returns **`nil`** if missing or unbound (never `0`). |
+| `engine.destroy_entity` | `(entity_id)` | `nil` | Queues deferred destruction (`Registry::QueueDestroy`). |
+| `engine.is_colliding` | `(entity_a, entity_b)` | `bool` | AABB overlap check across `BoxCollider2DComponent`. |
+| `engine.play_anim` | `(entity_id, clip_name [, force_restart])` | `bool` | Plays clip on `SpriteComponent` (`force_restart` defaults `false`). |
+| `engine.get_anim` | `(entity_id)` | `string` | Current clip name, or `""` if none/unbound. |
+| `engine.raycast` | `(ox, oy, dx, dy, max_dist [, mask])` | `hit [, entity_id, hx, hy, dist]` | `Raycast2D` query (`mask` defaults `0xFFFFFFFF`). |
+| `engine.overlap_circle` | `(cx, cy, radius [, mask])` | `table` | 1-indexed array of hitting `EntityId`s (`mask` defaults `0xFFFFFFFF`). |
+
+### Hierarchy & Entity Events **(Registry)**
+
+| Function | Arguments | Return Value(s) | Notes |
+| :--- | :--- | :--- | :--- |
+| `engine.set_parent` | `(child, parent [, keep_world])` | `bool` | Attaches `child` under `parent` (`keep_world` defaults `false`). |
+| `engine.clear_parent` | `(child [, keep_world])` | `nil` | Detaches `child` into a root entity. |
+| `engine.get_parent` | `(entity_id)` | `parent_id \| nil` | Returns parent `EntityId`, or `nil` if root/unbound. |
+| `engine.get_children` | `(entity_id)` | `table` | 1-indexed array of direct child `EntityId`s. |
+| `engine.get_world_position` | `(entity_id)` | `x, y` | Computes world position via `Hierarchy::ComputeWorldTransform`. |
+| `engine.on_self` | `(event_name, callback)` | `nil` | Subscribes `callback(payload, target_id)` on current entity; returning truthy consumes event. |
+| `engine.on_entity` | `(entity_id, event_name, callback)` | `nil` | Subscribes `callback(payload, target_id)` on `entity_id`; returning truthy consumes event. |
+| `engine.emit_to` | `(target_id, event_name [, payload])` | `bool` | Direct `EntityEvents::EmitTo`; returns whether consumed. |
+| `engine.emit_up` | `(target_id, event_name [, payload])` | `bool` | Bubbles up ancestors via `EmitUp`; stops if consumed. |
+| `engine.emit_down` | `(root_id, event_name [, payload])` | `bool` | Broadcasts down subtree via `EmitDown`; prunes consumed subtrees. |
+
+### Audio & Save State
+
+| Function | Arguments | Return Value(s) | Notes |
+| :--- | :--- | :--- | :--- |
+| `engine.play_sfx` | `(path [, volume])` | `nil` | Loads sound and plays SFX (`volume` defaults `1.0`). |
+| `engine.play_music` | `(path, loop [, volume])` | `nil` | Starts looping or one-shot music stream (`volume` defaults `1.0`). |
+| `engine.stop_music` | `()` | `nil` | Stops active background music. |
+| `engine.save_int` | `(key, value)` | `nil` | Stores integer in Lua scripting `SaveState`. |
+| `engine.load_int` | `(key [, default_val])` | `int` | Reads integer from `SaveState` (`default_val` defaults `0`). |
+
+### Key Constants
+
+* `engine.KEY_W`, `engine.KEY_A`, `engine.KEY_S`, `engine.KEY_D`
+* `engine.KEY_SPACE`
+* `engine.KEY_UP`, `engine.KEY_DOWN`, `engine.KEY_LEFT`, `engine.KEY_RIGHT`
+
+---
+
+## 3. Copy-Pasteable Example (`enemy.lua`)
+
+```lua
+local patrol_dir = 1.0
+local speed = 90.0
+
+function on_create()
+  engine.on_self("hit", function(payload, target)
+    engine.log("Hit payload=" .. payload .. " target=" .. tostring(target))
+    engine.play_sfx("sfx/hit.wav", 0.8)
+    return true  -- consume bubbling/branching event
+  end)
+end
+
+function on_update(dt)
+  local x, y = engine.get_position(entity_id)
+  if x > 700 then
+    patrol_dir = -1.0
+  elseif x < 160 then
+    patrol_dir = 1.0
+  end
+
+  engine.move(entity_id, patrol_dir * speed * dt, 0)
+  engine.play_anim(entity_id, "run")
+
+  local player = engine.find_entity("Hero")
+  if player ~= nil and engine.is_colliding(entity_id, player) then
+    engine.emit_to(player, "damage", "10")
+  end
+end
+```

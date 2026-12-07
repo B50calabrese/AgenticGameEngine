@@ -5,7 +5,10 @@
 #include "engine/input/input.h"
 #include "engine/renderer/framebuffer.h"
 #include "engine/scripting/lua_state.h"
+#include "engine/scripting/script_system.h"
 
+#include <filesystem>
+#include <fstream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -211,4 +214,73 @@ TEST(AssetManagerTest, CachesRegisteredTexturesAndTracksHits) {
 
   engine::core::AssetManager::Clear();
   EXPECT_EQ(engine::core::AssetManager::GetCachedTextureCount(), 0u);
+}
+
+TEST(AssetManagerTest, SetAssetRootAndResolvePath) {
+  const auto tmp_dir = std::filesystem::temp_directory_path() / "age_asset_root_test";
+  std::filesystem::create_directories(tmp_dir);
+  const auto dummy_file = tmp_dir / "dummy.txt";
+  {
+    std::ofstream out(dummy_file);
+    out << "ok";
+  }
+
+  engine::core::AssetManager::SetAssetRoot(tmp_dir.string());
+  EXPECT_EQ(engine::core::AssetManager::ResolvePath("dummy.txt"), dummy_file.string());
+  engine::core::AssetManager::SetAssetRoot("");
+
+  std::filesystem::remove_all(tmp_dir);
+}
+
+TEST(LuaBindingsTest, FindEntityReturnsNilOrExactId) {
+  engine::ecs::Registry reg;
+  const auto e = reg.CreateEntity();
+  reg.AddComponent<engine::ecs::TagComponent>(e, "ExistingTag");
+
+  engine::scripting::LuaState lua;
+  ASSERT_TRUE(lua.IsValid());
+  lua.RegisterEngineBindings();
+  lua.BindRegistry(&reg);
+
+  std::string err;
+  ASSERT_TRUE(lua.ExecuteString(R"(
+    missing_is_nil = (engine.find_entity("MissingTag") == nil) and 1 or 0
+    found_id = engine.find_entity("ExistingTag")
+  )",
+                                &err))
+      << err;
+
+  EXPECT_DOUBLE_EQ(lua.GetGlobalNumber("missing_is_nil"), 1.0);
+  EXPECT_DOUBLE_EQ(lua.GetGlobalNumber("found_id"), static_cast<double>(e));
+}
+
+TEST(LuaScriptSystemTest, OnUpdateReceivesDtAndEnvEntityId) {
+  const auto script_path =
+      (std::filesystem::temp_directory_path() / "age_on_update_dt_test.lua").string();
+  {
+    std::ofstream out(script_path);
+    out << "seen_dt = 0\n"
+           "seen_eid = -1\n"
+           "function on_create()\nend\n"
+           "function on_update(dt)\n"
+           "  seen_dt = dt\n"
+           "  seen_eid = entity_id\n"
+           "end\n";
+  }
+
+  engine::ecs::Registry reg;
+  const auto e = reg.CreateEntity();
+  reg.AddComponent<engine::ecs::ScriptComponent>(e, script_path);
+
+  engine::scripting::LuaState lua;
+  ASSERT_TRUE(lua.IsValid());
+  lua.RegisterEngineBindings();
+  lua.BindRegistry(&reg);
+
+  engine::scripting::ScriptSystem::Update(reg, lua, 0.25f);
+
+  EXPECT_NEAR(lua.GetEntityNumber(e, "seen_dt"), 0.25, 1e-5);
+  EXPECT_DOUBLE_EQ(lua.GetEntityNumber(e, "seen_eid"), static_cast<double>(e));
+
+  std::filesystem::remove(script_path);
 }

@@ -5,7 +5,8 @@ The **Scripting** subsystem (`engine::scripting`) embeds **Lua 5.4** behind an R
 * **Status**: Active & Implemented
 * **Public Headers**: `include/engine/scripting/lua_state.h`, `include/engine/scripting/script_system.h`
 * **Internal Source**: `src/engine/scripting/lua_state.cpp`, `src/engine/scripting/script_system.cpp`
-* **Tests**: `tests/lua_test.cpp`
+* **Tests**: `tests/lua_test.cpp`, `tests/m11_test.cpp`, `tests/hierarchy_test.cpp`
+* **Guide**: [Lua Scripting Reference](../guides/lua_scripting_reference.md)
 
 ---
 
@@ -13,7 +14,7 @@ The **Scripting** subsystem (`engine::scripting`) embeds **Lua 5.4** behind an R
 
 - **Header Isolation**: Wraps `lua_State*` via forward declaration in `lua_state.h` so downstream game projects never include Lua C headers.
 - **Per-Entity `_ENV` Sandboxing (`LUA-03`)**: Each scripted entity runs inside its own Lua environment table (`{ __index = _G }`) attached as upvalue 1 (`_ENV`) of its loaded chunk. Script-defined globals (`on_create`, `on_update`, state variables) are isolated per entity and never collide, while standard libraries and `engine.*` remain accessible.
-- **ECS & Engine Bridge**: Exposes rendering, raw/action input, `EventBus` messaging, ECS transform/physics, audio, animation, and save-state hooks through the global Lua `engine` table.
+- **ECS & Engine Bridge**: Exposes rendering, raw/action input, `EventBus` messaging, ECS transform/physics, hierarchy, `EntityEvents`, audio, animation, and save-state hooks through the global Lua `engine` table via per-instance upvalues (`EventBridge`).
 - **Hot-Reloading**: `ScriptSystem` tracks filesystem modification timestamps on `ScriptComponent::script_path` and automatically reloads modified Lua scripts into the entity's isolated `_ENV` at runtime.
 
 ---
@@ -31,7 +32,8 @@ RAII move-only wrapper around a Lua 5.4 virtual machine (`luaL_newstate` + `luaL
 | `CallFunction` | `bool CallFunction(const std::string& name, std::string* out_error = nullptr)` | Calls a zero-argument global Lua function by name via `lua_pcall`. |
 | `LoadEntityScript` | `bool LoadEntityScript(std::uint32_t entity_id, const std::string& path, std::string* out_error = nullptr)` | Loads and executes a `.lua` file inside a fresh isolated `_ENV` table bound to `entity_id`. |
 | `LoadEntityScriptString` | `bool LoadEntityScriptString(std::uint32_t entity_id, const std::string& code, std::string* out_error = nullptr)` | Loads and executes a Lua source string inside a fresh isolated `_ENV` table bound to `entity_id`. |
-| `CallEntityFunction` | `bool CallEntityFunction(std::uint32_t entity_id, const std::string& name, std::string* out_error = nullptr)` | Calls a zero-argument function inside `entity_id`'s `_ENV` using raw table lookup (`lua_rawget`) so global functions cannot leak across entities. |
+| `CallEntityFunction` (0-arg) | `bool CallEntityFunction(std::uint32_t entity_id, const std::string& name, std::string* out_error = nullptr)` | Calls a zero-argument function inside `entity_id`'s `_ENV` using raw table lookup (`lua_rawget`) so global functions cannot leak across entities. |
+| `CallEntityFunction` (1-arg) | `bool CallEntityFunction(std::uint32_t entity_id, const std::string& name, double arg1, std::string* out_error = nullptr)` | Calls a one-argument function (e.g. `on_update(dt)`) inside `entity_id`'s `_ENV`, pushing `arg1` cleanly as argument 1. |
 | `SetEntityNumber` | `void SetEntityNumber(std::uint32_t entity_id, const std::string& name, double value)` | Sets a numeric variable inside `entity_id`'s isolated `_ENV`. |
 | `GetEntityNumber` | `double GetEntityNumber(std::uint32_t entity_id, const std::string& name, double default_val = 0.0) const` | Reads a numeric variable from `entity_id`'s isolated `_ENV` (returns `default_val` if absent or non-numeric). |
 | `DestroyEntityEnv` | `void DestroyEntityEnv(std::uint32_t entity_id)` | Releases the registry reference for `entity_id`'s isolated `_ENV` table. |
@@ -56,8 +58,10 @@ class ScriptSystem {
 
 Iterates all entities with a `ScriptComponent`:
 1. Skips entities whose `script_path` is empty or does not exist on disk.
-2. Checks `std::filesystem::last_write_time(script.script_path)`. If `!script.initialized` or the timestamp differs from `script.last_write_time`, loads the file into the entity's isolated environment via `lua.LoadEntityScript(entity, script.script_path, &err)`, updates `initialized` and `last_write_time`, injects `entity_id` and `dt` via `lua.SetEntityNumber(...)`, and invokes `lua.CallEntityFunction(entity, "on_create")` (logging errors via `ENGINE_LOG_ERROR` on load failure).
-3. Updates `entity_id` and `dt` in the entity's `_ENV` via `lua.SetEntityNumber(...)` and invokes `lua.CallEntityFunction(entity, "on_update")`.
+2. Checks `std::filesystem::last_write_time(script.script_path)`. If `!script.initialized` or the timestamp differs from `script.last_write_time`, loads the file into the entity's isolated environment via `lua.LoadEntityScript(entity, script.script_path, &err)`, updates `initialized` and `last_write_time`, injects `entity_id` and `dt` into `_ENV` via `lua.SetEntityNumber(...)`, and invokes `lua.CallEntityFunction(entity, "on_create")` (logging errors via `ENGINE_LOG_ERROR` on load failure).
+3. Every frame, sets `entity_id` and `dt` in the entity's `_ENV` via `lua.SetEntityNumber(...)` and invokes `lua.CallEntityFunction(entity, "on_update", static_cast<double>(dt))`.
+
+> **Important (`on_update(dt)`)**: Always declare `function on_update(dt)` with a single `dt` parameter in entity scripts—never include `entity_id` in the parameter list. `ScriptSystem::Update` passes `dt` as the single argument and injects `entity_id` into `_ENV`; declaring an extra parameter would shadow `_ENV.entity_id` with `nil`.
 
 ---
 
@@ -86,7 +90,7 @@ Calling `lua.RegisterEngineBindings()` creates the global `engine` table with th
 | `engine.move` | `engine.move(entity_id, dx, dy)` | Translates `Transform2DComponent::position` by `(dx, dy)`. |
 | `engine.set_velocity` | `engine.set_velocity(entity_id, vx, vy)` | Sets `RigidBody2DComponent::velocity` on `entity_id`. |
 | `engine.get_velocity` | `engine.get_velocity(entity_id) -> vx, vy` | Returns `RigidBody2DComponent::velocity` (`0, 0` if missing or unbound). |
-| `engine.find_entity` | `engine.find_entity(tag) -> entity_id` | Finds an entity whose `TagComponent::tag` equals `tag` (`0` if not found). |
+| `engine.find_entity` | `engine.find_entity(tag) -> entity_id \| nil` | Finds an entity whose `TagComponent::tag` equals `tag`. Returns `nil` if not found or if no registry is bound (never `0`). |
 | `engine.destroy_entity` | `engine.destroy_entity(entity_id)` | Queues `entity_id` for deferred destruction via `Registry::QueueDestroy`. |
 | `engine.is_colliding` | `engine.is_colliding(entity_a, entity_b) -> bool` | Performs an AABB overlap test between two entities possessing both `Transform2DComponent` and `BoxCollider2DComponent` (including triggers). |
 | `engine.play_anim` | `engine.play_anim(entity_id, clip_name [, force_restart]) -> bool` | Delegates to `AnimationSystem::PlayClip` (`force_restart` defaults to `false`). Returns `true` if `clip_name` exists on `entity_id` and was activated. |
@@ -145,7 +149,7 @@ registry.AddComponent<engine::ecs::TagComponent>(player, "Player");
 registry.AddComponent<engine::ecs::Transform2DComponent>(player);
 registry.AddComponent<engine::ecs::ScriptComponent>(player, "scripts/player.lua");
 
-// Inside the frame loop:
+// Inside Application::OnUpdate(float dt):
 engine::scripting::ScriptSystem::Update(registry, lua, dt);
 registry.FlushDestroyed();
 ```
@@ -156,13 +160,18 @@ function on_create()
   engine.log("Player initialized!")
 end
 
-function on_update()
+function on_update(dt)
   local speed = 150.0
   if engine.is_key_pressed(engine.KEY_D) then
     engine.move(entity_id, speed * dt, 0)
     engine.play_anim(entity_id, "walk")
   else
     engine.play_anim(entity_id, "idle")
+  end
+
+  local goal = engine.find_entity("ExitDoor")
+  if goal ~= nil and engine.is_colliding(entity_id, goal) then
+    engine.emit("level_complete", tostring(entity_id))
   end
 end
 ```
@@ -180,7 +189,7 @@ end
 
 ---
 
-## 6. Demo Validation
+## 6. Demo Validation & Related ADRs
 
 ```bash
 make lua-demo
@@ -189,12 +198,11 @@ make lua-demo
 make ecs-lua-demo
 ./build/demos/ecs_lua_demo --frames 10
 
-# Milestone 11 Foundations Demo (demos/m11_demo/main.cpp):
-# Isolated per-entity _ENV scripts, EventBus pub/sub, and input actions
 make m11-demo
 ./build/demos/m11_demo --frames 10
 
-# ECS-04 Object Trees & Hierarchical Entity Events Demo:
 make hierarchy-demo
 ./build/demos/hierarchy_demo --frames 10
 ```
+
+* **Related ADR**: [ADR 0009 - Lua Scripting & Per-Entity `_ENV` Sandboxes](../adr/0009-lua-scripting-and-ecs-bindings.md)

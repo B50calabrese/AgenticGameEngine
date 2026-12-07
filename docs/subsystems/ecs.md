@@ -1,11 +1,11 @@
 # Entity Component System (ECS)
 
-The **ECS** subsystem (`engine::ecs`) provides a data-oriented, cache-friendly Entity Component System built on contiguous `SparseSet<T>` pools, generational `EntityId`s, intrusive parent-child object trees (`ECS-04`), hierarchical world transform propagation, lifecycle signals, and per-registry `EntityEvents`.
+The **ECS** subsystem (`engine::ecs`) provides a data-oriented, cache-friendly Entity Component System built on contiguous `SparseSet<T>` pools, generational `EntityId`s (`engine::ecs::kNullEntity` as the single null sentinel), intrusive parent-child object trees (`ECS-04`), hierarchical world transform propagation, lifecycle signals, and per-registry `EntityEvents`.
 
 * **Status**: Active & Implemented
 * **Public Headers**: `include/engine/ecs/` (`entity.h`, `sparse_set.h`, `registry.h`, `components.h`, `hierarchy.h`, `entity_events.h`, `animation_system.h`)
 * **Internal Source**: `src/engine/ecs/` (`hierarchy.cpp`, `entity_events.cpp`, `animation_system.cpp`)
-* **Tests**: `tests/ecs_test.cpp`
+* **Tests**: `tests/ecs_test.cpp`, `tests/hierarchy_test.cpp`
 
 ---
 
@@ -15,7 +15,7 @@ Public headers live in `include/engine/ecs/`:
 
 | Header | Class / Type | Description |
 | :--- | :--- | :--- |
-| `entity.h` | `EntityId`, `EntityManager` | 32-bit generational IDs (20-bit index, 12-bit generation) with free-list recycling. |
+| `entity.h` | `EntityId`, `kNullEntity`, `EntityManager` | 32-bit generational IDs (20-bit index, 12-bit generation) with free-list recycling. `engine::ecs::kNullEntity` (`UINT32_MAX`) is the canonical null entity constant across the engine. |
 | `sparse_set.h` | `SparseSet<T>`, `ISparseSet` | Contiguous component storage with $O(1)$ lookup, insertion, and swap-and-pop removal. |
 | `registry.h` | `Registry`, `Registry::View<...>` | Central coordinator for entity/component lifecycle, `TryGetComponent`, `OnConstruct`/`OnDestroy`/`OnEntityDestroyed` signals, cascading `DestroyEntity`, `Events()`, `GetView<Ts...>().Each(...)`, and deferred destruction (`QueueDestroy` / `FlushDestroyed`). |
 | `hierarchy.h` | `HierarchyComponent`, `WorldTransform2DComponent`, `Hierarchy`, `TransformHierarchySystem` | Zero-allocation intrusive sibling object trees, cycle-safe reparenting, subtree traversal, and top-down local $\rightarrow$ world 2D transform propagation (`ECS-04`). |
@@ -114,13 +114,13 @@ Public headers live in `include/engine/ecs/`:
 
 | Component | Fields & Defaults | Role |
 | :--- | :--- | :--- |
-| `TagComponent` | `std::string tag` | Human-readable entity name used by editor UI and `engine.find_entity(tag)`. |
+| `TagComponent` | `std::string tag` | Human-readable entity name used by editor UI, `SceneSerializer`, and `engine.find_entity(tag)`. |
 | `Transform2DComponent` | `Vector2 position{0, 0}`, `Vector2 scale{1, 1}`, `float rotation_radians = 0.0f` | 2D local position, scale, and rotation (world-space when root). |
 | `SpriteComponent` | `Vector2 size{32, 32}`, `Color color = Color::White()`, `std::shared_ptr<Texture2D> texture = nullptr`, `SpriteAnimation animation`, `std::unordered_map<std::string, SpriteAnimation> clips`, `std::string current_clip = "idle"` | Visual quad/textured sprite with named animation clips. |
 | `ScriptComponent` | `std::string script_path`, `bool initialized = false`, `std::int64_t last_write_time = 0` | Attaches a Lua script file to an entity for `ScriptSystem` execution and hot-reload. |
 | `AudioSourceComponent` | `std::string sound_path = "sfx/click.wav"`, `float volume = 1.0f`, `bool loop = false`, `bool play_on_start = false` | Associates a sound effect or music clip with an entity. |
 | `RigidBody2DComponent` | `Vector2 velocity{0, 0}`, `float gravity_scale = 0.0f`, `float drag = 0.0f`, `bool is_kinematic = false` | 2D dynamic/kinematic body simulated by `engine::physics::StepPhysics2D`. |
-| `BoxCollider2DComponent` | `Vector2 size{32, 32}`, `Vector2 offset{0, 0}`, `bool is_trigger = false` | 2D AABB collider for solid resolution and trigger overlap checks. |
+| `BoxCollider2DComponent` | `Vector2 size{32, 32}`, `Vector2 offset{0, 0}`, `bool is_trigger = false`, `std::uint32_t layer = 0x00000001u`, `std::uint32_t mask = 0xFFFFFFFFu` | 2D AABB collider with layer/mask filtering for solid resolution and trigger overlap checks. |
 | `HealthComponent` | `float hp = 100.0f`, `float max_hp = 100.0f` | Hit points and maximum health for gameplay entities. |
 
 ---
@@ -161,7 +161,7 @@ registry.Events().EmitUp(turret, "damage", "15");
 
 1. **Pointer Invalidation**: Component pointers returned by `TryGetComponent` or references from `GetComponent` may be invalidated if the same component pool grows or removes elements via swap-and-pop.
 2. **Safe Destruction During Iteration**: Always use `QueueDestroy` inside `View::Each` callbacks and call `FlushDestroyed` after iteration completes.
-3. **Physics Root Constraint**: Keep dynamic/kinematic `RigidBody2DComponent` entities as hierarchy roots (with visual/sensor children attached below them) until hierarchy-aware physics (`PHYS-02`) is implemented.
+3. **Physics Root Constraint**: `StepPhysics2D` reads and mutates local `Transform2DComponent` directly, so keep dynamic/kinematic `RigidBody2DComponent` entities as hierarchy roots (with visual/sensor children attached below them).
 
 ---
 
@@ -178,4 +178,4 @@ make m12-demo
 ./build/demos/m12_demo --frames 10
 ```
 
-* **Related ADRs**: [ADR 0007 - ECS Object Trees & Hierarchical Entity Events](../adr/0007-ecs-hierarchy-and-entity-events.md), [ADR 0013 - Materials, Particles, Tilemaps & Miniaudio](../adr/0013-materials-particles-tilemaps-and-miniaudio.md)
+* **Related ADRs**: [ADR 0007 - ECS Object Trees & Hierarchical Entity Events](../adr/0007-ecs-hierarchy-and-entity-events.md), [ADR 0008 - Sparse-Set ECS Architecture](../adr/0008-sparse-set-ecs-architecture.md), [ADR 0013 - Materials, Particles, Tilemaps & Miniaudio](../adr/0013-materials-particles-tilemaps-and-miniaudio.md)

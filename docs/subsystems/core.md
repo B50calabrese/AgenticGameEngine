@@ -1,35 +1,65 @@
 # Core Subsystem
 
-The **Core Subsystem** provides foundational utilities, logging, version metadata, platform detection, assertion macros, decoupled publish/subscribe messaging (`EventBus`), and centralized asset caching (`AssetManager`) utilized across all engine modules.
+The **Core Subsystem** (`engine::core`, plus version helpers in `engine`) provides the `Application` lifecycle runner, centralized asset caching and path resolution (`AssetManager`), logging, assertions, frame timing (`Clock`/`Timestep`), tweening/easing (`Tween`/`easing`), scene state management (`SceneManager`), and publish/subscribe messaging (`EventBus`).
 
 * **Status**: Active & Implemented
-* **Public Headers**: `include/engine/core/`
+* **Public Headers**: `include/engine/core/` (`application.h`, `assert.h`, `asset_manager.h`, `base.h`, `clock.h`, `easing.h`, `event_bus.h`, `log.h`, `scene.h`, `timestep.h`, `version.h`)
 * **Internal Source**: `src/engine/core/`
-* **Tests**: `tests/core_test.cpp`
+* **Tests**: `tests/core_test.cpp`, `tests/scene_tween_test.cpp`, `tests/m11_test.cpp`
 
 ---
 
 ## 1. Modules
 
-### A. Base Definitions (`base.h`)
-* **Header**: [include/engine/core/base.h](file:///home/antonio/code/AgenticGameEngine/include/engine/core/base.h)
+### A. Application Runner (`application.h`)
+* **Header**: [application.h](../../include/engine/core/application.h)
+* **Implementation**: [application.cpp](../../src/engine/core/application.cpp)
+* **Namespace**: `engine::core`
+* **Purpose**: Lightweight RAII runner handling `Log::Initialize()`, `Window::Create()`, optional `AudioEngine::Initialize()`, `PrimitiveRenderer::Initialize()`, `Clock`/`Input::Update()`, viewport clearing, and clean teardown.
+
+```cpp
+struct AppConfig {
+  std::string title = "Agentic Game Engine";
+  std::uint32_t width = 960;
+  std::uint32_t height = 540;
+  bool vsync = true;
+  bool enable_audio = false;
+  int max_frames = -1;  // -1 = run until closed
+  engine::renderer::Color clear_color{0.08f, 0.10f, 0.14f, 1.0f};
+};
+```
+
+| Method | Signature | Access / Role |
+| :--- | :--- | :--- |
+| Constructor | `explicit Application(AppConfig config)` | `public` — stores window/loop configuration. |
+| `ParseMaxFrames` | `static int ParseMaxFrames(int argc, char** argv)` | `public` — parses `--frames N` for headless smoke runs (returns `-1` if omitted). |
+| `Run` | `int Run()` | `public` — initializes systems, executes the frame loop, and runs shutdown teardown. |
+| `OnInit` | `virtual void OnInit()` | `protected` — override to load assets and initialize game state. |
+| `OnUpdate` | `virtual void OnUpdate(float dt)` | `protected` — override for per-frame simulation logic (`dt` in seconds). |
+| `OnRender` | `virtual void OnRender(float width, float height)` | `protected` — override to render into the cleared viewport. |
+| `OnShutdown` | `virtual void OnShutdown()` | `protected` — override to release custom resources before renderer/window teardown. |
+| `GetWindow` | `engine::platform::Window* GetWindow() const` | `protected` — returns active platform window pointer. |
+| `GetConfig` | `const AppConfig& GetConfig() const` | `protected` — returns immutable `AppConfig`. |
+
+### B. Base Definitions & Platform Macros (`base.h`)
+* **Header**: [base.h](../../include/engine/core/base.h)
 * **Purpose**:
   * Cross-platform detection macros (`ENGINE_PLATFORM_LINUX`, `ENGINE_PLATFORM_WINDOWS`, `ENGINE_PLATFORM_MACOS`).
   * Debug break macro (`ENGINE_DEBUGBREAK()`) mapped to platform intrinsics (`raise(SIGTRAP)` on POSIX, `__debugbreak()` on MSVC).
-  * Fundamental aliases (`EntityID`, `kNullEntity`).
+  * Note: ECS entity identifiers (`engine::ecs::EntityId`, `engine::ecs::kNullEntity`) live in [entity.h](../../include/engine/ecs/entity.h) (see [ECS Subsystem](ecs.md)).
 
-### B. Semantic Versioning (`version.h`)
-* **Header**: [include/engine/core/version.h](file:///home/antonio/code/AgenticGameEngine/include/engine/core/version.h)
-* **Implementation**: [src/engine/core/version.cpp](file:///home/antonio/code/AgenticGameEngine/src/engine/core/version.cpp)
-* **API**:
+### C. Semantic Versioning (`version.h`)
+* **Header**: [version.h](../../include/engine/core/version.h)
+* **Implementation**: [version.cpp](../../src/engine/core/version.cpp)
+* **API (`namespace engine`)**:
   ```cpp
   engine::Version GetVersion();        // Returns struct { major, minor, patch }
   std::string GetVersionString();      // Returns formatted string (e.g. "0.1.0")
   ```
 
-### C. Logging System (`log.h`)
-* **Header**: [include/engine/core/log.h](file:///home/antonio/code/AgenticGameEngine/include/engine/core/log.h)
-* **Implementation**: [src/engine/core/log.cpp](file:///home/antonio/code/AgenticGameEngine/src/engine/core/log.cpp)
+### D. Logging System (`log.h`)
+* **Header**: [log.h](../../include/engine/core/log.h)
+* **Implementation**: [log.cpp](../../src/engine/core/log.cpp)
 * **API & Macros**:
   ```cpp
   engine::core::Log::Initialize();
@@ -42,8 +72,8 @@ The **Core Subsystem** provides foundational utilities, logging, version metadat
   ENGINE_LOG_FATAL("Fatal engine error");
   ```
 
-### D. Assertion Macros (`assert.h`)
-* **Header**: [include/engine/core/assert.h](file:///home/antonio/code/AgenticGameEngine/include/engine/core/assert.h)
+### E. Assertion Macros (`assert.h`)
+* **Header**: [assert.h](../../include/engine/core/assert.h)
 * **Behavior**:
   * Active in debug builds (`!defined(NDEBUG)`).
   * Evaluates condition; on failure, prints diagnostic information to `std::cerr` (file, line, condition, message) and triggers `ENGINE_DEBUGBREAK()`.
@@ -53,44 +83,49 @@ The **Core Subsystem** provides foundational utilities, logging, version metadat
   ENGINE_ASSERT(ptr != nullptr, "Pointer must not be null during initialization!");
   ```
 
-### E. EventBus (`event_bus.h`)
-* **Header**: [include/engine/core/event_bus.h](file:///home/antonio/code/AgenticGameEngine/include/engine/core/event_bus.h) (header-only)
+### F. Frame Timing (`clock.h`, `timestep.h`)
+* **Headers**: [clock.h](../../include/engine/core/clock.h), [timestep.h](../../include/engine/core/timestep.h)
+* **API**:
+  * `Timestep`: lightweight float wrapper with implicit `operator float()`, `GetSeconds()`, and `GetMilliseconds()`.
+  * `Clock`: `Tick()` returns frame delta `Timestep`, `ResetTick()` resets the tick baseline, and `GetTotalElapsedSeconds()` returns total seconds since creation.
+
+### G. Scene Management & Tweening (`scene.h`, `easing.h`)
+* **Headers**: [scene.h](../../include/engine/core/scene.h), [easing.h](../../include/engine/core/easing.h)
+* **`Scene` / `SceneManager`**:
+  * `Scene` hooks: `OnEnter()`, `OnExit()`, `OnUpdate(Timestep dt)`, `OnRender()`.
+  * `SceneManager`: `RegisterScene(name, std::unique_ptr<Scene>)`, `SwitchTo(name)`, `Update(Timestep dt)`, `Render()`, `GetCurrentSceneName()`, `GetCurrentScene()`.
+* **`easing` & `Tween<T>`**:
+  * Normalized `[0, 1]` functions in `engine::core::easing`: `Linear`, `EaseInQuad`, `EaseOutQuad`, `EaseInOutQuad`, `EaseOutCubic`, `EaseInOutCubic`, `EaseOutBack`.
+  * `Tween<T>(start, end, duration_seconds, ease_fn = easing::Linear)` with `Update(delta_seconds)`, `GetValue()`, `IsFinished()`, and `Reset()`.
+
+### H. EventBus (`event_bus.h`)
+* **Header**: [event_bus.h](../../include/engine/core/event_bus.h) (header-only)
 * **Purpose**: Lightweight publish/subscribe message bus for decoupled C++ and Lua communication (`engine.emit` / `engine.on`).
 * **When to Use `EventBus::Global()` vs. `Registry::Events()`**:
   * Use **`EventBus::Global()`** for cross-cutting, game-wide topics not owned by a single entity (e.g. `"level_loaded"`, `"score_changed"`, `"audio_muted"`).
   * Use **`Registry::Events()`** (`engine::ecs::EntityEvents` — see [ECS Subsystem](ecs.md) and [ADR 0007](../adr/0007-ecs-hierarchy-and-entity-events.md)) for targeted entity delivery (`EmitTo`), ancestor bubbling with consumption (`EmitUp`), and subtree broadcasts (`EmitDown`) with automatic cleanup on entity destruction.
-* **Types**:
-  * `EventBus::Callback` — `std::function<void(const std::string& payload)>`
-  * `EventBus::ListenerId` — `std::uint64_t`
 * **API**:
   | Method | Signature | Description |
   | :--- | :--- | :--- |
   | `Global` | `static EventBus& Global()` | Returns the process-wide singleton `EventBus` instance. |
-  | `Subscribe` | `ListenerId Subscribe(const std::string& event_name, Callback callback)` | Registers a listener for `event_name` and returns a unique `ListenerId`. |
+  | `Subscribe` | `ListenerId Subscribe(const std::string& event_name, Callback callback)` | Registers a listener (`std::function<void(const std::string& payload)>`) and returns a unique `ListenerId`. |
   | `Unsubscribe` | `void Unsubscribe(const std::string& event_name, ListenerId id)` | Removes a previously registered listener. |
-  | `Emit` | `void Emit(const std::string& event_name, const std::string& payload = "")` | Dispatches `payload` to all current subscribers. Snapshots the subscriber vector before dispatch so callbacks can safely subscribe/unsubscribe during emission. |
+  | `Emit` | `void Emit(const std::string& event_name, const std::string& payload = "")` | Dispatches `payload` to all current subscribers. Snapshots subscribers so callbacks can subscribe/unsubscribe safely. |
   | `Clear` | `void Clear()` | Removes all subscribers across all event names. |
   | `ListenerCount` | `std::size_t ListenerCount(const std::string& event_name) const` | Returns the active subscriber count for `event_name`. |
-* **Usage**:
-  ```cpp
-  auto& bus = engine::core::EventBus::Global();
-  auto id = bus.Subscribe("score_changed", [](const std::string& payload) {
-    ENGINE_LOG_INFO("New score: " + payload);
-  });
-  bus.Emit("score_changed", "100");
-  bus.Unsubscribe("score_changed", id);
-  ```
 
-### F. AssetManager (`asset_manager.h`, `CORE-03`)
-* **Header**: [include/engine/core/asset_manager.h](file:///home/antonio/code/AgenticGameEngine/include/engine/core/asset_manager.h)
-* **Implementation**: [src/engine/core/asset_manager.cpp](file:///home/antonio/code/AgenticGameEngine/src/engine/core/asset_manager.cpp)
-* **Purpose**: Centralized reference-counted cache for `Texture2D` and `Font` resources, preventing duplicate disk reads and redundant GPU uploads across entities and systems.
+### I. AssetManager (`asset_manager.h`, `CORE-03`)
+* **Header**: [asset_manager.h](../../include/engine/core/asset_manager.h)
+* **Implementation**: [asset_manager.cpp](../../src/engine/core/asset_manager.cpp)
+* **Purpose**: Centralized reference-counted cache for `Texture2D` and `Font` resources with configurable root path resolution, preventing duplicate disk reads and redundant GPU uploads.
 * **API**:
   | Method | Signature | Description |
   | :--- | :--- | :--- |
-  | `GetTexture` | `static std::shared_ptr<engine::renderer::Texture2D> GetTexture(const std::string& path)` | Returns a cached `Texture2D` for `path`, loading from disk on cache miss. |
+  | `SetAssetRoot` | `static void SetAssetRoot(const std::string& root_path)` | Sets the base root directory used by `ResolvePath()`. |
+  | `ResolvePath` | `static std::string ResolvePath(const std::string& relative_path)` | Checks `relative_path` as-is, then `asset_root / relative_path`, then `../../relative_path`, falling back to `relative_path`. |
+  | `GetTexture` | `static std::shared_ptr<engine::renderer::Texture2D> GetTexture(const std::string& path)` | Resolves `path` via `ResolvePath()` and returns a cached `Texture2D`, loading on cache miss. |
   | `RegisterTexture` | `static void RegisterTexture(const std::string& key, std::shared_ptr<engine::renderer::Texture2D> texture)` | Registers an existing `Texture2D` under `key` (useful for procedural textures and tests). |
-  | `GetFont` | `static std::shared_ptr<engine::renderer::Font> GetFont(const std::string& path, int pixel_height)` | Returns a cached `Font` keyed by `(path, pixel_height)`, loading on cache miss. |
+  | `GetFont` | `static std::shared_ptr<engine::renderer::Font> GetFont(const std::string& path, int pixel_height)` | Resolves `path` via `ResolvePath()` and returns a cached `Font` keyed by `(path, pixel_height)`. |
   | `HasTexture` | `static bool HasTexture(const std::string& key)` | Returns `true` if a texture is cached under `key`. |
   | `HasFont` | `static bool HasFont(const std::string& path, int pixel_height)` | Returns `true` if a font is cached for `(path, pixel_height)`. |
   | `GetCachedTextureCount` | `static std::size_t GetCachedTextureCount()` | Returns the number of cached textures. |
@@ -98,26 +133,85 @@ The **Core Subsystem** provides foundational utilities, logging, version metadat
   | `GetCacheHits` | `static std::uint64_t GetCacheHits()` | Returns cumulative cache hit count. |
   | `GetCacheMisses` | `static std::uint64_t GetCacheMisses()` | Returns cumulative cache miss count. |
   | `Clear` | `static void Clear()` | Releases all cached `Texture2D`/`Font` handles and resets hit/miss counters. |
-* **Usage**:
-  ```cpp
-  auto font = engine::core::AssetManager::GetFont("assets/fonts/Quicksand-Regular.ttf", 18);
-  auto same_font = engine::core::AssetManager::GetFont("assets/fonts/Quicksand-Regular.ttf", 18);
-  // GetCacheMisses() == 1, GetCacheHits() == 1
-  ```
 
 ---
 
-## 2. Invariants & Rules
+## 2. Usage Example (`Application` + `AssetManager` + `Tween`)
 
-1. **Minimal Core Dependencies**: Foundational core primitives (`base.h`, `version.h`, `log.h`, `assert.h`, `event_bus.h`) depend only on the C++ Standard Library. `AssetManager` bridges core caching with `engine::renderer::Texture2D` and `Font`.
-2. **Deterministic Startup & Shutdown**: `engine::core::Log::Initialize()` must be invoked before any subsystem logs messages. Call `engine::core::AssetManager::Clear()` before destroying the OpenGL context so cached GPU textures and font atlases are released cleanly.
+```cpp
+#include <engine/engine.h>
+
+class CoreSampleApp : public engine::core::Application {
+ public:
+  explicit CoreSampleApp(engine::core::AppConfig config)
+      : engine::core::Application(std::move(config)),
+        x_tween_(80.0f, 760.0f, 1.5f, engine::core::easing::EaseOutBack) {}
+
+ protected:
+  void OnInit() override {
+    engine::core::AssetManager::SetAssetRoot("assets");
+    font_ = engine::core::AssetManager::GetFont("thirdparty/fonts/Quicksand-Regular.ttf", 22);
+    auto& bus = engine::core::EventBus::Global();
+    listener_id_ = bus.Subscribe("ping", [](const std::string& payload) {
+      ENGINE_LOG_INFO("Ping received: " + payload);
+    });
+    bus.Emit("ping", "ready");
+  }
+
+  void OnUpdate(float dt) override {
+    x_tween_.Update(dt);
+  }
+
+  void OnRender(float width, float height) override {
+    engine::renderer::PrimitiveRenderer::BeginBatch(width, height);
+    engine::renderer::PrimitiveRenderer::DrawQuad(
+        x_tween_.GetValue(), 240.0f, 80.0f, 80.0f, engine::renderer::Color::Cyan());
+    if (font_) {
+      font_->DrawString("Core Subsystem", {40.0f, height - 60.0f},
+                        engine::renderer::Color::White());
+    }
+    engine::renderer::PrimitiveRenderer::EndBatch();
+  }
+
+  void OnShutdown() override {
+    engine::core::EventBus::Global().Unsubscribe("ping", listener_id_);
+  }
+
+ private:
+  std::shared_ptr<engine::renderer::Font> font_;
+  engine::core::Tween<float> x_tween_;
+  engine::core::EventBus::ListenerId listener_id_ = 0;
+};
+
+int main(int argc, char** argv) {
+  engine::core::AppConfig config;
+  config.title = "Core Sample";
+  config.max_frames = engine::core::Application::ParseMaxFrames(argc, argv);
+  CoreSampleApp app(std::move(config));
+  return app.Run();
+}
+```
 
 ---
 
-## 3. Demo Validation
+## 3. Invariants & Rules
 
-Run the Milestone 11 demo (`demos/m11_demo/main.cpp`) demonstrating `EventBus` messaging and `AssetManager` cache hit/miss tracking:
+1. **Minimal Core Dependencies**: Foundational core primitives (`base.h`, `version.h`, `log.h`, `assert.h`, `event_bus.h`) depend only on the C++ Standard Library. `Application` and `AssetManager` coordinate higher subsystems cleanly behind `include/engine/`.
+2. **Deterministic Startup & Shutdown**: `Application::Run()` calls `Log::Initialize()`, initializes `AudioEngine` (when `enable_audio == true`) and `PrimitiveRenderer`, runs `OnInit()` -> frame loop (`OnUpdate` / `OnRender`) -> `OnShutdown()`, and calls `PrimitiveRenderer::Shutdown()`, `AssetManager::Clear()`, and `AudioEngine::Shutdown()`. When writing a custom loop without `Application`, call `AssetManager::Clear()` before destroying the OpenGL context.
+
+---
+
+## 4. Demo Validation & Related ADRs
+
 ```bash
+make scene-demo
+./build/demos/scene_demo --frames 10
+
 make m11-demo
 ./build/demos/m11_demo --frames 10
+
+make m13-demo
+./build/demos/m13_demo --frames 10
 ```
+
+* **Related ADRs**: [ADR 0006 - Polling Input & Timestep](../adr/0006-polling-input-and-frame-timestep.md)

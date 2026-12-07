@@ -21,9 +21,9 @@ This clones the engine into `third_party/engine` without checking in raw duplica
 
 The engine is engineered specifically for clean `add_subdirectory()` consumption. When consumed as a submodule:
 * Engine unit tests (`ENGINE_BUILD_TESTS`) and demos (`ENGINE_BUILD_DEMOS`) are **automatically disabled**.
-* Only the clean public API in `include/` is exposed to your project. Internal headers in `src/` remain private.
+* Only the clean public API in `include/` is exposed to your project. Internal headers in `src/` remain private (never leaking GLFW, OpenGL/GLAD, `miniaudio`, Lua, or Dear ImGui headers).
 
-### Sample `CMakeLists.txt` for your Game:
+### Sample `CMakeLists.txt` for Your Game:
 ```cmake
 cmake_minimum_required(VERSION 3.16)
 project(SuperSpaceShooter LANGUAGES CXX)
@@ -49,37 +49,55 @@ target_link_libraries(SuperSpaceShooter
 
 ---
 
-## 3. Minimal Game Loop Example
+## 3. Minimal Game Loop Example (`engine::core::Application`)
 
-Here is a minimal, compilable `src/main.cpp` using the public engine API:
+Subclass `engine::core::Application` for automatic window creation, OpenGL context setup, input edge-tracking (`Input::Update()`), frame delta timing, and deterministic teardown:
 
 ```cpp
-#include <iostream>
 #include <engine/engine.h>
 
-int main() {
-  // Initialize logging
-  engine::core::Log::Initialize();
-  engine::core::Log::SetLevel(engine::core::LogLevel::kInfo);
+class ShooterApp : public engine::core::Application {
+ public:
+  explicit ShooterApp(engine::core::AppConfig config)
+      : engine::core::Application(std::move(config)) {}
 
-  ENGINE_LOG_INFO("Starting Game!");
-  ENGINE_LOG_INFO("Running on Engine Version: " + engine::GetVersionString());
+ protected:
+  void OnInit() override {
+    engine::core::AssetManager::SetAssetRoot("assets");
+    ENGINE_LOG_INFO("SuperSpaceShooter started on Engine " + engine::GetVersionString());
+  }
 
-  // Game loop placeholder
-  bool is_running = true;
-  int frame_count = 0;
-
-  while (is_running) {
-    // Process input, update systems, render frame
-    frame_count++;
-
-    if (frame_count >= 10) {
-      is_running = false;
+  void OnUpdate(float dt) override {
+    if (engine::input::Input::IsMouseButtonPressed(engine::input::MouseButton::Left)) {
+      const auto cursor = engine::input::Input::GetMousePositionBottomLeft(
+          static_cast<float>(GetConfig().height));
+      player_pos_ = cursor;
+    } else {
+      player_pos_.x += 80.0f * dt;
     }
   }
 
-  ENGINE_LOG_INFO("Game exited cleanly after " + std::to_string(frame_count) + " frames.");
-  return 0;
+  void OnRender(float width, float height) override {
+    engine::renderer::PrimitiveRenderer::BeginBatch(width, height);
+    engine::renderer::PrimitiveRenderer::DrawQuad(
+        player_pos_, {48.0f, 48.0f}, engine::renderer::Color::Cyan());
+    engine::renderer::PrimitiveRenderer::EndBatch();
+  }
+
+ private:
+  engine::math::Vector2 player_pos_{120.0f, 240.0f};
+};
+
+int main(int argc, char** argv) {
+  engine::core::AppConfig config;
+  config.title = "SuperSpaceShooter";
+  config.width = 960;
+  config.height = 540;
+  config.enable_audio = true;  // Initializes AudioEngine automatically
+  config.max_frames = engine::core::Application::ParseMaxFrames(argc, argv);
+
+  ShooterApp app(std::move(config));
+  return app.Run();
 }
 ```
 
@@ -91,12 +109,19 @@ int main() {
    Always include public headers using the namespaced prefix:
    ```cpp
    #include <engine/engine.h>
-   #include <engine/core/log.h>
-   #include <engine/core/version.h>
+   #include <engine/core/application.h>
+   #include <engine/core/asset_manager.h>
    ```
-2. **Never Touch Engine Internals**:
+2. **Configure Asset Root Once**:
+   Call `engine::core::AssetManager::SetAssetRoot("assets")` in `OnInit()`. `AssetManager::GetTexture()`, `AssetManager::GetFont()`, and `AssetManager::ResolvePath()` will resolve relative paths cleanly across working directories without custom path-resolution helpers.
+3. **Bottom-Left Screen & UI Coordinates**:
+   `PrimitiveRenderer`, `UIContext`, and `Camera2DSystem::ScreenToWorld` all share a bottom-left origin `(0, 0)`. Always call `engine::input::Input::GetMousePositionBottomLeft(viewport_height)` instead of manually flipping `Y`.
+4. **ECS Entities & Scene Persistence**:
+   - Use `engine::ecs::kNullEntity` (`engine::ecs::EntityId`) for null entity handles.
+   - Use `engine::serialization::SceneSerializer::Save()` and `SceneSerializer::Load()` for `.scene` persistence, and `std::filesystem::temp_directory_path()` for temporary test files.
+5. **Never Touch Engine Internals**:
    Do not include headers from `src/engine/`. If you need functionality not yet exposed, submit an issue or feature request to add a clean public interface under `include/engine/`.
-3. **Updating the Engine**:
+6. **Updating the Engine**:
    To pull the latest engine updates into your game:
    ```bash
    cd third_party/engine

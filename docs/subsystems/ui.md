@@ -1,6 +1,12 @@
 # UI Subsystem
 
-The **UI** subsystem (`engine::ui`) provides lightweight immediate-mode 2D UI primitives, mouse hit-testing (hover, click, drag), and optional textured rendering on top of `PrimitiveRenderer` and `Font`.
+The **UI** subsystem (`engine::ui`) provides lightweight immediate-mode 2D UI primitives, responsive layout anchoring (`AnchorRect`), 9-Slice scalable textured panels, interactive widgets (`Button`, `ProgressBar`, `Slider`, `Toggle`, `TextInput`), mouse hit-testing/dragging, and keyboard/gamepad focus navigation built cleanly on top of `PrimitiveRenderer`, `Input`, and `Font`.
+
+* **Status**: Active & Implemented
+* **Public Headers**: `include/engine/ui/rect.h`, `include/engine/ui/ui_context.h`
+* **Internal Source**: `src/engine/ui/ui_context.cpp`
+* **Tests**: `tests/ui_test.cpp`, `tests/m13_test.cpp`
+* **Demos**: `demos/ui_demo/main.cpp`, `demos/m13_demo/main.cpp`
 
 ---
 
@@ -8,55 +14,87 @@ The **UI** subsystem (`engine::ui`) provides lightweight immediate-mode 2D UI pr
 
 Public headers live in `include/engine/ui/`:
 
-| Header | Class / Struct | Description |
+### A. Geometry, Anchors & 9-Slice (`rect.h`)
+
+| Type / Function | Definition | Description |
 | :--- | :--- | :--- |
-| `rect.h` | `Rect`, `Anchor`, `NineSliceBorder`, `AnchorRect` | Axis-aligned 2D rectangle with hit-testing and responsive viewport/parent anchoring (`TopLeft`..`BottomRight`, `Stretch`). |
-| `ui_context.h` | `UIContext`, `ButtonStyle` | Immediate-mode UI context (`BeginFrame`, `EndFrame`, `Panel`, `NineSlicePanel`, `Label`, `Button`, `ProgressBar`, `Slider`, `Toggle`, `TextInput`, `FocusNext`/`FocusPrev`/`ActivateFocused`). |
+| `Rect` | `{ float x = 0, y = 0, width = 0, height = 0; }` | Bottom-left-origin axis-aligned 2D rectangle with `Contains(Vector2 point)` and `Overlaps(Rect other)`. |
+| `Anchor` | `TopLeft`, `TopCenter`, `TopRight`, `CenterLeft`, `Center`, `CenterRight`, `BottomLeft`, `BottomCenter`, `BottomRight`, `Stretch` | Anchor alignment modes relative to a parent `Rect`. |
+| `NineSliceBorder` | `{ float left = 8.0f, right = 8.0f, top = 8.0f, bottom = 8.0f; }` | Pixel border insets for 9-Slice scalable UI sprites. |
+| `AnchorRect` | `Rect AnchorRect(const Rect& parent, Anchor anchor, const Vector2& size, const Vector2& offset = {0, 0}, float pad = 0)` | Computes a responsive child `Rect` inside `parent` using bottom-left coordinates. |
+
+### B. `ButtonStyle` & `UIContext` (`ui_context.h`)
+
+* **`ButtonStyle`**: Configures `normal_color`, `hover_color`, `active_color`, `border_color`, `focus_border_color`, `text_color`, and optional `texture`.
+* **`UIContext` Lifecycle & Queries**:
+  - `void BeginFrame(float viewport_height)` — Begins an immediate-mode UI frame using `Input::GetMousePositionBottomLeft(viewport_height)`, `Input::IsMouseButtonPressed(MouseButton::Left)`, and `Input::ConsumeTypedChars()`.
+  - `void BeginFrame(const engine::math::Vector2& mouse_pos, bool mouse_down)` — Explicit input overload for custom coordinates or headless unit tests.
+  - `void EndFrame()` — Finalizes focus order and per-frame button release tracking.
+  - `bool IsHovered(const Rect& bounds) const`
+  - `bool IsDragging(const std::string& id, const Rect& bounds, engine::math::Vector2* out_delta = nullptr)`
+  - `const engine::math::Vector2& GetMousePosition() const` / `bool IsMouseDown() const`
+* **Widgets**:
+  - `void Panel(const Rect& bounds, const Color& bg_color, const Color& border_color = Color(0,0,0,0), float border_thickness = 1.0f, const std::shared_ptr<Texture2D>& texture = nullptr) const`
+  - `void NineSlicePanel(const Rect& bounds, const std::shared_ptr<Texture2D>& texture, const NineSliceBorder& border, const Color& tint = Color::White()) const`
+  - `void Label(const std::string& text, const Vector2& position, const std::shared_ptr<Font>& font, const Color& color = Color::White()) const`
+  - `bool Button(const std::string& id, const Rect& bounds, const std::string& label, const std::shared_ptr<Font>& font, const ButtonStyle& style = ButtonStyle{})` *(returns `true` on click or `ActivateFocused()`)*
+  - `void ProgressBar(const Rect& bounds, float value_01, const Color& fill_color = ..., const Color& bg_color = ..., const Color& border_color = ...) const`
+  - `bool Slider(const std::string& id, const Rect& bounds, float* value, float min_val, float max_val, const std::string& label, const std::shared_ptr<Font>& font)` *(returns `true` when changed)*
+  - `bool Toggle(const std::string& id, const Rect& bounds, bool* value, const std::string& label, const std::shared_ptr<Font>& font)` *(returns `true` when toggled)*
+  - `bool TextInput(const std::string& id, const Rect& bounds, std::string* buffer, std::size_t max_len, const std::shared_ptr<Font>& font)` *(returns `true` while text changed)*
+* **Keyboard / Gamepad Focus Navigation**:
+  - `void FocusNext()`, `void FocusPrev()`, `void ActivateFocused()`, `void SetFocusedId(const std::string& id)`, `const std::string& GetFocusedId() const`
 
 ---
 
-## 2. Usage Example
+## 2. Usage Example (Anchored Layout, 9-Slice & Widgets)
 
 ```cpp
-engine::ui::UIContext ui;
-ui.BeginFrame(static_cast<float>(window->GetHeight()));
+#include <engine/engine.h>
 
-// Solid or textured panel
-ui.Panel({40.0f, 60.0f, 380.0f, 420.0f},
-         engine::renderer::Color(0.13f, 0.15f, 0.21f, 1.0f),
-         engine::renderer::Color(0.35f, 0.40f, 0.52f, 1.0f), 2.0f);
+// Inside Application::OnRender(float width, float height):
+engine::renderer::PrimitiveRenderer::BeginBatch(width, height);
+ui_.BeginFrame(height);
 
-// Interactive button (returns true on click)
-if (ui.Button("play", {60.0f, 310.0f, 220.0f, 48.0f}, "Play", font)) {
-  // Handle click
+const engine::ui::Rect viewport{0.0f, 0.0f, width, height};
+const auto hud_panel = engine::ui::AnchorRect(
+    viewport, engine::ui::Anchor::TopLeft, {340.0f, 260.0f}, {0.0f, 0.0f}, 20.0f);
+
+if (panel_tex_) {
+  ui_.NineSlicePanel(hud_panel, panel_tex_, {12.0f, 12.0f, 12.0f, 12.0f});
+} else {
+  ui_.Panel(hud_panel, engine::renderer::Color(0.13f, 0.15f, 0.21f, 0.95f),
+            engine::renderer::Color(0.35f, 0.40f, 0.52f, 1.0f), 2.0f);
 }
 
-// Textured button
-engine::ui::ButtonStyle card_style;
-card_style.texture = card_texture;
-ui.Button("card_btn", {60.0f, 220.0f, 120.0f, 160.0f}, "", font, card_style);
+ui_.Label("Player HUD", {hud_panel.x + 16.0f, hud_panel.y + 224.0f}, font_);
+ui_.ProgressBar({hud_panel.x + 16.0f, hud_panel.y + 190.0f, 200.0f, 20.0f}, hp_ratio_);
+ui_.Slider("vol", {hud_panel.x + 16.0f, hud_panel.y + 135.0f, 240.0f, 32.0f},
+           &volume_, 0.0f, 1.0f, "Volume", font_);
+ui_.Toggle("mute", {hud_panel.x + 16.0f, hud_panel.y + 90.0f, 200.0f, 32.0f},
+           &muted_, "Muted", font_);
+ui_.TextInput("name", {hud_panel.x + 16.0f, hud_panel.y + 45.0f, 240.0f, 32.0f},
+              &player_name_, 24, font_);
 
-// Draggable element
-engine::math::Vector2 delta;
-if (ui.IsDragging("card", card_bounds, &delta)) {
-  card_bounds.x += delta.x;
-  card_bounds.y += delta.y;
+if (ui_.Button("play", {hud_panel.x + 16.0f, hud_panel.y + 8.0f, 140.0f, 30.0f},
+               "Start", font_)) {
+  // Handle click or focus activation
 }
 
-ui.EndFrame();
+ui_.EndFrame();
+engine::renderer::PrimitiveRenderer::EndBatch();
 ```
 
 ---
 
-## 3. Demo Validation
+## 3. Demo Validation & Related ADRs
 
-Run the interactive UI & Milestone 13 demos:
 ```bash
 make ui-demo
-make m13-demo
-```
-For automated headless testing:
-```bash
 ./build/demos/ui_demo --frames 10
+
+make m13-demo
 ./build/demos/m13_demo --frames 10
 ```
+
+* **Related ADRs**: [ADR 0012 - Immediate-Mode UI & Debug Overlay](../adr/0012-immediate-mode-ui-and-debug-overlay.md), [ADR 0014 - Responsive UI, Physics Queries & Camera2D](../adr/0014-responsive-ui-physics-queries-and-camera2d.md)

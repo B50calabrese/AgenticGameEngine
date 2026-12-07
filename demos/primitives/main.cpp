@@ -1,70 +1,31 @@
 #include "engine/engine.h"
-#include "engine/platform/window.h"
 #include "engine/renderer/color.h"
 #include "engine/renderer/primitive_renderer.h"
-#include "engine/renderer/render_command.h"
 
-#include <chrono>
 #include <cmath>
-#include <iostream>
 #include <string>
-#include <thread>
 
-int main(int argc, char** argv) {
-  engine::core::Log::Initialize();
-  ENGINE_LOG_INFO("================================================");
-  ENGINE_LOG_INFO("   Agentic Game Engine - Primitives Demo        ");
-  ENGINE_LOG_INFO("   Engine Version: " + engine::GetVersionString());
-  ENGINE_LOG_INFO("================================================");
+class PrimitivesApp : public engine::core::Application {
+ public:
+  explicit PrimitivesApp(engine::core::AppConfig config)
+      : engine::core::Application(std::move(config)) {}
 
-  int max_frames = 0;
-  for (int i = 1; i < argc; ++i) {
-    std::string arg = argv[i];
-    if (arg == "--frames" && i + 1 < argc) {
-      max_frames = std::stoi(argv[++i]);
-    }
+ protected:
+  void OnInit() override {
+    ENGINE_LOG_INFO("================================================");
+    ENGINE_LOG_INFO("   Agentic Game Engine - Primitives Demo        ");
+    ENGINE_LOG_INFO("   Engine Version: " + engine::GetVersionString());
+    ENGINE_LOG_INFO("================================================");
+    ENGINE_LOG_INFO("Rendering primitives demo running...");
   }
 
-  engine::platform::WindowProps props;
-  props.title = "Agentic Game Engine - 2D Rendering Primitives";
-  props.width = 960;
-  props.height = 540;
-  props.vsync = true;
-
-  auto window = engine::platform::Window::Create(props);
-  if (!window) {
-    ENGINE_LOG_ERROR("Could not create window for primitives demo.");
-    return 1;
+  void OnUpdate(float /*dt*/) override {
+    rotation_ += 0.02f;
   }
 
-  if (!engine::renderer::PrimitiveRenderer::Initialize()) {
-    ENGINE_LOG_ERROR("Could not initialize PrimitiveRenderer.");
-    return 1;
-  }
-
-  engine::renderer::RenderCommand::SetViewport(0, 0, window->GetWidth(), window->GetHeight());
-
-  ENGINE_LOG_INFO("Rendering primitives demo running...");
-  if (max_frames > 0) {
-    ENGINE_LOG_INFO("Running for " + std::to_string(max_frames) + " frames...");
-  } else {
-    ENGINE_LOG_INFO("Close window to exit.");
-  }
-
-  float rotation = 0.0f;
-  int frame_count = 0;
-
-  while (!window->ShouldClose()) {
-    // 1. Clear background to dark modern slate
-    engine::renderer::RenderCommand::SetClearColor(
-        engine::renderer::Color(0.10f, 0.12f, 0.16f, 1.0f));
-    engine::renderer::RenderCommand::Clear();
-
-    // 2. Begin 2D primitive batch with native Matrix4 orthographic projection
+  void OnRender(float width, float height) override {
     engine::renderer::PrimitiveRenderer::ResetStats();
-    auto ortho =
-        engine::math::Matrix4::Orthographic(0.0f, static_cast<float>(window->GetWidth()), 0.0f,
-                                            static_cast<float>(window->GetHeight()), -1.0f, 1.0f);
+    auto ortho = engine::math::Matrix4::Orthographic(0.0f, width, 0.0f, height, -1.0f, 1.0f);
     engine::renderer::PrimitiveRenderer::BeginBatch(ortho);
 
     // Grid lines / background axes
@@ -86,13 +47,12 @@ int main(int argc, char** argv) {
                                                          engine::renderer::Color::Yellow(), 2.0f);
 
     // Center: Animated Rotated Quad
-    rotation += 0.02f;
-    engine::renderer::PrimitiveRenderer::DrawRotatedQuad(engine::math::Vector2(480.0f, 270.0f),
-                                                         engine::math::Vector2(120.0f, 120.0f),
-                                                         rotation, engine::renderer::Color::Cyan());
+    engine::renderer::PrimitiveRenderer::DrawRotatedQuad(
+        engine::math::Vector2(480.0f, 270.0f), engine::math::Vector2(120.0f, 120.0f), rotation_,
+        engine::renderer::Color::Cyan());
     engine::renderer::PrimitiveRenderer::DrawRotatedQuad(
         engine::math::Vector2(480.0f, 270.0f), engine::math::Vector2(80.0f, 80.0f),
-        -rotation * 1.5f, engine::renderer::Color::Magenta());
+        -rotation_ * 1.5f, engine::renderer::Color::Magenta());
 
     // Right Quadrant: Circles
     engine::renderer::PrimitiveRenderer::DrawCircle(engine::math::Vector2(750.0f, 370.0f), 50.0f,
@@ -120,28 +80,30 @@ int main(int argc, char** argv) {
           center_x, center_y, ex, ey, engine::renderer::Color(0.7f, 0.3f, 0.9f, 0.8f), 2.0f);
     }
 
-    // End batch and flush to GPU
     engine::renderer::PrimitiveRenderer::EndBatch();
-
-    // 3. Presentation
-    window->OnUpdate();
-    ++frame_count;
-
-    if (max_frames > 0 && frame_count >= max_frames) {
-      const auto& stats = engine::renderer::PrimitiveRenderer::GetStats();
-      ENGINE_LOG_INFO("Reached target frame limit: " + std::to_string(max_frames));
-      ENGINE_LOG_INFO("Batch Stats: " + std::to_string(stats.draw_calls) + " draw call(s), " +
-                      std::to_string(stats.quad_count) + " quads, " +
-                      std::to_string(stats.triangle_count) + " triangles, " +
-                      std::to_string(stats.line_count) + " lines");
-      break;
-    }
-
-    std::this_thread::sleep_for(std::chrono::milliseconds(16));
   }
 
-  engine::renderer::PrimitiveRenderer::Shutdown();
-  ENGINE_LOG_INFO("Primitives demo exited cleanly after " + std::to_string(frame_count) +
-                  " frames.");
-  return 0;
+  void OnShutdown() override {
+    const auto& stats = engine::renderer::PrimitiveRenderer::GetStats();
+    ENGINE_LOG_INFO("Batch Stats: " + std::to_string(stats.draw_calls) + " draw call(s), " +
+                    std::to_string(stats.quad_count) + " quads, " +
+                    std::to_string(stats.triangle_count) + " triangles, " +
+                    std::to_string(stats.line_count) + " lines");
+    ENGINE_LOG_INFO("Primitives demo exited cleanly.");
+  }
+
+ private:
+  float rotation_ = 0.0f;
+};
+
+int main(int argc, char** argv) {
+  engine::core::AppConfig config;
+  config.title = "Agentic Game Engine - 2D Rendering Primitives";
+  config.width = 960;
+  config.height = 540;
+  config.clear_color = engine::renderer::Color(0.10f, 0.12f, 0.16f, 1.0f);
+  config.max_frames = engine::core::Application::ParseMaxFrames(argc, argv);
+
+  PrimitivesApp app(std::move(config));
+  return app.Run();
 }

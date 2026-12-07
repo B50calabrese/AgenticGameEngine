@@ -1,6 +1,12 @@
 # Math Subsystem
 
-The **Math** subsystem provides core linear algebra, transformation, and geometric calculations for the Agentic Game Engine. Designed to support fast 2D gameplay while naturally scaling to 2.5D and 3D rendering, it adheres strictly to Google C++ Style and zero-vendor-leakage principles.
+The **Math** subsystem (`engine::math`) provides core linear algebra, transformation, and geometric calculations for the Agentic Game Engine. Designed to support fast 2D gameplay while naturally scaling to 2.5D and 3D rendering, it adheres strictly to Google C++ Style and zero-vendor-leakage principles.
+
+* **Status**: Active & Implemented
+* **Public Headers**: `include/engine/math/` (`math_utils.h`, `vector2.h`, `vector3.h`, `vector4.h`, `matrix4.h`, `transform.h`)
+* **Internal Source**: `src/engine/math/`
+* **Tests**: `tests/math_test.cpp`
+* **Demos**: `demos/primitives/main.cpp` (`make primitives-demo`)
 
 ---
 
@@ -91,3 +97,14 @@ engine::renderer::PrimitiveRenderer::DrawQuad(
 );
 engine::renderer::PrimitiveRenderer::EndBatch();
 ```
+
+---
+
+## 5. Demo Validation & Related ADRs
+
+```bash
+make primitives-demo
+./build/demos/primitives_demo --frames 10
+```
+
+* **Related ADR**: [ADR 0005 - Linear Algebra & Spatial Transform Primitives](../adr/0005-linear-algebra-and-transform-primitives.md)
