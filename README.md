@@ -6,11 +6,22 @@ A lightweight, modern C++17 and OpenGL game engine architected for 2D games with
 
 ## Key Architectural Principles
 
-* **Submodule-First Design**: Embedded seamlessly into downstream game repositories. Public headers in `include/` are strictly decoupled from internal implementation in `src/`, preventing GLFW, OpenGL/GLAD, or ImGui header pollution in consumer projects.
+* **Submodule-First Design**: Embedded seamlessly into downstream game repositories. Public headers in `include/` are strictly decoupled from internal implementation in `src/`, preventing GLFW, OpenGL/GLAD, `miniaudio`, Lua, or Dear ImGui header pollution in consumer projects.
 * **Modern CMake & Ergonomic Makefile**: Provides a namespaced CMake target (`engine::engine`) for consumers and a top-level `Makefile` for one-command developer convenience (`make build`, `make test`, `make demo`, `make format`).
 * **2D-Focused with Multi-Dimensional Extensibility**: Optimized for 2D sprites, UI, physics, and batch rendering, while structuring math primitives, transform hierarchies, and cameras to generalize to 2.5D or 3D.
 * **Strict Google C++17 & RAII Standards**: Enforces the Google C++ Style Guide (`.clang-format`), strict RAII ownership, and deterministic code review rules ([REVIEW.md](REVIEW.md)).
-* **4-Agent Spec State Machine & CI Guardrails**: Coordinated across four focused roles (`orchestrator`, `systems`, `coding`, `reviewer`) via feature specs in [`docs/specs/`](docs/specs/README.md), Architecture Decision Records ([`docs/adr/`](docs/adr/)), and automated GitHub Actions CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
+* **4-Agent Spec State Machine & CI Guardrails**: Coordinated across four focused roles (`orchestrator`, `systems`, `coding`, `reviewer`) via feature specs in [`docs/specs/`](docs/specs/README.md), Architecture Decision Records ([`docs/adr/`](docs/adr/README.md)), and automated GitHub Actions CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
+
+---
+
+## Current Capabilities
+
+* **Core & Lifecycle**: `engine::core::Application` RAII runner (`AppConfig`, `--frames N`), `AssetManager` (`SetAssetRoot`, `ResolvePath`, ref-counted `Texture2D`/`Font` cache), `SceneManager` + `Tween`/`easing`, `EventBus::Global()`, `Clock`/`Timestep`, and leveled `Log`.
+* **Renderer & 2D World**: Batched `PrimitiveRenderer`, Z-sorted `RenderQueue`, off-screen `Framebuffer` (FBO), `Camera2DComponent`/`Camera2DSystem` (damped follow, deadzone, world bounds clamping, zoom, trauma screen shake, `ScreenToWorld`/`WorldToScreen`), `Material2D` (6 presets + fragment shader hot-reload), pooled `ParticleSystem`, `TilemapSystem` (greedy AABB baking), `SpriteAnimation`, and `stb_truetype` `Font`.
+* **ECS & Hierarchies**: Generational `EntityId` / `engine::ecs::kNullEntity`, contiguous `SparseSet<T>` pools, `Registry::View<...>` + deferred destruction, intrusive `Hierarchy` parent-child trees + `TransformHierarchySystem`, per-registry `EntityEvents` (`EmitTo`, `EmitUp`, `EmitDown`), and `AnimationSystem`.
+* **Physics (2D)**: `StepPhysics2D` with layer/mask filtering, edge-triggered `"collision_enter"`/`"collision_exit"` and `"trigger_enter"`/`"trigger_exit"` events, `ResetPhysicsContacts`, `Raycast2D`, `OverlapCircle`, and `OverlapBox`.
+* **Scripting (Lua 5.4)**: Embedded Lua VM with isolated per-entity `_ENV` sandboxes, `ScriptSystem` hot-reloading, `on_create()` / `on_update(dt)` callbacks, and `engine.*` bindings for rendering, input actions, ECS, hierarchy, `EntityEvents`, audio, and spatial queries.
+* **Audio, UI, Serialization & Debug**: `miniaudio` mixer (`AudioEngine`, automatic `ma_backend_null` CI fallback), immediate-mode `UIContext` (`AnchorRect`, `NineSlicePanel`, `Button`, `ProgressBar`, `Slider`, `Toggle`, `TextInput`, focus navigation), `SceneSerializer` + `SaveState` + `ProjectManifest`, and `DevConsole` + `StatsOverlay`.
 
 ---
 
@@ -47,6 +58,8 @@ make format
 make clean
 ```
 
+See [demos/README.md](demos/README.md) for the complete list of 23 tutorial, game, and tool targets (`--frames N` supported for headless smoke testing).
+
 ---
 
 ## Consuming the Engine as a Git Submodule
@@ -76,13 +89,49 @@ target_link_libraries(MyGame PRIVATE engine::engine)
 ```
 
 ### 3. Write Your Game Entrypoint (`src/main.cpp`)
+Subclass `engine::core::Application` for automatic window setup, OpenGL initialization, frame timing, and clean shutdown:
+
 ```cpp
 #include <engine/engine.h>
 
-int main() {
-  engine::core::Log::Initialize();
-  ENGINE_LOG_INFO("Hello from MyGame! Engine Version: " + engine::GetVersionString());
-  return 0;
+class MyGameApp : public engine::core::Application {
+ public:
+  explicit MyGameApp(engine::core::AppConfig config)
+      : engine::core::Application(std::move(config)) {}
+
+ protected:
+  void OnInit() override {
+    engine::core::AssetManager::SetAssetRoot("assets");
+    ENGINE_LOG_INFO("MyGame started (Engine " + engine::GetVersionString() + ")");
+  }
+
+  void OnUpdate(float dt) override {
+    x_ += 120.0f * dt;
+    if (x_ > 960.0f) {
+      x_ = -80.0f;
+    }
+  }
+
+  void OnRender(float width, float height) override {
+    engine::renderer::PrimitiveRenderer::BeginBatch(width, height);
+    engine::renderer::PrimitiveRenderer::DrawQuad(
+        x_, 230.0f, 80.0f, 80.0f, engine::renderer::Color::Cyan());
+    engine::renderer::PrimitiveRenderer::EndBatch();
+  }
+
+ private:
+  float x_ = 100.0f;
+};
+
+int main(int argc, char** argv) {
+  engine::core::AppConfig config;
+  config.title = "MyGame";
+  config.width = 960;
+  config.height = 540;
+  config.max_frames = engine::core::Application::ParseMaxFrames(argc, argv);
+
+  MyGameApp app(std::move(config));
+  return app.Run();
 }
 ```
 
@@ -95,14 +144,32 @@ For full integration details, see the **[Submodule Consumer Guide](docs/guides/s
 ```text
 .
 ├── include/engine/        # Public API headers (exposed to submodule consumers)
+│   ├── engine.h           # Convenience umbrella header
+│   ├── audio/             # AudioEngine (miniaudio wrapper)
+│   ├── core/              # Application, AssetManager, Clock, Easing, EventBus, Log, Scene
+│   ├── debug/             # DevConsole, StatsOverlay
+│   ├── ecs/               # EntityId/kNullEntity, Registry, SparseSet, Hierarchy, EntityEvents, AnimationSystem
+│   ├── input/             # Input polling, actions, gamepads, KeyCode, MouseButton
+│   ├── math/              # Vector2/3/4, Matrix4, Transform, math_utils
+│   ├── physics/           # StepPhysics2D, ResetPhysicsContacts, Raycast2D, OverlapCircle, OverlapBox
+│   ├── platform/          # Abstract Window interface
+│   ├── renderer/          # PrimitiveRenderer, RenderQueue, Framebuffer, Camera2D, Material2D, Particles, Tilemap, Font
+│   ├── scripting/         # LuaState, ScriptSystem
+│   ├── serialization/     # SceneSerializer, SaveState, ProjectManifest
+│   └── ui/                # UIContext, Rect, Anchor, AnchorRect, NineSliceBorder
 ├── src/engine/            # Internal engine implementation (private)
 ├── tests/                 # Unit test suite using Google Test
-├── demos/                 # Runnable demo applications, editor, and runtime
+├── demos/                 # Runnable demos, showcase games, editor, and runtime
+│   ├── README.md          # Complete demo catalog & Makefile targets
+│   ├── common/demo_assets.h
+│   ├── editor/            # ImGui 2D editor (main.cpp, editor_state.h, hierarchy_panel.*, inspector_panel.*, sprite_editor_panel.*)
+│   ├── runtime/           # Standalone .age project / .scene runtime
+│   └── ...                # 18 tutorial demos & 3 playable games
 ├── docs/                  # Living Engine Documentation Wiki (docs/README.md)
 │   ├── specs/             # Feature spec state machine (README.md, TEMPLATE.md)
 │   ├── architecture/      # High-level architecture and system design
 │   ├── subsystems/        # Deep dives into each engine subsystem
-│   ├── guides/            # Submodule consumer and developer guides
+│   ├── guides/            # Submodule consumer and Lua scripting guides
 │   ├── standards/         # Pointers to canonical skills & REVIEW.md
 │   ├── archive/           # Archived milestones and session logs
 │   └── adr/               # Architecture Decision Records (ADRs)
@@ -138,4 +205,4 @@ On every push to `main` and pull request, GitHub Actions runs on `ubuntu-latest`
 * CMake `Release` configuration, parallel build, and `ctest --output-on-failure`
 * `./scripts/check_spec_gate.sh` on pull requests containing a `docs/specs/<feature>.md` spec (enforcing `status: APPROVED` and `allowed_paths` compliance)
 
-See **[AGENTS.md](AGENTS.md)** and **[docs/adr/](docs/adr/)** for full governance and architectural history.
+See **[AGENTS.md](AGENTS.md)** and **[docs/adr/README.md](docs/adr/README.md)** for full governance and architectural history.

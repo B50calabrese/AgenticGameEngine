@@ -17,19 +17,20 @@ docs/
 ├── architecture/                  # High-level architecture & system design
 │   └── overview.md                # System topology, layers, and data flow
 ├── subsystems/                    # Living documentation for each subsystem
-│   ├── core.md                    # Core utilities, logging, EventBus, AssetManager
-│   ├── input.md                   # Polling keyboard/mouse/gamepad & action mapping
-│   ├── math.md                    # Linear algebra, Vector2/3/4, Matrix4, Transform
-│   ├── platform.md                # Window abstraction, events, context lifecycle
-│   ├── renderer.md                # HAL, Framebuffer (FBO) & 2D Primitive Batching
-│   ├── ui.md                      # Immediate-mode 2D UI, Hit-Testing & Textured Widgets
-│   ├── ecs.md                     # Entity Component System (SparseSet, Registry, Components)
-│   ├── audio_serialization.md     # AudioEngine, SaveState & ProjectManifest Serialization
+│   ├── core.md                    # Application, AssetManager, EventBus, SceneManager, Tween, Clock, Log
+│   ├── input.md                   # Keyboard/mouse/gamepad polling, GetMousePositionBottomLeft & actions
+│   ├── math.md                    # Linear algebra, Vector2/3/4, Matrix4, Transform, math_utils
+│   ├── platform.md                # Abstract Window interface & GLFW backend lifecycle
+│   ├── renderer.md                # HAL, Framebuffer, PrimitiveRenderer, Camera2D, Material2D, Particles, Tilemap, Font
+│   ├── ui.md                      # Immediate-mode 2D UI, AnchorRect, 9-Slice, Widgets & Focus Nav
+│   ├── ecs.md                     # SparseSet ECS, Generational EntityId, Hierarchy, EntityEvents & AnimationSystem
+│   ├── audio_serialization.md     # miniaudio AudioEngine, SceneSerializer, SaveState & ProjectManifest
 │   ├── debug.md                   # DevConsole & StatsOverlay
-│   ├── physics.md                 # 2D Physics & AABB Collision Resolution
-│   └── scripting.md               # Lua 5.4 Integration, isolated _ENV & Hot-Reload
+│   ├── physics.md                 # 2D Physics, layer/mask contacts, Raycast2D, OverlapCircle & OverlapBox
+│   └── scripting.md               # Lua 5.4 integration, isolated _ENV, on_update(dt) & Hot-Reload
 ├── guides/                        # Practical guides for consumers & developers
-│   └── submodule_guide.md         # Embedding the engine in downstream games
+│   ├── submodule_guide.md         # Embedding the engine via git submodule & Application quick-start
+│   └── lua_scripting_reference.md # Complete Lua engine.* API & script lifecycle reference
 ├── standards/                     # Pointers to canonical skills & REVIEW.md
 │   ├── cpp_guidelines.md          # Pointer to google-cpp-style & code-optimization skills
 │   └── wiki_maintenance.md        # Pointer to engine-documentation skill
@@ -58,9 +59,10 @@ docs/
 ## 🗺️ Quick Links by Role
 
 ### 🎮 Downstream Game Creators (Submodule Consumers)
-* [Submodule Consumer Guide](guides/submodule_guide.md): How to embed the engine via `git submodule` and CMake.
-* [Subsystems Overview](architecture/overview.md): What capabilities the engine provides.
-* [Core Subsystem](subsystems/core.md): Logging, assertions, assets, and version APIs.
+* [Submodule Consumer Guide](guides/submodule_guide.md): How to embed the engine via `git submodule`, CMake, and `engine::core::Application`.
+* [Lua Scripting Reference](guides/lua_scripting_reference.md): Script lifecycle (`on_create()`, `on_update(dt)`) and full `engine.*` API table.
+* [Architecture Overview](architecture/overview.md): High-level layers and subsystem boundaries.
+* [Core Subsystem](subsystems/core.md): `Application`, `AssetManager`, `SceneManager`, `EventBus`, logging, and versioning.
 
 ### 🛠️ Engine Contributors & Agents
 * [Feature Spec State Machine](specs/README.md): How work flows across `orchestrator`, `systems`, `coding`, and `reviewer`.

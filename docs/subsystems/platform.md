@@ -3,7 +3,7 @@
 The **Platform Subsystem** abstracts operating system facilities, display window creation, event polling, and graphics context management.
 
 * **Status**: Active & Implemented
-* **Public Headers**: `include/engine/platform/`
+* **Public Headers**: `include/engine/platform/window.h`
 * **Internal Source**: `src/engine/platform/`
 * **Tests**: `tests/window_test.cpp`
 * **Demos**: `demos/window/main.cpp` (`make window-demo`)
@@ -16,6 +16,7 @@ In keeping with our consumer-first and cross-platform architecture:
 * The core engine and downstream games interact strictly with the abstract `engine::platform::Window` interface.
 * Low-level window handles (`GLFWwindow*`) and backend-specific calls (`glfwPollEvents()`, `glfwSwapBuffers()`) are completely encapsulated within `GlfwWindow` in `src/engine/platform/`.
 * Allows seamless support for alternative windowing backends (e.g., SDL2, Win32, Wayland native, or Headless mock) without breaking downstream game logic.
+* **Recommended Entrypoint**: For standard games and demos, prefer subclassing [`engine::core::Application`](core.md), which wraps `Window::Create()`, `PrimitiveRenderer`, `Input::Update()`, and shutdown automatically. Use `Window::Create()` directly only when building custom event loops or tools such as the Dear ImGui editor.
 
 ---
 
@@ -53,7 +54,7 @@ class Window {
 
 ---
 
-## 3. Usage Example
+## 3. Usage Example (Low-Level `Window`)
 
 ```cpp
 #include "engine/engine.h"
@@ -88,7 +89,7 @@ int main() {
 
 ## 4. Invariants & Lifecycle Rules
 
-1. **RAII Enforcement**: The `GlfwWindow` constructor manages `glfwInit()` on first instantiation and `glfwTerminate()` when the final window instance is destroyed.
+1. **RAII Enforcement**: `GlfwWindow` manages `glfwInit()` on first instantiation and `glfwTerminate()` when the final window instance is destroyed.
 2. **Context Creation**: `GlfwWindow` requests an OpenGL 3.3 Core Profile context.
 3. **No External Header Leakage**: Neither `GLFW/glfw3.h` nor any X11/Win32 header is ever included from `include/engine/platform/window.h`.
 
