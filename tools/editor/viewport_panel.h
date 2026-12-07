@@ -1,5 +1,5 @@
-#ifndef DEMOS_EDITOR_VIEWPORT_PANEL_H_
-#define DEMOS_EDITOR_VIEWPORT_PANEL_H_
+#ifndef TOOLS_EDITOR_VIEWPORT_PANEL_H_
+#define TOOLS_EDITOR_VIEWPORT_PANEL_H_
 
 #include "editor_state.h"
 
@@ -12,4 +12,4 @@ void DrawGameViewportPanel(EditorState& state);
 
 }  // namespace editor
 
-#endif  // DEMOS_EDITOR_VIEWPORT_PANEL_H_
+#endif  // TOOLS_EDITOR_VIEWPORT_PANEL_H_

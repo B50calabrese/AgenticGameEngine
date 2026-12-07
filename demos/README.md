@@ -1,6 +1,6 @@
 # AgenticGameEngine Demos
 
-All 23 demo, game, and tool targets are defined in [CMakeLists.txt](CMakeLists.txt) and built into `./build/demos/`. Most demos support `--frames N` for automated headless smoke testing (e.g. `./build/demos/m13_demo --frames 10`).
+All 21 demo and game targets are defined in [CMakeLists.txt](CMakeLists.txt) and built into `./build/demos/`. Editor and runtime tools are defined in [tools/CMakeLists.txt](../tools/CMakeLists.txt) and built into `./build/tools/`. Most demos support `--frames N` for automated headless smoke testing (e.g. `./build/demos/m13_demo --frames 10`).
 
 ---
 
@@ -39,9 +39,9 @@ The playable game prototypes manage custom multi-system game loops directly.
 | `platformer_demo` | `make platformer` | Interactive 2D Platformer prototype (`GAME-02`) |
 | `action_adventure` | `make action-adventure` | 5-Room Top-Down Action Adventure (`GAME-03`) |
 
-## 3. Tools (Editor & Standalone Runtime)
+## 3. Tools (Moved to `tools/`)
 
 | Target | `Makefile` / Command | Description |
 | :--- | :--- | :--- |
-| `editor` | `make editor` | Dear ImGui 2D Game Editor (`EDIT-01..06`, split across `hierarchy_panel`, `inspector_panel`, `sprite_editor_panel`) |
-| `age_runtime` | `./build/demos/age_runtime` | Standalone `.age` project / `.scene` runtime |
+| `editor` | `make editor` (`./build/tools/editor`) | Dear ImGui 2D Game Editor (`tools/editor/`) |
+| `age_runtime` | `./build/tools/age_runtime` | Standalone `.age` project / `.scene` runtime (`tools/runtime/`) |

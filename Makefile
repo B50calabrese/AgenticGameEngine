@@ -80,7 +80,7 @@ sprite-anim-demo: build
 	./$(BUILD_DIR)/demos/sprite_anim_demo
 
 editor: build
-	./$(BUILD_DIR)/demos/editor
+	./$(BUILD_DIR)/tools/editor
 
 m11-demo: build
 	./$(BUILD_DIR)/demos/m11_demo
@@ -96,7 +96,7 @@ m13-demo: build
 
 format:
 	@if command -v clang-format >/dev/null 2>&1; then \
-		find include src tests demos -name "*.h" -o -name "*.cpp" | xargs clang-format -i; \
+		find include src tests demos tools -name "*.h" -o -name "*.cpp" | xargs clang-format -i; \
 		echo "Formatting complete."; \
 	else \
 		echo "clang-format not found. Install with: sudo apt install clang-format"; \
