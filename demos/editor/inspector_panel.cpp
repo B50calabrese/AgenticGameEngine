@@ -3,8 +3,12 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <sstream>
+#include <string>
 
 #include <imgui.h>
+
+#include "asset_browser_model.h"
 
 namespace editor {
 
@@ -35,8 +39,27 @@ void DrawInspectorPanel(EditorState& state) {
         ImGui::DragFloat2("Size", &sp->size.x, 1.0f, 1.0f, 512.0f);
         ImGui::ColorEdit4("Color", &sp->color.r);
         static char tex_buf[256] = "demos/sprite_anim_demo/hero_run.png";
+        static engine::ecs::EntityId last_tex_entity = engine::ecs::kNullEntity;
+        if (last_tex_entity != state.selected) {
+          last_tex_entity = state.selected;
+          if (sp->texture && !sp->texture->GetPath().empty()) {
+            std::snprintf(tex_buf, sizeof(tex_buf), "%s", sp->texture->GetPath().c_str());
+          }
+        }
         ImGui::SetNextItemWidth(-55.0f);
         ImGui::InputText("##Texture", tex_buf, sizeof(tex_buf));
+        if (ImGui::BeginDragDropTarget()) {
+          if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(kAssetDragDropPayload)) {
+            if (payload->Data && payload->DataSize > 0) {
+              const std::string dropped(static_cast<const char*>(payload->Data));
+              if (ClassifyAssetExtension(dropped) == AssetKind::kTexture) {
+                std::snprintf(tex_buf, sizeof(tex_buf), "%s", dropped.c_str());
+                sp->texture = engine::renderer::Texture2D::Create(dropped);
+              }
+            }
+          }
+          ImGui::EndDragDropTarget();
+        }
         ImGui::SameLine();
         if (ImGui::Button("Load")) {
           sp->texture = engine::renderer::Texture2D::Create(tex_buf);
@@ -59,6 +82,18 @@ void DrawInspectorPanel(EditorState& state) {
         if (ImGui::InputText("Script Path", script_buf, sizeof(script_buf))) {
           sc->script_path = script_buf;
           sc->initialized = false;
+        }
+        if (ImGui::BeginDragDropTarget()) {
+          if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(kAssetDragDropPayload)) {
+            if (payload->Data && payload->DataSize > 0) {
+              const std::string dropped(static_cast<const char*>(payload->Data));
+              if (ClassifyAssetExtension(dropped) == AssetKind::kScript) {
+                sc->script_path = dropped;
+                sc->initialized = false;
+              }
+            }
+          }
+          ImGui::EndDragDropTarget();
         }
 
         static char code_buf[4096] =
@@ -168,6 +203,17 @@ void DrawInspectorPanel(EditorState& state) {
         if (ImGui::InputText("Sound Path", audio_buf, sizeof(audio_buf))) {
           au->sound_path = audio_buf;
         }
+        if (ImGui::BeginDragDropTarget()) {
+          if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(kAssetDragDropPayload)) {
+            if (payload->Data && payload->DataSize > 0) {
+              const std::string dropped(static_cast<const char*>(payload->Data));
+              if (ClassifyAssetExtension(dropped) == AssetKind::kAudio) {
+                au->sound_path = dropped;
+              }
+            }
+          }
+          ImGui::EndDragDropTarget();
+        }
         ImGui::SliderFloat("Volume", &au->volume, 0.0f, 1.0f);
         ImGui::Checkbox("Loop", &au->loop);
         ImGui::SameLine();
@@ -225,6 +271,22 @@ void DrawInspectorPanel(EditorState& state) {
         }
       }
     }
+    if (auto* cam =
+            state.registry.TryGetComponent<engine::renderer::Camera2DComponent>(state.selected)) {
+      if (ImGui::CollapsingHeader("Camera2D", ImGuiTreeNodeFlags_DefaultOpen)) {
+        ImGui::DragFloat2("Camera Pos", &cam->position.x, 1.0f);
+        ImGui::DragFloat("Zoom", &cam->zoom, 0.05f, 0.1f, 8.0f);
+        ImGui::DragFloat("Follow Smoothing", &cam->follow_smoothing, 0.25f, 0.0f, 30.0f);
+        ImGui::Checkbox("Clamp to Bounds", &cam->clamp_to_bounds);
+        if (cam->clamp_to_bounds) {
+          ImGui::DragFloat2("Bounds Min", &cam->bounds_min.x, 4.0f);
+          ImGui::DragFloat2("Bounds Max", &cam->bounds_max.x, 4.0f);
+        }
+        if (ImGui::SmallButton("Remove Camera2D")) {
+          state.registry.RemoveComponent<engine::renderer::Camera2DComponent>(state.selected);
+        }
+      }
+    }
 
     ImGui::Separator();
     if (ImGui::Button("+ Add Component")) {
@@ -263,10 +325,14 @@ void DrawInspectorPanel(EditorState& state) {
           ImGui::MenuItem("Health")) {
         state.registry.AddComponent<engine::ecs::HealthComponent>(state.selected);
       }
+      if (!state.registry.HasComponent<engine::renderer::Camera2DComponent>(state.selected) &&
+          ImGui::MenuItem("Camera2D")) {
+        state.registry.AddComponent<engine::renderer::Camera2DComponent>(state.selected);
+      }
       ImGui::EndPopup();
     }
   } else {
-    ImGui::TextDisabled("No entity state.selected.");
+    ImGui::TextDisabled("No entity selected.");
   }
   ImGui::End();
 }

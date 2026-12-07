@@ -160,6 +160,20 @@ target_link_libraries(m13_test
         GTest::gtest_main
 )
 
+add_executable(editor_viewport_asset_test
+    editor_viewport_asset_test.cpp
+    ../demos/editor/asset_browser_model.cpp
+)
+target_include_directories(editor_viewport_asset_test
+    PRIVATE
+        ${CMAKE_SOURCE_DIR}/demos/editor
+)
+target_link_libraries(editor_viewport_asset_test
+    PRIVATE
+        engine::engine
+        GTest::gtest_main
+)
+
 include(GoogleTest)
 gtest_discover_tests(core_test)
 gtest_discover_tests(window_test)
@@ -179,3 +193,4 @@ gtest_discover_tests(hierarchy_test)
 gtest_discover_tests(physics_test)
 gtest_discover_tests(m12_test)
 gtest_discover_tests(m13_test)
+gtest_discover_tests(editor_viewport_asset_test)

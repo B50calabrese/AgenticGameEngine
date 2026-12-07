@@ -33,14 +33,15 @@ _No feature specs currently in flight. To start an item below, `orchestrator` cr
 ### Milestone 14: Pro Editor Workflow
 | ID | Feature | Planned Spec | Status | Deps |
 | :--- | :--- | :--- | :--- | :--- |
-| `EDIT-07` | FBO-backed dockable Scene/Game viewports & Asset Browser drag-drop | `docs/specs/editor-fbo-viewports.md` | `TODO` | `REND-05` |
+| `EDIT-07` | FBO-backed dockable Scene/Game viewports & Asset Browser drag-drop | `docs/specs/editor-fbo-viewports.md` | `DONE` | `REND-05` |
 | `EDIT-08` | Editor Undo/Redo command stack (`Ctrl+Z` / `Ctrl+Y`) | `docs/specs/editor-undo-redo.md` | `TODO` | `EDIT-07` |
 | `EDIT-09` | Editor tree view & drag-reparent + Tilemap Painter | `docs/specs/editor-tree-tilemap-painter.md` | `TODO` | `ECS-04`, `REND-08`, `EDIT-07` |
 
 ---
 
 ## 3. Latest Handoff Summary
+* **2026-12-07 (`EDIT-07` — `feat/edit-07-fbo-viewports`)**: Implemented FBO-backed dockable `Scene` and `Game` viewports (`demos/editor/viewport_panel.*`), viewport coordinate helpers (`demos/editor/viewport_math.h`), cached `Asset Browser` (`demos/editor/asset_browser_model.*`, `demos/editor/asset_browser_panel.*`) with `AGE_ASSET_PATH` drag-and-drop to `Scene` and `Inspector`, `Camera2DComponent` inspector editing, and in-editor Play/Stop scene snapshot restoration. Added 5 unit tests in `tests/editor_viewport_asset_test.cpp` (**105/105 passing**).
 * **2026-12-02 (Milestone 13 — `feat/milestone-13-ui-physics-camera`)**: Completed `UI-02` (`AnchorRect`, `NineSlicePanel`, `ProgressBar`, `Slider`, `Toggle`, `TextInput`, keyboard focus nav + GLFW char callback), `PHYS-02` (collision layers/masks, stateful `collision_enter`/`exit` & `trigger_enter`/`exit` `EntityEvents`, `Raycast2D`, `OverlapCircle`, `OverlapBox` + Lua bindings), and `REND-09` (`Camera2DComponent` / `Camera2DSystem` with deadzone follow, bounds clamping, zoom, trauma shake, and `ScreenToWorld`/`WorldToScreen`). Added `make m13-demo`, 5 unit tests (**84/84 passing**), ADR 0014, and synced wiki docs.
 * **2026-12-02 (Milestone 12)**: Completed `REND-06` (`Material2D` presets + hot-reload), `REND-07` (`ParticleEmitterComponent` / `ParticleSystem`), `REND-08` (`TilemapComponent` + greedy merged AABB colliders), `REND-10` (multi-row `SpriteAnimation` + `AnimationSystem` + `"anim_finished"` events), and `AUD-02` (`miniaudio` real-time mixer with null fallback). Added `make m12-demo`, 5 unit tests (**79/79 passing**), ADR 0013, and synced wiki docs.
 * **2026-12-01 (`chore/agentic-infra-v2`)**: Consolidated `.agents/agents/` to 4 roles (`orchestrator`, `systems`, `coding`, `reviewer`), added `docs/specs/` state machine, `REVIEW.md`, `scripts/check_spec_gate.sh`, `.github/workflows/ci.yml`, and archived Milestones 0–11 to `docs/archive/tasks_archive.md`.
-* **Next Action**: Review & merge `feat/milestone-13-ui-physics-camera`, then proceed to **Milestone 14: Pro Editor Workflow** (`EDIT-07`, `EDIT-08`, `EDIT-09`).
+* **Next Action**: Commit/review `feat/edit-07-fbo-viewports`, then proceed to **`EDIT-08`** (Editor Undo/Redo command stack) and **`EDIT-09`** (Editor tree view & drag-reparent + Tilemap Painter).
