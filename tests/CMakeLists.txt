@@ -160,15 +160,10 @@ target_link_libraries(m13_test
         GTest::gtest_main
 )
 
-add_executable(editor_viewport_asset_test
-    editor_viewport_asset_test.cpp
-    ../tools/editor/asset_browser_model.cpp
+add_executable(lighting_postprocess_test
+    lighting_postprocess_test.cpp
 )
-target_include_directories(editor_viewport_asset_test
-    PRIVATE
-        ${CMAKE_SOURCE_DIR}/tools/editor
-)
-target_link_libraries(editor_viewport_asset_test
+target_link_libraries(lighting_postprocess_test
     PRIVATE
         engine::engine
         GTest::gtest_main
@@ -193,4 +188,4 @@ gtest_discover_tests(hierarchy_test)
 gtest_discover_tests(physics_test)
 gtest_discover_tests(m12_test)
 gtest_discover_tests(m13_test)
-gtest_discover_tests(editor_viewport_asset_test)
+gtest_discover_tests(lighting_postprocess_test)

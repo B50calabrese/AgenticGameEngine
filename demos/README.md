@@ -28,6 +28,7 @@ All 16 tutorial demos from `primitives_demo` through `m13_demo` subclass `engine
 | `m11_demo` | `make m11-demo` | `engine::core::Application` | Lua `_ENV` isolation, `EventBus`, Input Actions, `Framebuffer`, `AssetManager` |
 | `m12_demo` | `make m12-demo` | `engine::core::Application` (`enable_audio = true`) | `Material2D`, `ParticleSystem`, `TilemapSystem`, `AnimationSystem`, `miniaudio` |
 | `m13_demo` | `make m13-demo` | `engine::core::Application` | Anchored UI/9-Slice/Widgets, Physics layers/`Raycast2D`, `Camera2D`, `Application` |
+| `lighting_demo` | `make lighting-demo` | `engine::core::Application` | 2D Lightmap (`LightRenderer2D`) & Ping-Pong `PostProcessor` (`REND-11`) |
 
 ## 2. Games (Playable Prototypes & Showcase Games)
 

@@ -56,7 +56,9 @@ Public headers live exclusively in `include/engine/renderer/`:
 | `tilemap.h` | `TileColliderRect`, `TilemapComponent`, `TilemapSystem` | Grid-based 2D tilemap rendering and greedy horizontal+vertical AABB collider baking (`REND-08`). |
 | `camera_2d.h` | `Camera2DComponent`, `Camera2DSystem` | First-class 2D camera with smooth damped deadzone follow, world bounds clamping, zoom, trauma screen shake, `GetViewProjection`, and `ScreenToWorld`/`WorldToScreen` (`REND-09`). |
 | `sprite_animation.h` | `SpriteAnimation` | Single-row and multi-row sprite-sheet frame stepping, UV sub-rectangle calculation, completion detection (`finished` / `just_finished`), and `next_clip` auto-transitions (`REND-10`). |
-| `render_command.h` | `RenderCommand` | Low-level context initialization (GLAD), clear color, viewport, and indexed/line draw execution. |
+| `render_command.h` | `RenderCommand`, `BlendMode` | Low-level context initialization (GLAD), clear color, viewport, `SetBlendMode` (`kAlpha`, `kAdditive`, `kMultiply`, `kNone`), and indexed/line draw execution. |
+| `lighting_2d.h` | `PointLight2DComponent`, `PointLight2D`, `LightRenderer2D` | Off-screen 2D lightmap FBO renderer with ambient darkness, additive radial point lights, multiplicative scene compositing, and CPU attenuation helpers (`REND-11`). |
+| `post_processor.h` | `PostProcessEffect`, `PostProcessPass`, `PostProcessor` | Ping-pong FBO fullscreen post-processing chain (`kVignette`, `kBloom`, `kCrt`, `kChromaticAberration`, `kScreenFade`, `kColorGrade`) + custom `Material2D` passes (`REND-11`). |
 | `primitive_renderer.h` | `PrimitiveRenderer` | Batched 2D geometry & textured quad renderer (up to 16 texture slots per batch) with frame statistics and material switching. |
 | `render_queue.h` | `RenderQueue` | Z-sorted submission queue that orders draw calls back-to-front before flushing through `PrimitiveRenderer`. |
 | `font.h` | `Font`, `GlyphMetrics` | TrueType font loading (`stb_truetype` RGBA8 glyph atlas) and horizontal or rotated string rendering (`DrawString`). |
@@ -233,7 +235,8 @@ make font-demo
 make sprite-anim-demo
 make m11-demo   # demos/m11_demo/main.cpp (off-screen Framebuffer PiP preview)
 make m12-demo   # demos/m12_demo/main.cpp (Material2D, Particles, Tilemap, Animation, Audio)
-make m13-demo   # demos/m13_demo/main.cpp (Camera2D follow, shake, ScreenToWorld)
+make m13-demo       # demos/m13_demo/main.cpp (Camera2D follow, shake, ScreenToWorld)
+make lighting-demo  # demos/lighting_demo/main.cpp (2D point lighting + post-processing)
 ```
 For automated headless testing:
 ```bash
@@ -244,6 +247,7 @@ For automated headless testing:
 ./build/demos/m11_demo --frames 10
 ./build/demos/m12_demo --frames 10
 ./build/demos/m13_demo --frames 10
+./build/demos/lighting_demo --frames 5
 ```
 
 * **Related ADRs**: [ADR 0004 - Rendering Primitives & HAL](../adr/0004-rendering-primitives-and-hardware-abstraction.md), [ADR 0013 - Materials, Particles, Tilemaps & Miniaudio](../adr/0013-materials-particles-tilemaps-and-miniaudio.md), [ADR 0014 - Responsive UI, Physics Queries & Camera2D](../adr/0014-responsive-ui-physics-queries-and-camera2d.md)

@@ -106,4 +106,31 @@ void RenderCommand::SetLineWidth(float width) {
 #endif
 }
 
+void RenderCommand::SetBlendMode(BlendMode mode) {
+#if defined(ENGINE_ENABLE_OPENGL) || defined(ENGINE_ENABLE_GLFW)
+  if (!s_initialized) {
+    return;
+  }
+  switch (mode) {
+    case BlendMode::kAlpha:
+      glEnable(GL_BLEND);
+      glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+      break;
+    case BlendMode::kAdditive:
+      glEnable(GL_BLEND);
+      glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+      break;
+    case BlendMode::kMultiply:
+      glEnable(GL_BLEND);
+      glBlendFunc(GL_DST_COLOR, GL_ZERO);
+      break;
+    case BlendMode::kNone:
+      glDisable(GL_BLEND);
+      break;
+  }
+#else
+  (void)mode;
+#endif
+}
+
 }  // namespace engine::renderer

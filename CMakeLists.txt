@@ -85,6 +85,7 @@ add_library(engine STATIC
     src/engine/physics/physics_2d.cpp
     src/engine/platform/glfw_window.cpp
     src/engine/renderer/camera_2d.cpp
+    src/engine/renderer/lighting_2d.cpp
     src/engine/renderer/material.cpp
     src/engine/renderer/opengl_buffer.cpp
     src/engine/renderer/opengl_framebuffer.cpp
@@ -92,6 +93,7 @@ add_library(engine STATIC
     src/engine/renderer/opengl_texture.cpp
     src/engine/renderer/opengl_vertex_array.cpp
     src/engine/renderer/particle_system.cpp
+    src/engine/renderer/post_processor.cpp
     src/engine/renderer/primitive_renderer.cpp
     src/engine/renderer/render_command.cpp
     src/engine/renderer/render_queue.cpp

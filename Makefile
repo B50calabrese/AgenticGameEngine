@@ -94,6 +94,9 @@ m12-demo: build
 m13-demo: build
 	./$(BUILD_DIR)/demos/m13_demo
 
+lighting-demo: build
+	./$(BUILD_DIR)/demos/lighting_demo
+
 format:
 	@if command -v clang-format >/dev/null 2>&1; then \
 		find include src tests demos tools -name "*.h" -o -name "*.cpp" | xargs clang-format -i; \
