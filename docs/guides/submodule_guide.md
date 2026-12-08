@@ -20,7 +20,7 @@ This clones the engine into `third_party/engine` without checking in raw duplica
 ## 2. CMake Integration
 
 The engine is engineered specifically for clean `add_subdirectory()` consumption. When consumed as a submodule:
-* Engine unit tests (`ENGINE_BUILD_TESTS`) and demos (`ENGINE_BUILD_DEMOS`) are **automatically disabled**.
+* Engine unit tests (`ENGINE_BUILD_TESTS`), demos (`ENGINE_BUILD_DEMOS`), and tools (`ENGINE_BUILD_TOOLS`) are **automatically disabled** (you can opt into tools independently with `-DENGINE_BUILD_TOOLS=ON` without building demos).
 * Only the clean public API in `include/` is exposed to your project. Internal headers in `src/` remain private (never leaking GLFW, OpenGL/GLAD, `miniaudio`, Lua, or Dear ImGui headers).
 
 ### Sample `CMakeLists.txt` for Your Game:

@@ -8,7 +8,7 @@
 namespace editor {
 
 void DrawSpriteEditorPanel(EditorState& state) {
-  ImGui::Begin("Assets & Console");
+  ImGui::Begin("Console & Sprite Editor");
   if (ImGui::BeginTabBar("BottomTabs")) {
     if (ImGui::BeginTabItem("Console")) {
       if (ImGui::SmallButton("Clear")) {
@@ -23,10 +23,6 @@ void DrawSpriteEditorPanel(EditorState& state) {
         ImGui::SetScrollHereY(1.0f);
       }
       ImGui::EndChild();
-      ImGui::EndTabItem();
-    }
-    if (ImGui::BeginTabItem("Assets")) {
-      ImGui::Text("Assets: hero_run.png, enemy_run.png, Quicksand-Regular.ttf");
       ImGui::EndTabItem();
     }
     if (ImGui::BeginTabItem("Sprite Editor")) {

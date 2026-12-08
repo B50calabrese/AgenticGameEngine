@@ -63,7 +63,7 @@ function on_update(dt)
         engine.play_sfx("sfx/pickup.wav")
         state = "won"
         if engine.load_scene then
-            engine.load_scene("demos/editor/level2.scene")
+            engine.load_scene("demos/editor_samples/level2.scene")
         end
     end
 end

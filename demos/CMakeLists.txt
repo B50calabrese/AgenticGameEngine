@@ -117,24 +117,3 @@ add_executable(action_adventure
     action_adventure/main.cpp
 )
 target_link_libraries(action_adventure PRIVATE engine::engine)
-
-# -----------------------------------------------------------------------------
-# 3. Tools (Editor & Standalone Runtime)
-# -----------------------------------------------------------------------------
-
-add_executable(editor
-    editor/main.cpp
-    editor/hierarchy_panel.cpp
-    editor/inspector_panel.cpp
-    editor/sprite_editor_panel.cpp
-)
-target_link_libraries(editor
-    PRIVATE
-        engine::engine
-        imgui_docking
-)
-
-add_executable(age_runtime
-    runtime/main.cpp
-)
-target_link_libraries(age_runtime PRIVATE engine::engine)
