@@ -94,6 +94,11 @@ add_executable(m13_demo
 )
 target_link_libraries(m13_demo PRIVATE engine::engine)
 
+add_executable(lighting_demo
+    lighting_demo/main.cpp
+)
+target_link_libraries(lighting_demo PRIVATE engine::engine)
+
 # -----------------------------------------------------------------------------
 # 2. Games (Playable Prototypes & Showcase Games)
 # -----------------------------------------------------------------------------

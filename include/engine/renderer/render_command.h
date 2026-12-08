@@ -10,6 +10,11 @@
 namespace engine::renderer {
 
 /**
+ * @brief Supported GPU framebuffer blending modes.
+ */
+enum class BlendMode { kAlpha = 0, kAdditive, kMultiply, kNone };
+
+/**
  * @brief Low-level rendering execution API wrapping hardware graphics context commands.
  */
 class RenderCommand {
@@ -56,6 +61,11 @@ class RenderCommand {
    * @brief Sets line width for subsequent line render commands.
    */
   static void SetLineWidth(float width);
+
+  /**
+   * @brief Configures GPU framebuffer blending state.
+   */
+  static void SetBlendMode(BlendMode mode);
 
   /**
    * @brief Checks if the graphics context has been successfully initialized.
