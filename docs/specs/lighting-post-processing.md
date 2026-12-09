@@ -8,11 +8,13 @@ allowed_paths:
   - src/engine/renderer/
   - CMakeLists.txt
   - Makefile
+  - README.md
   - demos/lighting_demo/
   - demos/CMakeLists.txt
   - demos/README.md
   - tests/lighting_postprocess_test.cpp
   - tests/CMakeLists.txt
+  - docs/README.md
   - docs/subsystems/renderer.md
   - TASKS.md
 ---

@@ -17,7 +17,7 @@ A lightweight, modern C++17 and OpenGL game engine architected for 2D games with
 ## Current Capabilities
 
 * **Core & Lifecycle**: `engine::core::Application` RAII runner (`AppConfig`, `--frames N`), `AssetManager` (`SetAssetRoot`, `ResolvePath`, ref-counted `Texture2D`/`Font` cache), `SceneManager` + `Tween`/`easing`, `EventBus::Global()`, `Clock`/`Timestep`, and leveled `Log`.
-* **Renderer & 2D World**: Batched `PrimitiveRenderer`, Z-sorted `RenderQueue`, off-screen `Framebuffer` (FBO), `Camera2DComponent`/`Camera2DSystem` (damped follow, deadzone, world bounds clamping, zoom, trauma screen shake, `ScreenToWorld`/`WorldToScreen`), `Material2D` (6 presets + fragment shader hot-reload), pooled `ParticleSystem`, `TilemapSystem` (greedy AABB baking), `SpriteAnimation`, and `stb_truetype` `Font`.
+* **Renderer & 2D World**: Batched `PrimitiveRenderer`, `RenderCommand::SetBlendMode` (`kAlpha`, `kAdditive`, `kMultiply`, `kNone`), Z-sorted `RenderQueue`, off-screen `Framebuffer` (FBO), `Camera2DComponent`/`Camera2DSystem` (damped follow, deadzone, world bounds clamping, zoom, trauma screen shake, `ScreenToWorld`/`WorldToScreen`), `Material2D` (6 presets + fragment shader hot-reload), `LightRenderer2D`/`PointLight2DComponent` (additive lightmap + multiplicative composite), ping-pong `PostProcessor` (6 presets: Vignette, Bloom, CRT, Chromatic Aberration, ScreenFade, ColorGrade), pooled `ParticleSystem`, `TilemapSystem` (greedy AABB baking), `SpriteAnimation`, and `stb_truetype` `Font`.
 * **ECS & Hierarchies**: Generational `EntityId` / `engine::ecs::kNullEntity`, contiguous `SparseSet<T>` pools, `Registry::View<...>` + deferred destruction, intrusive `Hierarchy` parent-child trees + `TransformHierarchySystem`, per-registry `EntityEvents` (`EmitTo`, `EmitUp`, `EmitDown`), and `AnimationSystem`.
 * **Physics (2D)**: `StepPhysics2D` with layer/mask filtering, edge-triggered `"collision_enter"`/`"collision_exit"` and `"trigger_enter"`/`"trigger_exit"` events, `ResetPhysicsContacts`, `Raycast2D`, `OverlapCircle`, and `OverlapBox`.
 * **Scripting (Lua 5.4)**: Embedded Lua VM with isolated per-entity `_ENV` sandboxes, `ScriptSystem` hot-reloading, `on_create()` / `on_update(dt)` callbacks, and `engine.*` bindings for rendering, input actions, ECS, hierarchy, `EntityEvents`, audio, and spatial queries.
@@ -58,7 +58,7 @@ make format
 make clean
 ```
 
-See [demos/README.md](demos/README.md) for the complete list of 23 tutorial, game, and tool targets (`--frames N` supported for headless smoke testing).
+See [demos/README.md](demos/README.md) for the complete list of 24 tutorial, game, and tool targets (`--frames N` supported for headless smoke testing).
 
 ---
 
@@ -153,7 +153,7 @@ For full integration details, see the **[Submodule Consumer Guide](docs/guides/s
 │   ├── math/              # Vector2/3/4, Matrix4, Transform, math_utils
 │   ├── physics/           # StepPhysics2D, ResetPhysicsContacts, Raycast2D, OverlapCircle, OverlapBox
 │   ├── platform/          # Abstract Window interface
-│   ├── renderer/          # PrimitiveRenderer, RenderQueue, Framebuffer, Camera2D, Material2D, Particles, Tilemap, Font
+│   ├── renderer/          # PrimitiveRenderer, RenderQueue, Framebuffer, Camera2D, Material2D, LightRenderer2D, PostProcessor, Particles, Tilemap, Font
 │   ├── scripting/         # LuaState, ScriptSystem
 │   ├── serialization/     # SceneSerializer, SaveState, ProjectManifest
 │   └── ui/                # UIContext, Rect, Anchor, AnchorRect, NineSliceBorder
@@ -163,7 +163,7 @@ For full integration details, see the **[Submodule Consumer Guide](docs/guides/s
 │   ├── README.md          # Complete demo catalog & Makefile targets
 │   ├── common/demo_assets.h
 │   ├── editor_samples/    # Sample .scene and .lua files for editor / runtime testing
-│   └── ...                # 18 tutorial demos & 3 playable games
+│   └── ...                # 19 tutorial demos & 3 playable games
 ├── tools/                 # Standalone authoring & runtime tools (ENGINE_BUILD_TOOLS)
 │   ├── CMakeLists.txt
 │   ├── editor/            # ImGui 2D editor (EditorApp, menu_bar.*, FBO Scene/Game viewports, Asset Browser, panels)
