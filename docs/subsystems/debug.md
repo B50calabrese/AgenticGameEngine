@@ -6,7 +6,7 @@ The **Debug** subsystem provides an in-engine command console (`DevConsole`) and
 * **Public Headers**: `include/engine/debug/dev_console.h`, `include/engine/debug/stats_overlay.h`
 * **Internal Source**: `src/engine/debug/dev_console.cpp`, `src/engine/debug/stats_overlay.cpp`
 * **Tests**: `tests/debug_test.cpp`
-* **Demos**: `demos/debug_demo/main.cpp` (`make debug-demo`)
+* **Demos**: `demos/tutorials/02_ecs_physics_camera/main.cpp` (`make tut-02`)
 
 ---
 
@@ -86,8 +86,8 @@ class DebugOverlayApp : public engine::core::Application {
 ## 3. Demo Validation & Related ADRs
 
 ```bash
-make debug-demo
-./build/demos/debug_demo --frames 10
+make tut-02
+./build/demos/tut_02_ecs_physics_camera --frames 10
 ```
 
 * **Related ADR**: [ADR 0012 - Immediate-Mode UI & Debug Overlay](../adr/0012-immediate-mode-ui-and-debug-overlay.md)

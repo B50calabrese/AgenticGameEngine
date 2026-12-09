@@ -6,7 +6,7 @@ The **UI** subsystem (`engine::ui`) provides lightweight immediate-mode 2D UI pr
 * **Public Headers**: `include/engine/ui/rect.h`, `include/engine/ui/ui_context.h`
 * **Internal Source**: `src/engine/ui/ui_context.cpp`
 * **Tests**: `tests/ui_test.cpp`, `tests/m13_test.cpp`
-* **Demos**: `demos/ui_demo/main.cpp`, `demos/m13_demo/main.cpp`
+* **Demos**: `demos/tech/ui_camera_physics/main.cpp` (`make tech-ui-physics`)
 
 ---
 
@@ -90,11 +90,8 @@ engine::renderer::PrimitiveRenderer::EndBatch();
 ## 3. Demo Validation & Related ADRs
 
 ```bash
-make ui-demo
-./build/demos/ui_demo --frames 10
-
-make m13-demo
-./build/demos/m13_demo --frames 10
+make tech-ui-physics
+./build/demos/tech_ui_camera_physics --frames 10
 ```
 
 * **Related ADRs**: [ADR 0012 - Immediate-Mode UI & Debug Overlay](../adr/0012-immediate-mode-ui-and-debug-overlay.md), [ADR 0014 - Responsive UI, Physics Queries & Camera2D](../adr/0014-responsive-ui-physics-queries-and-camera2d.md)

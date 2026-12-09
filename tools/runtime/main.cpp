@@ -5,7 +5,7 @@
 #include <string>
 
 int main(int argc, char** argv) {
-  std::string project_path = "demos/showcase_game/project.age";
+  std::string project_path = "demos/games/showcase_game/project.age";
   std::string scene_override;
   int max_frames = -1;
   for (int i = 1; i < argc; ++i) {

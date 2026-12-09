@@ -1,0 +1,5 @@
+name=Showcase Platformer
+start_scene=demos/games/showcase_game/scenes/level1.scene
+scene_count=2
+scene_0=demos/games/showcase_game/scenes/level1.scene
+scene_1=demos/games/showcase_game/scenes/level2.scene

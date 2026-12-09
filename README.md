@@ -48,17 +48,17 @@ make build
 # Run Google Test unit test suite
 make test
 
-# Launch the sandbox consumer demo
+# Launch Tutorial 01 (tut_01_hello_app)
 make demo
 
-# Run Google C++ clang-format across include/, src/, tests/, and demos/
+# Run clang-format across include/, src/, tests/, demos/, and tools/
 make format
 
 # Clean build artifacts
 make clean
 ```
 
-See [demos/README.md](demos/README.md) for the complete list of 24 tutorial, game, and tool targets (`--frames N` supported for headless smoke testing).
+See [demos/README.md](demos/README.md) for the three-tier demo catalog (3 Tech Demos, 4 Guided Tutorials, and 3 End-to-End Game Demos, all supporting `--frames N` for headless smoke testing) and [docs/tutorials/](docs/tutorials/README.md) for step-by-step tutorial walkthroughs.
 
 ---
 
@@ -159,11 +159,14 @@ For full integration details, see the **[Submodule Consumer Guide](docs/guides/s
 │   └── ui/                # UIContext, Rect, Anchor, AnchorRect, NineSliceBorder
 ├── src/engine/            # Internal engine implementation (private)
 ├── tests/                 # Unit test suite using Google Test
-├── demos/                 # Runnable demos, showcase games, and editor sample scenes
-│   ├── README.md          # Complete demo catalog & Makefile targets
+├── demos/                 # Three-tier demos, shared assets, and editor sample scenes
+│   ├── README.md          # Three-tier demo catalog & Makefile targets
+│   ├── assets/            # Shared demo sprite sheets (hero_run.png, enemy_run.png)
 │   ├── common/demo_assets.h
 │   ├── editor_samples/    # Sample .scene and .lua files for editor / runtime testing
-│   └── ...                # 19 tutorial demos & 3 playable games
+│   ├── tech/              # 3 focused feature sandboxes (lighting, visuals_audio, ui_camera_physics)
+│   ├── tutorials/         # 4 progressive multi-system tutorials (paired 1:1 with docs/tutorials/)
+│   └── games/             # 2 C++ games (action_adventure, platformer) + data-driven showcase_game
 ├── tools/                 # Standalone authoring & runtime tools (ENGINE_BUILD_TOOLS)
 │   ├── CMakeLists.txt
 │   ├── editor/            # ImGui 2D editor (EditorApp, menu_bar.*, FBO Scene/Game viewports, Asset Browser, panels)
@@ -171,6 +174,7 @@ For full integration details, see the **[Submodule Consumer Guide](docs/guides/s
 ├── docs/                  # Living Engine Documentation Wiki (docs/README.md)
 │   ├── specs/             # Feature spec state machine (README.md, TEMPLATE.md)
 │   ├── architecture/      # High-level architecture and system design
+│   ├── tutorials/         # Step-by-step guides paired 1:1 with demos/tutorials/
 │   ├── subsystems/        # Deep dives into each engine subsystem
 │   ├── guides/            # Submodule consumer and Lua scripting guides
 │   ├── standards/         # Pointers to canonical skills & REVIEW.md

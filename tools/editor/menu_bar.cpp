@@ -59,7 +59,7 @@ void DrawMainMenuBar(EditorState& state) {
   }
   ImGui::SameLine();
   if (ImGui::Button("Play Showcase Game")) {
-    const int rc = std::system("./build/tools/age_runtime demos/showcase_game/project.age &");
+    const int rc = std::system("./build/tools/age_runtime demos/games/showcase_game/project.age &");
     (void)rc;
   }
 

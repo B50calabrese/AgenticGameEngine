@@ -16,6 +16,12 @@ docs/
 │   └── TEMPLATE.md                # Canonical feature spec template
 ├── architecture/                  # High-level architecture & system design
 │   └── overview.md                # System topology, layers, and data flow
+├── tutorials/                     # Guided multi-system walkthroughs (paired with demos/tutorials/)
+│   ├── README.md                  # Tutorial learning-path index
+│   ├── 01_hello_app.md            # Application, AssetManager, Input Actions & RenderQueue
+│   ├── 02_ecs_physics_camera.md   # ECS Registry, Physics2D Triggers & Camera2D
+│   ├── 03_lua_hierarchy_events.md # Hierarchy trees, Lua _ENV & EntityEvents
+│   └── 04_tilemap_and_lighting.md # TilemapComponent, Greedy Colliders & LightRenderer2D
 ├── subsystems/                    # Living documentation for each subsystem
 │   ├── core.md                    # Application, AssetManager, EventBus, SceneManager, Tween, Clock, Log
 │   ├── input.md                   # Keyboard/mouse/gamepad polling, GetMousePositionBottomLeft & actions
@@ -59,6 +65,7 @@ docs/
 ## 🗺️ Quick Links by Role
 
 ### 🎮 Downstream Game Creators (Submodule Consumers)
+* [Guided Tutorials](tutorials/README.md): Progressive hands-on walkthroughs paired 1:1 with `demos/tutorials/` (`make tut-01` .. `make tut-04`).
 * [Submodule Consumer Guide](guides/submodule_guide.md): How to embed the engine via `git submodule`, CMake, and `engine::core::Application`.
 * [Lua Scripting Reference](guides/lua_scripting_reference.md): Script lifecycle (`on_create()`, `on_update(dt)`) and full `engine.*` API table.
 * [Architecture Overview](architecture/overview.md): High-level layers and subsystem boundaries.
