@@ -1,12 +1,12 @@
 # AgenticGameEngine Demos
 
-All 21 demo and game targets are defined in [CMakeLists.txt](CMakeLists.txt) and built into `./build/demos/`. Editor and runtime tools are defined in [tools/CMakeLists.txt](../tools/CMakeLists.txt) and built into `./build/tools/`. Most demos support `--frames N` for automated headless smoke testing (e.g. `./build/demos/m13_demo --frames 10`).
+All 22 demo and game targets are defined in [CMakeLists.txt](CMakeLists.txt) and built into `./build/demos/`. Editor and runtime tools are defined in [tools/CMakeLists.txt](../tools/CMakeLists.txt) and built into `./build/tools/`. Most demos support `--frames N` for automated headless smoke testing (e.g. `./build/demos/m13_demo --frames 10`).
 
 ---
 
 ## 1. Tutorials (Subsystem & Milestone Showcases)
 
-All 16 tutorial demos from `primitives_demo` through `m13_demo` subclass `engine::core::Application` (handling window creation, renderer/audio lifecycle, frame timing, and `--frames N` parsing automatically). `sandbox_demo` and `window_demo` use minimal standalone entrypoints to smoke-test raw logging and low-level `Window::Create`.
+All 17 tutorial demos from `primitives_demo` through `lighting_demo` subclass `engine::core::Application` (handling window creation, renderer/audio lifecycle, frame timing, and `--frames N` parsing automatically). `sandbox_demo` and `window_demo` use minimal standalone entrypoints to smoke-test raw logging and low-level `Window::Create`.
 
 | Target | `Makefile` / Command | Entrypoint | What It Teaches |
 | :--- | :--- | :--- | :--- |

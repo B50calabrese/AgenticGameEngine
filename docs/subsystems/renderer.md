@@ -223,6 +223,42 @@ if (fbo->IsComplete()) {
 }
 ```
 
+### 2D Point Lighting & Post-Processing (`LightRenderer2D`, `PostProcessor`)
+```cpp
+// Initialize once in OnInit()
+engine::renderer::LightRenderer2D light_renderer;
+light_renderer.Initialize(960, 540);
+light_renderer.SetAmbientColor({0.10f, 0.11f, 0.18f, 1.0f});
+
+engine::renderer::PostProcessor post_processor;
+post_processor.Initialize(960, 540);
+post_processor.AddPass(engine::renderer::PostProcessEffect::kBloom);
+post_processor.AddPass(engine::renderer::PostProcessEffect::kVignette);
+
+// Attach PointLight2DComponent to an entity
+auto torch = registry.CreateEntity();
+registry.AddComponent<engine::ecs::Transform2DComponent>(torch, engine::math::Vector2(480.0f, 270.0f));
+auto& light = registry.AddComponent<engine::renderer::PointLight2DComponent>(torch);
+light.color = {1.0f, 0.72f, 0.35f, 1.0f};
+light.radius = 220.0f;
+light.intensity = 1.25f;
+
+// Per-frame render pipeline (render lightmap before binding scene FBO)
+const auto view_proj = engine::math::Matrix4::Orthographic(0.0f, 960.0f, 0.0f, 540.0f, -1.0f, 1.0f);
+light_renderer.RenderLightmap(view_proj, registry);
+
+post_processor.BeginScene();
+engine::renderer::PrimitiveRenderer::BeginBatch(view_proj);
+// ... draw world sprites/tiles ...
+engine::renderer::PrimitiveRenderer::EndBatch();
+light_renderer.CompositeMultiply(960.0f, 540.0f);
+post_processor.EndSceneAndPresent(960, 540);
+
+// Clean up before GL context teardown in OnShutdown()
+light_renderer.Shutdown();
+post_processor.Shutdown();
+```
+
 ---
 
 ## 8. Demo Validation & Related ADRs

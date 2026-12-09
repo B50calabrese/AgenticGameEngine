@@ -21,7 +21,7 @@ docs/
 │   ├── input.md                   # Keyboard/mouse/gamepad polling, GetMousePositionBottomLeft & actions
 │   ├── math.md                    # Linear algebra, Vector2/3/4, Matrix4, Transform, math_utils
 │   ├── platform.md                # Abstract Window interface & GLFW backend lifecycle
-│   ├── renderer.md                # HAL, Framebuffer, PrimitiveRenderer, Camera2D, Material2D, Particles, Tilemap, Font
+│   ├── renderer.md                # HAL, BlendMode, Framebuffer, PrimitiveRenderer, Camera2D, Material2D, LightRenderer2D, PostProcessor, Particles, Tilemap, Font
 │   ├── ui.md                      # Immediate-mode 2D UI, AnchorRect, 9-Slice, Widgets & Focus Nav
 │   ├── ecs.md                     # SparseSet ECS, Generational EntityId, Hierarchy, EntityEvents & AnimationSystem
 │   ├── audio_serialization.md     # miniaudio AudioEngine, SceneSerializer, SaveState & ProjectManifest
