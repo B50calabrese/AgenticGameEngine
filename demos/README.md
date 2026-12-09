@@ -35,9 +35,8 @@ Full playable games showcasing the engine end-to-end from title/gameplay to win/
 
 | Target | `Makefile` | Location | Description |
 | :--- | :--- | :--- | :--- |
-| `game_action_adventure` | `make game-adventure` | `demos/games/action_adventure/` | 5-Room Top-Down Action Adventure (C++ multi-system showcase) |
-| `game_platformer` | `make game-platformer` | `demos/games/platformer/` | 2D Platformer with gravity, AABB collisions & goal/hazard loops |
-| *(data-driven)* | `make game-showcase` | `demos/games/showcase_game/` | `.age` project + `.scene` + Lua scripts run via `./build/tools/age_runtime` |
+| `game_action_adventure` | `make game-adventure` | `demos/games/action_adventure/` | 5-Room Top-Down Action Adventure (modular `ActionAdventureApp` + ECS systems) |
+| `game_platformer` | `make game-platformer` | `demos/games/platformer/` | 2D Platformer (modular `PlatformerApp`, moving platforms, AABB physics & coins) |
 
 ---
 

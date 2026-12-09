@@ -57,11 +57,6 @@ void DrawMainMenuBar(EditorState& state) {
     const int rc = std::system(cmd.c_str());
     (void)rc;
   }
-  ImGui::SameLine();
-  if (ImGui::Button("Play Showcase Game")) {
-    const int rc = std::system("./build/tools/age_runtime demos/games/showcase_game/project.age &");
-    (void)rc;
-  }
 
   ImGui::Text("  |  Zoom: %.2fx", state.cam_zoom);
   ImGui::Separator();

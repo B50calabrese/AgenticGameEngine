@@ -49,10 +49,18 @@ target_link_libraries(tut_04_tilemap_and_lighting PRIVATE engine::engine)
 
 add_executable(game_action_adventure
     games/action_adventure/main.cpp
+    games/action_adventure/game_app.cpp
+    games/action_adventure/world_state.cpp
+    games/action_adventure/gameplay_systems.cpp
+    games/action_adventure/renderer.cpp
 )
 target_link_libraries(game_action_adventure PRIVATE engine::engine)
 
 add_executable(game_platformer
     games/platformer/main.cpp
+    games/platformer/game_app.cpp
+    games/platformer/level.cpp
+    games/platformer/physics_controller.cpp
+    games/platformer/renderer.cpp
 )
 target_link_libraries(game_platformer PRIVATE engine::engine)

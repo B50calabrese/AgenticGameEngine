@@ -195,7 +195,8 @@ end
 make tut-03
 ./build/demos/tut_03_lua_hierarchy_events --frames 10
 
-make game-showcase
+make editor
+./build/tools/age_runtime --scene demos/editor_samples/level1.scene --frames 10
 ```
 
 * **Related ADR**: [ADR 0009 - Lua Scripting & Per-Entity `_ENV` Sandboxes](../adr/0009-lua-scripting-and-ecs-bindings.md)
