@@ -50,6 +50,8 @@
 #include "engine/renderer/sprite_animation.h"
 #include "engine/renderer/texture.h"
 #include "engine/renderer/tilemap.h"
+#include "engine/renderer/tileset.h"
+#include "engine/renderer/tileset_loader.h"
 #include "engine/renderer/vertex_array.h"
 #include "engine/scripting/lua_state.h"
 #include "engine/scripting/script_system.h"

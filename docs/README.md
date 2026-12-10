@@ -27,7 +27,7 @@ docs/
 │   ├── input.md                   # Keyboard/mouse/gamepad polling, GetMousePositionBottomLeft & actions
 │   ├── math.md                    # Linear algebra, Vector2/3/4, Matrix4, Transform, math_utils
 │   ├── platform.md                # Abstract Window interface & GLFW backend lifecycle
-│   ├── renderer.md                # HAL, BlendMode, Framebuffer, PrimitiveRenderer, Camera2D, Material2D, LightRenderer2D, PostProcessor, Particles, Tilemap, Font
+│   ├── renderer.md                # HAL, BlendMode, Framebuffer, PrimitiveRenderer, Camera2D, Material2D, LightRenderer2D, PostProcessor, Particles, Tilemap, Tileset/TilesetLoader, Font
 │   ├── ui.md                      # Immediate-mode 2D UI, ComputeAnchoredRect, 9-Slice, Widgets & Focus Nav
 │   ├── ecs.md                     # SparseSet ECS, Generational EntityId, Hierarchy, EntityEvents, TilemapComponent & AnimationSystem
 │   ├── audio_serialization.md     # miniaudio AudioEngine, SceneSerializer, SaveState & ProjectManifest
@@ -58,7 +58,8 @@ docs/
     ├── 0012-immediate-mode-ui-and-debug-overlay.md
     ├── 0013-materials-particles-tilemaps-and-miniaudio.md
     ├── 0014-responsive-ui-physics-queries-and-camera2d.md
-    └── 0015-header-naming-and-ecs-wrapper-boundaries.md
+    ├── 0015-header-naming-and-ecs-wrapper-boundaries.md
+    └── 0016-tileset-utilities-and-lua-data-loader.md
 ```
 
 ---

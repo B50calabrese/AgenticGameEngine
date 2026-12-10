@@ -4,10 +4,12 @@
 #include "engine/math/vector2.h"
 #include "engine/renderer/color.h"
 #include "engine/renderer/texture.h"
+#include "engine/renderer/tileset.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <unordered_map>
 #include <unordered_set>
@@ -45,6 +47,14 @@ struct Tilemap {
   int tileset_columns = 1;
   int tileset_rows = 1;
   std::unordered_map<int, Color> tile_colors;
+  std::shared_ptr<Tileset> tileset_def = nullptr;
+
+  /**
+   * @brief Synchronizes texture, atlas grid dimensions, `tile_size`,
+   * `solid_tiles`, and `tile_colors` from a loaded Tileset definition.
+   */
+  void ApplyTileset(const Tileset& def);
+  void ApplyTileset(const std::shared_ptr<Tileset>& def);
 
   bool InBounds(int x, int y) const {
     return x >= 0 && y >= 0 && x < width && y < height;
@@ -143,6 +153,20 @@ std::vector<TileColliderRect> BakeTilemapColliders(const Tilemap& map,
  * @brief Renders all non-empty tiles in a single PrimitiveRenderer batch.
  */
 void RenderTilemap(const Tilemap& map, const engine::math::Vector2& origin = {0.0f, 0.0f});
+
+/**
+ * @brief Computes the 4-bit AutotileMask for cell `(x, y)` by checking
+ * North (`y + 1`), East (`x + 1`), South (`y - 1`), and West (`x - 1`)
+ * neighbors matching `match_tile_id`.
+ */
+std::uint8_t ComputeCardinalMask(const Tilemap& map, int x, int y, int match_tile_id);
+
+/**
+ * @brief Resolves all cells matching base tiles in `tileset.autotile_rules`
+ * using a snapshot of the initial tile grid so neighbor updates do not cascade.
+ * @return Number of tile cells modified.
+ */
+std::size_t ApplyAutotiling(Tilemap* map, const Tileset& tileset);
 
 /**
  * @brief Compatibility wrapper around BakeTilemapColliders() and RenderTilemap().

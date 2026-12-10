@@ -115,3 +115,45 @@ function on_update(dt)
   end
 end
 ```
+
+---
+
+## 4. `.lua` Tileset Data Definitions (`TilesetLoader`)
+
+`engine::renderer::TilesetLoader` (`include/engine/renderer/tileset_loader.h`) can load reusable tileset metadata, atlas UV slicing parameters, and cardinal autotile rules from standalone `.lua` data scripts via `TilesetLoader::LoadFromFile(path, &tileset, &error, options)` or `TilesetLoader::LoadFromString(...)`.
+
+* Scripts execute in an isolated short-lived Lua 5.4 sandbox (`base`, `math`, `table`, `string` only; no `io`, `os`, `package`, `dofile`, or `loadfile`).
+* Scripts may either `return { ... }` or assign a global `tileset = { ... }` table.
+* `texture` paths are resolved and cached via `AssetManager::ResolvePath` and `AssetManager::GetTexture`.
+
+```lua
+return {
+  name = "dungeon",
+  texture = "assets/textures/dungeon_tiles.png",
+  tile_size = 16,          -- sets default tile_width and tile_height
+  columns = 8,
+  rows = 4,
+  margin = 1,              -- outer atlas margin in pixels
+  spacing = 2,             -- inter-tile spacing in pixels
+  half_texel_inset = true, -- inset UVs by 0.5 px to avoid atlas bleeding
+  solid_tiles = { 1, 2 },
+  tile_colors = {
+    [1] = { 0.35, 0.40, 0.50, 1.0 },
+  },
+  tiles = {
+    [2] = {
+      name = "lava_brick",
+      layer = 4,
+      mask = 15,
+      shape = "custom_box", -- "none" | "full_box" | "one_way_top" | "custom_box"
+      collider = { x = 2, y = 4, w = 12, h = 8 },
+    },
+  },
+  autotiles = {
+    [10] = {
+      default_tile = 11,
+      masks = { [0] = 11, [15] = 12 }, -- 4-bit N(1)/E(2)/S(4)/W(8) masks
+    },
+  },
+}
+```

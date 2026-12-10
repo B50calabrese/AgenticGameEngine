@@ -5,12 +5,11 @@
 #include <iostream>
 #include <memory>
 #include <string>
-#include <vector>
 
 namespace {
 
 constexpr int kTileFloor = 0;
-constexpr int kTileWall = 1;
+constexpr int kTileWallBase = 1;
 constexpr int kTileWater = 2;
 
 class TilemapLightingTutorial : public engine::core::Application {
@@ -34,17 +33,7 @@ class TilemapLightingTutorial : public engine::core::Application {
     Input::BindAction("toggle_colliders", {KeyCode::C});
     Input::BindAction("toggle_lighting", {KeyCode::L});
 
-    BuildTilemap();
-
-    // Bake greedy merged AABBs from all solid tiles and register ECS wall colliders.
-    baked_colliders_ = engine::renderer::TilemapSystem::BakeMergedColliders(tilemap_);
-    for (const auto& box : baked_colliders_) {
-      const auto wall = registry_.CreateEntity();
-      registry_.AddComponent<engine::ecs::Transform2DComponent>(
-          wall, engine::math::Vector2(box.x, box.y));
-      registry_.AddComponent<engine::ecs::BoxCollider2DComponent>(
-          wall, engine::math::Vector2(box.width, box.height));
-    }
+    BuildTilemapEntity();
 
     // Player entity with an attached warm torch PointLight2DComponent.
     player_ = registry_.CreateEntity();
@@ -74,9 +63,9 @@ class TilemapLightingTutorial : public engine::core::Application {
     light_renderer_.Initialize(GetConfig().width, GetConfig().height);
     light_renderer_.SetAmbientColor(engine::renderer::Color(0.22f, 0.24f, 0.34f, 1.0f));
 
-    std::cout << "Tutorial 04 (Tilemap + Baked Colliders + 2D Lighting) started. Solid tiles: "
-              << solid_tile_count_ << " -> Baked colliders: " << baked_colliders_.size()
-              << std::endl;
+    std::cout << "Tutorial 04 (Lua Tileset + Autotiling + ECS Colliders + 2D Lighting) started. "
+              << "Solid tiles: " << solid_tile_count_
+              << " -> Baked colliders: " << baked_collider_count_ << std::endl;
   }
 
   void OnUpdate(float dt) override {
@@ -126,7 +115,7 @@ class TilemapLightingTutorial : public engine::core::Application {
 
     engine::renderer::RenderCommand::SetViewport(0, 0, w, h);
     engine::renderer::PrimitiveRenderer::BeginBatch(view_proj);
-    engine::renderer::TilemapSystem::Render(tilemap_);
+    engine::ecs::TilemapSystem::Render(registry_);
 
     if (const auto* tf = registry_.TryGetComponent<engine::ecs::Transform2DComponent>(player_)) {
       engine::renderer::PrimitiveRenderer::DrawQuad(
@@ -141,16 +130,23 @@ class TilemapLightingTutorial : public engine::core::Application {
     // Draw collider debug outlines & HUD after lighting so they stay crisp.
     engine::renderer::PrimitiveRenderer::BeginBatch(view_proj);
     if (show_colliders_) {
-      for (const auto& box : baked_colliders_) {
-        engine::renderer::PrimitiveRenderer::DrawRectOutline(
-            box.x + 1.0f, box.y + 1.0f, box.width - 2.0f, box.height - 2.0f,
-            engine::renderer::Color::Green(), 2.0f);
+      if (const auto* tm =
+              registry_.TryGetComponent<engine::ecs::TilemapComponent>(tilemap_entity_)) {
+        for (const auto col_ent : tm->baked_collider_entities) {
+          const auto* tf = registry_.TryGetComponent<engine::ecs::Transform2DComponent>(col_ent);
+          const auto* bc = registry_.TryGetComponent<engine::ecs::BoxCollider2DComponent>(col_ent);
+          if (tf != nullptr && bc != nullptr) {
+            engine::renderer::PrimitiveRenderer::DrawRectOutline(
+                tf->position.x + 1.0f, tf->position.y + 1.0f, bc->size.x - 2.0f, bc->size.y - 2.0f,
+                engine::renderer::Color::Green(), 2.0f);
+          }
+        }
       }
     }
     if (font_ && font_->GetAtlasTexture()) {
-      font_->DrawString("Tutorial 04: Tilemap + Greedy Colliders (" +
-                            std::to_string(solid_tile_count_) + " tiles -> " +
-                            std::to_string(baked_colliders_.size()) + " boxes)",
+      font_->DrawString("Tutorial 04: Lua Tileset + Autotiling (" +
+                            std::to_string(solid_tile_count_) + " solid -> " +
+                            std::to_string(baked_collider_count_) + " boxes)",
                         {16.0f, height - 28.0f}, engine::renderer::Color::White());
       font_->DrawString("WASD: Move | C: Toggle Baked Colliders | L: Toggle 2D Lighting",
                         {16.0f, 14.0f}, engine::renderer::Color::White());
@@ -165,45 +161,62 @@ class TilemapLightingTutorial : public engine::core::Application {
   }
 
  private:
-  void BuildTilemap() {
-    tilemap_.tile_size = 48.0f;
-    tilemap_.Resize(20, 11, kTileFloor);
-    tilemap_.solid_tiles.insert(kTileWall);
-    tilemap_.tile_colors[kTileFloor] = engine::renderer::Color(0.20f, 0.23f, 0.29f, 1.0f);
-    tilemap_.tile_colors[kTileWall] = engine::renderer::Color(0.45f, 0.48f, 0.56f, 1.0f);
-    tilemap_.tile_colors[kTileWater] = engine::renderer::Color(0.16f, 0.42f, 0.68f, 1.0f);
+  void BuildTilemapEntity() {
+    engine::renderer::TilesetLoadOptions load_opts;
+    load_opts.load_texture = false;
+
+    std::string load_error;
+    if (!engine::renderer::TilesetLoader::LoadFromFile(
+            "demos/tutorials/04_tilemap_and_lighting/dungeon_tileset.lua", &tileset_, &load_error,
+            load_opts)) {
+      std::cerr << "Failed to load dungeon_tileset.lua: " << load_error << std::endl;
+      tileset_.tile_size = 48.0f;
+      tileset_.SetMetadata(kTileWallBase, {"wall", true});
+    }
+
+    tilemap_entity_ = registry_.CreateEntity();
+    registry_.AddComponent<engine::ecs::Transform2DComponent>(tilemap_entity_,
+                                                              engine::math::Vector2(0.0f, 0.0f));
+    auto& tm = registry_.AddComponent<engine::ecs::TilemapComponent>(tilemap_entity_);
+    tm.map.Resize(20, 11, kTileFloor);
+    tm.map.ApplyTileset(tileset_);
 
     // Outer boundary walls
-    for (int x = 0; x < tilemap_.width; ++x) {
-      tilemap_.SetTile(x, 0, kTileWall);
-      tilemap_.SetTile(x, tilemap_.height - 1, kTileWall);
+    for (int x = 0; x < tm.map.width; ++x) {
+      tm.map.SetTile(x, 0, kTileWallBase);
+      tm.map.SetTile(x, tm.map.height - 1, kTileWallBase);
     }
-    for (int y = 0; y < tilemap_.height; ++y) {
-      tilemap_.SetTile(0, y, kTileWall);
-      tilemap_.SetTile(tilemap_.width - 1, y, kTileWall);
+    for (int y = 0; y < tm.map.height; ++y) {
+      tm.map.SetTile(0, y, kTileWallBase);
+      tm.map.SetTile(tm.map.width - 1, y, kTileWallBase);
     }
 
-    // Interior stone pillars & L-shaped divider
+    // Interior stone pillars & L-shaped divider (plus an isolated 1x1 pillar at (4, 8))
     for (int y = 3; y <= 6; ++y) {
-      tilemap_.SetTile(6, y, kTileWall);
-      tilemap_.SetTile(7, y, kTileWall);
+      tm.map.SetTile(6, y, kTileWallBase);
+      tm.map.SetTile(7, y, kTileWallBase);
     }
     for (int x = 11; x <= 14; ++x) {
-      tilemap_.SetTile(x, 4, kTileWall);
+      tm.map.SetTile(x, 4, kTileWallBase);
     }
-    tilemap_.SetTile(14, 5, kTileWall);
-    tilemap_.SetTile(14, 6, kTileWall);
+    tm.map.SetTile(14, 5, kTileWallBase);
+    tm.map.SetTile(14, 6, kTileWallBase);
+    tm.map.SetTile(4, 8, kTileWallBase);
 
     // Decorative non-solid water channel
     for (int y = 2; y <= 4; ++y) {
-      tilemap_.SetTile(16, y, kTileWater);
-      tilemap_.SetTile(17, y, kTileWater);
+      tm.map.SetTile(16, y, kTileWater);
+      tm.map.SetTile(17, y, kTileWater);
     }
 
+    // Resolve 4-bit cardinal wall variants from Lua autotile rules, then bake ECS colliders.
+    engine::renderer::ApplyAutotiling(&tm.map, tileset_);
+    baked_collider_count_ = engine::ecs::TilemapSystem::SyncAllDirtyColliders(registry_);
+
     solid_tile_count_ = 0;
-    for (int y = 0; y < tilemap_.height; ++y) {
-      for (int x = 0; x < tilemap_.width; ++x) {
-        if (tilemap_.IsSolid(x, y)) {
+    for (int y = 0; y < tm.map.height; ++y) {
+      for (int x = 0; x < tm.map.width; ++x) {
+        if (tm.map.IsSolid(x, y)) {
           ++solid_tile_count_;
         }
       }
@@ -212,11 +225,12 @@ class TilemapLightingTutorial : public engine::core::Application {
 
   engine::ecs::Registry registry_;
   engine::ecs::EntityId player_ = engine::ecs::kNullEntity;
-  engine::renderer::TilemapComponent tilemap_;
-  std::vector<engine::renderer::TileColliderRect> baked_colliders_;
+  engine::ecs::EntityId tilemap_entity_ = engine::ecs::kNullEntity;
+  engine::renderer::Tileset tileset_;
   engine::renderer::LightRenderer2D light_renderer_;
   std::shared_ptr<engine::renderer::Font> font_;
   int solid_tile_count_ = 0;
+  std::size_t baked_collider_count_ = 0;
   bool show_colliders_ = true;
   bool lighting_enabled_ = true;
 };
@@ -225,7 +239,7 @@ class TilemapLightingTutorial : public engine::core::Application {
 
 int main(int argc, char** argv) {
   engine::core::AppConfig config;
-  config.title = "Tutorial 04 - Tilemap, Greedy Colliders & 2D Lighting";
+  config.title = "Tutorial 04 - Lua Tileset, Autotiling & 2D Lighting";
   config.width = 960;
   config.height = 540;
   config.max_frames = engine::core::Application::ParseMaxFrames(argc, argv);
