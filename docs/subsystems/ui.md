@@ -1,12 +1,12 @@
 # UI Subsystem
 
-The **UI** subsystem (`engine::ui`) provides lightweight immediate-mode 2D UI primitives, responsive layout anchoring (`AnchorRect`), 9-Slice scalable textured panels, interactive widgets (`Button`, `ProgressBar`, `Slider`, `Toggle`, `TextInput`), mouse hit-testing/dragging, and keyboard/gamepad focus navigation built cleanly on top of `PrimitiveRenderer`, `Input`, and `Font`.
+The **UI** subsystem (`engine::ui`) provides lightweight immediate-mode 2D UI primitives, responsive layout anchoring (`ComputeAnchoredRect` / `AnchorRect`), 9-Slice scalable textured panels, interactive widgets (`Button`, `ProgressBar`, `Slider`, `Toggle`, `TextInput`), mouse hit-testing/dragging, and keyboard/gamepad focus navigation built cleanly on top of `PrimitiveRenderer`, `Input`, and `Font`.
 
 * **Status**: Active & Implemented
 * **Public Headers**: `include/engine/ui/rect.h`, `include/engine/ui/ui_context.h`
 * **Internal Source**: `src/engine/ui/ui_context.cpp`
-* **Tests**: `tests/ui_test.cpp`, `tests/m13_test.cpp`
-* **Demos**: `demos/tech/ui_camera_physics/main.cpp` (`make tech-ui-physics`)
+* **Tests**: `tests/ui_test.cpp`, `tests/m13_test.cpp`, `tests/tilemap_ecs_test.cpp`
+* **Demos**: `demos/ui_demo/main.cpp`, `demos/m13_demo/main.cpp`
 
 ---
 
@@ -21,7 +21,7 @@ Public headers live in `include/engine/ui/`:
 | `Rect` | `{ float x = 0, y = 0, width = 0, height = 0; }` | Bottom-left-origin axis-aligned 2D rectangle with `Contains(Vector2 point)` and `Overlaps(Rect other)`. |
 | `Anchor` | `TopLeft`, `TopCenter`, `TopRight`, `CenterLeft`, `Center`, `CenterRight`, `BottomLeft`, `BottomCenter`, `BottomRight`, `Stretch` | Anchor alignment modes relative to a parent `Rect`. |
 | `NineSliceBorder` | `{ float left = 8.0f, right = 8.0f, top = 8.0f, bottom = 8.0f; }` | Pixel border insets for 9-Slice scalable UI sprites. |
-| `AnchorRect` | `Rect AnchorRect(const Rect& parent, Anchor anchor, const Vector2& size, const Vector2& offset = {0, 0}, float pad = 0)` | Computes a responsive child `Rect` inside `parent` using bottom-left coordinates. |
+| `ComputeAnchoredRect` | `Rect ComputeAnchoredRect(const Rect& parent, Anchor anchor, const Vector2& size, const Vector2& offset = {0, 0}, float pad = 0)` | Computes a responsive child `Rect` inside `parent` using bottom-left coordinates (`AnchorRect` forwards here for compatibility). |
 
 ### B. `ButtonStyle` & `UIContext` (`ui_context.h`)
 
@@ -57,7 +57,7 @@ engine::renderer::PrimitiveRenderer::BeginBatch(width, height);
 ui_.BeginFrame(height);
 
 const engine::ui::Rect viewport{0.0f, 0.0f, width, height};
-const auto hud_panel = engine::ui::AnchorRect(
+const auto hud_panel = engine::ui::ComputeAnchoredRect(
     viewport, engine::ui::Anchor::TopLeft, {340.0f, 260.0f}, {0.0f, 0.0f}, 20.0f);
 
 if (panel_tex_) {

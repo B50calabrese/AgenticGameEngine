@@ -5,6 +5,9 @@
 #include "engine/renderer/color.h"
 #include "engine/renderer/texture.h"
 
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
 #include <memory>
 #include <unordered_map>
 #include <unordered_set>
@@ -14,7 +17,7 @@ namespace engine::renderer {
 
 /**
  * @brief Axis-aligned world-space collider rectangle produced by
- * TilemapSystem::BakeMergedColliders().
+ * BakeTilemapColliders() / TilemapSystem::BakeMergedColliders().
  */
 struct TileColliderRect {
   float x = 0.0f;
@@ -24,10 +27,14 @@ struct TileColliderRect {
 };
 
 /**
- * @brief Grid-based 2D tilemap component supporting UV-sliced tileset rendering
- * (or per-tile color palette fallback) and greedy AABB collider baking.
+ * @brief Standalone grid-based 2D tilemap value type supporting UV-sliced
+ * tileset rendering (or per-tile color palette fallback), coordinate conversion,
+ * and greedy AABB collider baking.
+ *
+ * For ECS entity attachment and automatic collider entity synchronization, use
+ * `engine::ecs::TilemapComponent` and `engine::ecs::TilemapSystem`.
  */
-struct TilemapComponent {
+struct Tilemap {
   int width = 0;
   int height = 0;
   float tile_size = 32.0f;
@@ -39,50 +46,116 @@ struct TilemapComponent {
   int tileset_rows = 1;
   std::unordered_map<int, Color> tile_colors;
 
+  bool InBounds(int x, int y) const {
+    return x >= 0 && y >= 0 && x < width && y < height;
+  }
+
   void Resize(int new_width, int new_height, int fill_tile = -1) {
     width = new_width > 0 ? new_width : 0;
     height = new_height > 0 ? new_height : 0;
     tiles.assign(static_cast<std::size_t>(width * height), fill_tile);
   }
 
+  void Fill(int tile_id) {
+    std::fill(tiles.begin(), tiles.end(), tile_id);
+  }
+
+  void Clear() {
+    Fill(-1);
+  }
+
   void SetTile(int x, int y, int tile_id) {
-    if (x < 0 || y < 0 || x >= width || y >= height) {
+    if (!InBounds(x, y)) {
       return;
     }
     tiles[static_cast<std::size_t>(y * width + x)] = tile_id;
   }
 
   int GetTile(int x, int y) const {
-    if (x < 0 || y < 0 || x >= width || y >= height) {
+    if (!InBounds(x, y)) {
       return -1;
     }
     return tiles[static_cast<std::size_t>(y * width + x)];
+  }
+
+  bool TryGetTile(int x, int y, int* out_tile) const {
+    if (!InBounds(x, y)) {
+      return false;
+    }
+    if (out_tile != nullptr) {
+      *out_tile = tiles[static_cast<std::size_t>(y * width + x)];
+    }
+    return true;
   }
 
   bool IsSolid(int x, int y) const {
     const int id = GetTile(x, y);
     return id >= 0 && solid_tiles.find(id) != solid_tiles.end();
   }
+
+  /**
+   * @brief Converts a world-space point into integer tile coordinates `(out_x, out_y)`.
+   * @return True if the resulting tile cell is within `[0..width, 0..height)`.
+   */
+  bool WorldToTile(const engine::math::Vector2& world_pos, const engine::math::Vector2& origin,
+                   int* out_x, int* out_y) const {
+    if (tile_size <= 0.0f) {
+      return false;
+    }
+    const int tx = static_cast<int>(std::floor((world_pos.x - origin.x) / tile_size));
+    const int ty = static_cast<int>(std::floor((world_pos.y - origin.y) / tile_size));
+    if (out_x != nullptr) {
+      *out_x = tx;
+    }
+    if (out_y != nullptr) {
+      *out_y = ty;
+    }
+    return InBounds(tx, ty);
+  }
+
+  /**
+   * @brief Returns the bottom-left world-space position of tile `(x, y)`.
+   */
+  engine::math::Vector2 TileToWorld(int x, int y,
+                                    const engine::math::Vector2& origin = {0.0f, 0.0f}) const {
+    return {origin.x + static_cast<float>(x) * tile_size,
+            origin.y + static_cast<float>(y) * tile_size};
+  }
+
+  engine::math::Vector2 GetWorldSize() const {
+    return {static_cast<float>(width) * tile_size, static_cast<float>(height) * tile_size};
+  }
 };
 
+// Compatibility alias for standalone grid code; prefer `engine::renderer::Tilemap`
+// for standalone grids or `engine::ecs::TilemapComponent` for ECS entities.
+using TilemapComponent = Tilemap;
+
 /**
- * @brief Batched rendering and greedy collider baking for TilemapComponent.
+ * @brief Merges adjacent solid tiles horizontally and vertically into minimal
+ * world-space AABB rectangles.
+ */
+std::vector<TileColliderRect> BakeTilemapColliders(const Tilemap& map,
+                                                   const engine::math::Vector2& origin = {0.0f,
+                                                                                          0.0f});
+
+/**
+ * @brief Renders all non-empty tiles in a single PrimitiveRenderer batch.
+ */
+void RenderTilemap(const Tilemap& map, const engine::math::Vector2& origin = {0.0f, 0.0f});
+
+/**
+ * @brief Compatibility wrapper around BakeTilemapColliders() and RenderTilemap().
+ * Prefer the free functions above for standalone Tilemaps or `engine::ecs::TilemapSystem`
+ * for ECS Registry-driven rendering and collider syncing.
  */
 class TilemapSystem {
  public:
-  /**
-   * @brief Merges adjacent solid tiles horizontally and vertically into minimal
-   * world-space AABB rectangles.
-   */
-  static std::vector<TileColliderRect> BakeMergedColliders(const TilemapComponent& map,
+  static std::vector<TileColliderRect> BakeMergedColliders(const Tilemap& map,
                                                            const engine::math::Vector2& origin = {
                                                                0.0f, 0.0f});
 
-  /**
-   * @brief Renders all non-empty tiles in a single PrimitiveRenderer batch.
-   */
-  static void Render(const TilemapComponent& map,
-                     const engine::math::Vector2& origin = {0.0f, 0.0f});
+  static void Render(const Tilemap& map, const engine::math::Vector2& origin = {0.0f, 0.0f});
 };
 
 }  // namespace engine::renderer

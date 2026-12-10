@@ -53,7 +53,7 @@ Public headers live exclusively in `include/engine/renderer/`:
 | `framebuffer.h` | `Framebuffer`, `FramebufferSpecification` | Off-screen render target (FBO) abstraction for render-to-texture, picture-in-picture cameras, post-processing, and editor viewports (`REND-05`). |
 | `material.h` | `Material2D`, `MaterialPreset` | Reusable 2D shader material with typed uniform overrides, 6 built-in presets, batch-flush switching (`PrimitiveRenderer::SetMaterial`), and fragment shader hot-reload (`REND-06`). |
 | `particle_system.h` | `Particle`, `ParticleEmitterConfig`, `ParticleEmitterComponent`, `ParticleSystem` | Pooled zero-allocation 2D particle emitters (burst + continuous) with hierarchy-aware world emission (`REND-07`). |
-| `tilemap.h` | `TileColliderRect`, `TilemapComponent`, `TilemapSystem` | Grid-based 2D tilemap rendering and greedy horizontal+vertical AABB collider baking (`REND-08`). |
+| `tilemap.h` | `TileColliderRect`, `Tilemap`, `BakeTilemapColliders`, `RenderTilemap` | Standalone 2D grid tilemap value type (`InBounds`, `Fill`, `Clear`, `TryGetTile`, `WorldToTile`, `TileToWorld`), batched rendering, and greedy AABB collider baking (`REND-08`; ECS wrapper in `ecs/tilemap_component.h`). |
 | `camera_2d.h` | `Camera2DComponent`, `Camera2DSystem` | First-class 2D camera with smooth damped deadzone follow, world bounds clamping, zoom, trauma screen shake, `GetViewProjection`, and `ScreenToWorld`/`WorldToScreen` (`REND-09`). |
 | `sprite_animation.h` | `SpriteAnimation` | Single-row and multi-row sprite-sheet frame stepping, UV sub-rectangle calculation, completion detection (`finished` / `just_finished`), and `next_clip` auto-transitions (`REND-10`). |
 | `render_command.h` | `RenderCommand`, `BlendMode` | Low-level context initialization (GLAD), clear color, viewport, `SetBlendMode` (`kAlpha`, `kAdditive`, `kMultiply`, `kNone`), and indexed/line draw execution. |
@@ -127,9 +127,10 @@ Public headers live exclusively in `include/engine/renderer/`:
 * `ParticleSystem::Update(registry, dt)` and `ParticleSystem::Render(registry)` emit from `WorldTransform2DComponent` when attached to ECS hierarchies (falling back to `Transform2DComponent`).
 
 ### C. Grid Tilemaps & Greedy Collider Baking (`REND-08`, `tilemap.h`)
-* `TilemapComponent` stores a `width * height` grid (`Resize`, `SetTile`, `GetTile`, `IsSolid`), `solid_tiles` set, optional UV-sliced `tileset` (`tileset_columns`, `tileset_rows`), and per-tile `tile_colors` fallback.
-* `TilemapSystem::Render(map, origin)` submits all non-empty tiles in a single `PrimitiveRenderer` batch.
-* `TilemapSystem::BakeMergedColliders(map, origin)` greedily merges adjacent solid tiles horizontally and vertically into minimal world-space `TileColliderRect` AABBs.
+* Standalone `engine::renderer::Tilemap` stores a `width * height` grid (`InBounds`, `Resize`, `Fill`, `Clear`, `SetTile`, `GetTile`, `TryGetTile`, `IsSolid`, `WorldToTile`, `TileToWorld`, `GetWorldSize`), `solid_tiles` set, optional UV-sliced `tileset` (`tileset_columns`, `tileset_rows`), and per-tile `tile_colors` fallback (`using TilemapComponent = Tilemap;` retained as compatibility alias).
+* `RenderTilemap(map, origin)` (and `TilemapSystem::Render(map, origin)`) submits all non-empty tiles in a single `PrimitiveRenderer` batch.
+* `BakeTilemapColliders(map, origin)` (and `TilemapSystem::BakeMergedColliders(map, origin)`) greedily merges adjacent solid tiles horizontally and vertically into minimal world-space `TileColliderRect` AABBs.
+* For ECS entity attachment and automatic static `BoxCollider2DComponent` synchronization, see `engine::ecs::TilemapComponent` and `engine::ecs::TilemapSystem` in [ECS Subsystem](ecs.md).
 
 ### D. Multi-Row `SpriteAnimation` (`REND-10`, `sprite_animation.h`)
 * Supports multi-row sprite sheets via `row` and `total_rows` in `GetFrameUVs(&uv_min, &uv_max)`.
@@ -280,4 +281,4 @@ For automated headless testing:
 ./build/demos/tech_ui_camera_physics --frames 5
 ```
 
-* **Related ADRs**: [ADR 0004 - Rendering Primitives & HAL](../adr/0004-rendering-primitives-and-hardware-abstraction.md), [ADR 0013 - Materials, Particles, Tilemaps & Miniaudio](../adr/0013-materials-particles-tilemaps-and-miniaudio.md), [ADR 0014 - Responsive UI, Physics Queries & Camera2D](../adr/0014-responsive-ui-physics-queries-and-camera2d.md)
+* **Related ADRs**: [ADR 0004 - Rendering Primitives & HAL](../adr/0004-rendering-primitives-and-hardware-abstraction.md), [ADR 0013 - Materials, Particles, Tilemaps & Miniaudio](../adr/0013-materials-particles-tilemaps-and-miniaudio.md), [ADR 0014 - Responsive UI, Physics Queries & Camera2D](../adr/0014-responsive-ui-physics-queries-and-camera2d.md), [ADR 0015 - Header Naming & ECS Wrapper Boundaries](../adr/0015-header-naming-and-ecs-wrapper-boundaries.md)
