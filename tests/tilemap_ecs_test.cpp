@@ -1,0 +1,130 @@
+#include "engine/ecs/components.h"
+#include "engine/ecs/hierarchy.h"
+#include "engine/ecs/registry.h"
+#include "engine/ecs/render_components.h"
+#include "engine/ecs/tilemap_component.h"
+#include "engine/renderer/tilemap.h"
+#include "engine/ui/rect.h"
+
+#include <type_traits>
+
+#include <gtest/gtest.h>
+
+TEST(TilemapStandaloneTest, HelpersBoundsFillClearAndCoordinateConversion) {
+  engine::renderer::Tilemap map;
+  map.tile_size = 32.0f;
+  map.Resize(4, 3, 5);
+
+  EXPECT_TRUE(map.InBounds(0, 0));
+  EXPECT_TRUE(map.InBounds(3, 2));
+  EXPECT_FALSE(map.InBounds(-1, 0));
+  EXPECT_FALSE(map.InBounds(4, 0));
+  EXPECT_FALSE(map.InBounds(0, 3));
+
+  int val = -99;
+  EXPECT_TRUE(map.TryGetTile(2, 1, &val));
+  EXPECT_EQ(val, 5);
+  EXPECT_FALSE(map.TryGetTile(99, 1, &val));
+  EXPECT_EQ(val, 5);  // Unchanged on out-of-bounds
+
+  map.Fill(2);
+  EXPECT_EQ(map.GetTile(1, 1), 2);
+  map.Clear();
+  EXPECT_EQ(map.GetTile(1, 1), -1);
+
+  const engine::math::Vector2 origin(100.0f, 50.0f);
+  int tx = -1;
+  int ty = -1;
+  EXPECT_TRUE(map.WorldToTile({135.0f, 90.0f}, origin, &tx, &ty));
+  EXPECT_EQ(tx, 1);
+  EXPECT_EQ(ty, 1);
+
+  const auto cell_origin = map.TileToWorld(tx, ty, origin);
+  EXPECT_FLOAT_EQ(cell_origin.x, 132.0f);
+  EXPECT_FLOAT_EQ(cell_origin.y, 82.0f);
+
+  EXPECT_FALSE(map.WorldToTile({50.0f, 90.0f}, origin, &tx, &ty));
+  EXPECT_LT(tx, 0);
+
+  const auto world_size = map.GetWorldSize();
+  EXPECT_FLOAT_EQ(world_size.x, 128.0f);
+  EXPECT_FLOAT_EQ(world_size.y, 96.0f);
+
+  // Zero tile_size guards cleanly
+  map.tile_size = 0.0f;
+  EXPECT_FALSE(map.WorldToTile({135.0f, 90.0f}, origin, &tx, &ty));
+}
+
+TEST(TilemapEcsWrapperTest, SyncCollidersResyncAndWorldTransformOrigin) {
+  engine::ecs::Registry reg;
+
+  const auto parent = reg.CreateEntity();
+  reg.AddComponent<engine::ecs::Transform2DComponent>(parent, engine::math::Vector2(100.0f, 50.0f));
+
+  const auto map_ent = reg.CreateEntity();
+  reg.AddComponent<engine::ecs::Transform2DComponent>(map_ent, engine::math::Vector2(20.0f, 10.0f));
+  engine::ecs::Hierarchy::SetParent(reg, map_ent, parent);
+  engine::ecs::TransformHierarchySystem::Update(reg);
+
+  auto& tm_comp = reg.AddComponent<engine::ecs::TilemapComponent>(map_ent);
+  tm_comp.offset = {4.0f, 6.0f};
+  tm_comp.collider_layer = 0x00000004u;
+  tm_comp.collider_mask = 0x00000003u;
+  tm_comp.map.tile_size = 32.0f;
+  tm_comp.map.Resize(4, 2, -1);
+  tm_comp.map.solid_tiles.insert(1);
+  // Single 4x1 bottom row -> merges to 1 box
+  for (int x = 0; x < 4; ++x) {
+    tm_comp.map.SetTile(x, 0, 1);
+  }
+
+  const std::size_t spawned = engine::ecs::TilemapSystem::SyncAllDirtyColliders(reg);
+  EXPECT_EQ(spawned, 1u);
+  EXPECT_FALSE(tm_comp.colliders_dirty);
+  ASSERT_EQ(tm_comp.baked_collider_entities.size(), 1u);
+
+  const auto col_id = tm_comp.baked_collider_entities[0];
+  ASSERT_TRUE(reg.IsAlive(col_id));
+  const auto& col_tf = reg.GetComponent<engine::ecs::Transform2DComponent>(col_id);
+  const auto& col_bc = reg.GetComponent<engine::ecs::BoxCollider2DComponent>(col_id);
+  // Origin = parent(100,50) + child(20,10) + offset(4,6) = (124, 66)
+  EXPECT_FLOAT_EQ(col_tf.position.x, 124.0f);
+  EXPECT_FLOAT_EQ(col_tf.position.y, 66.0f);
+  EXPECT_FLOAT_EQ(col_bc.size.x, 128.0f);
+  EXPECT_FLOAT_EQ(col_bc.size.y, 32.0f);
+  EXPECT_EQ(col_bc.layer, 0x00000004u);
+  EXPECT_EQ(col_bc.mask, 0x00000003u);
+
+  // Add a disconnected solid tile and re-sync -> old collider destroyed, 2 new colliders spawned
+  tm_comp.map.SetTile(0, 1, 1);
+  const std::size_t resynced = engine::ecs::TilemapSystem::SyncColliders(reg, map_ent);
+  EXPECT_EQ(resynced, 2u);
+  EXPECT_FALSE(reg.IsAlive(col_id));
+  EXPECT_EQ(tm_comp.baked_collider_entities.size(), 2u);
+
+  engine::ecs::TilemapSystem::ClearColliders(reg, map_ent);
+  EXPECT_TRUE(tm_comp.baked_collider_entities.empty());
+}
+
+TEST(HeaderNamingAliasesTest, EcsForwardingAliasesAndComputeAnchoredRect) {
+  static_assert(
+      std::is_same_v<engine::ecs::Camera2DComponent, engine::renderer::Camera2DComponent>);
+  static_assert(std::is_same_v<engine::ecs::Camera2DSystem, engine::renderer::Camera2DSystem>);
+  static_assert(std::is_same_v<engine::ecs::ParticleEmitterComponent,
+                               engine::renderer::ParticleEmitterComponent>);
+  static_assert(std::is_same_v<engine::ecs::ParticleSystem, engine::renderer::ParticleSystem>);
+  static_assert(
+      std::is_same_v<engine::ecs::PointLight2DComponent, engine::renderer::PointLight2DComponent>);
+  static_assert(std::is_same_v<engine::renderer::TilemapComponent, engine::renderer::Tilemap>);
+
+  const engine::ui::Rect parent{10.0f, 20.0f, 200.0f, 100.0f};
+  const auto r1 =
+      engine::ui::ComputeAnchoredRect(parent, engine::ui::Anchor::Center, {40.0f, 20.0f});
+  const auto r2 = engine::ui::AnchorRect(parent, engine::ui::Anchor::Center, {40.0f, 20.0f});
+  EXPECT_FLOAT_EQ(r1.x, 90.0f);
+  EXPECT_FLOAT_EQ(r1.y, 60.0f);
+  EXPECT_FLOAT_EQ(r1.x, r2.x);
+  EXPECT_FLOAT_EQ(r1.y, r2.y);
+  EXPECT_FLOAT_EQ(r1.width, r2.width);
+  EXPECT_FLOAT_EQ(r1.height, r2.height);
+}

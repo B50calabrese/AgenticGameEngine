@@ -79,6 +79,7 @@ add_library(engine STATIC
     src/engine/ecs/animation_system.cpp
     src/engine/ecs/entity_events.cpp
     src/engine/ecs/hierarchy.cpp
+    src/engine/ecs/tilemap_component.cpp
     src/engine/input/input.cpp
     src/engine/math/matrix4.cpp
     src/engine/math/transform.cpp

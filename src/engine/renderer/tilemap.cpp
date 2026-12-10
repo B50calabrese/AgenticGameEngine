@@ -4,10 +4,10 @@
 
 namespace engine::renderer {
 
-std::vector<TileColliderRect> TilemapSystem::BakeMergedColliders(
-    const TilemapComponent& map, const engine::math::Vector2& origin) {
+std::vector<TileColliderRect> BakeTilemapColliders(const Tilemap& map,
+                                                   const engine::math::Vector2& origin) {
   std::vector<TileColliderRect> result;
-  if (map.width <= 0 || map.height <= 0 || map.tiles.empty()) {
+  if (map.width <= 0 || map.height <= 0 || map.tiles.empty() || map.tile_size <= 0.0f) {
     return result;
   }
 
@@ -59,8 +59,8 @@ std::vector<TileColliderRect> TilemapSystem::BakeMergedColliders(
   return result;
 }
 
-void TilemapSystem::Render(const TilemapComponent& map, const engine::math::Vector2& origin) {
-  if (map.width <= 0 || map.height <= 0 || map.tiles.empty()) {
+void RenderTilemap(const Tilemap& map, const engine::math::Vector2& origin) {
+  if (map.width <= 0 || map.height <= 0 || map.tiles.empty() || map.tile_size <= 0.0f) {
     return;
   }
 
@@ -97,6 +97,15 @@ void TilemapSystem::Render(const TilemapComponent& map, const engine::math::Vect
       }
     }
   }
+}
+
+std::vector<TileColliderRect> TilemapSystem::BakeMergedColliders(
+    const Tilemap& map, const engine::math::Vector2& origin) {
+  return BakeTilemapColliders(map, origin);
+}
+
+void TilemapSystem::Render(const Tilemap& map, const engine::math::Vector2& origin) {
+  RenderTilemap(map, origin);
 }
 
 }  // namespace engine::renderer

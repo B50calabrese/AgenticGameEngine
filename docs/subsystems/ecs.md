@@ -3,9 +3,9 @@
 The **ECS** subsystem (`engine::ecs`) provides a data-oriented, cache-friendly Entity Component System built on contiguous `SparseSet<T>` pools, generational `EntityId`s (`engine::ecs::kNullEntity` as the single null sentinel), intrusive parent-child object trees (`ECS-04`), hierarchical world transform propagation, lifecycle signals, and per-registry `EntityEvents`.
 
 * **Status**: Active & Implemented
-* **Public Headers**: `include/engine/ecs/` (`entity.h`, `sparse_set.h`, `registry.h`, `components.h`, `hierarchy.h`, `entity_events.h`, `animation_system.h`)
-* **Internal Source**: `src/engine/ecs/` (`hierarchy.cpp`, `entity_events.cpp`, `animation_system.cpp`)
-* **Tests**: `tests/ecs_test.cpp`, `tests/hierarchy_test.cpp`
+* **Public Headers**: `include/engine/ecs/` (`entity.h`, `sparse_set.h`, `registry.h`, `components.h`, `hierarchy.h`, `entity_events.h`, `animation_system.h`, `tilemap_component.h`, `render_components.h`)
+* **Internal Source**: `src/engine/ecs/` (`hierarchy.cpp`, `entity_events.cpp`, `animation_system.cpp`, `tilemap_component.cpp`)
+* **Tests**: `tests/ecs_test.cpp`, `tests/hierarchy_test.cpp`, `tests/tilemap_ecs_test.cpp`
 
 ---
 
@@ -21,6 +21,8 @@ Public headers live in `include/engine/ecs/`:
 | `hierarchy.h` | `HierarchyComponent`, `WorldTransform2DComponent`, `Hierarchy`, `TransformHierarchySystem` | Zero-allocation intrusive sibling object trees, cycle-safe reparenting, subtree traversal, and top-down local $\rightarrow$ world 2D transform propagation (`ECS-04`). |
 | `entity_events.h` | `EntityEvent`, `EntityEvents` | Per-`Registry` entity-scoped event dispatcher supporting direct delivery (`EmitTo`), ancestor bubbling (`EmitUp`), and subtree broadcast (`EmitDown`). |
 | `animation_system.h` | `AnimationSystem` | Drives multi-clip `SpriteComponent` animations, `next_clip` auto-transitions, and `"anim_finished"` `EntityEvents` (`REND-10`). |
+| `tilemap_component.h` | `TilemapComponent`, `TilemapSystem` | Attaches a standalone `engine::renderer::Tilemap` to an entity's transform (`WorldTransform2DComponent` / `Transform2DComponent`) and syncs baked static `BoxCollider2DComponent` entities (`SyncColliders`, `SyncAllDirtyColliders`, `ClearColliders`, `Render`). |
+| `render_components.h` | Render ECS Aliases | Explicit `using` aliases in `engine::ecs` for `Camera2DComponent`, `Camera2DSystem`, `ParticleEmitterComponent`, `ParticleSystem`, and `PointLight2DComponent`. |
 | `components.h` | Standard Components | Engine-provided components for tags, local transforms, sprites/animations, scripts, audio, 2D physics, colliders, and health. |
 
 ---
@@ -178,4 +180,4 @@ make m12-demo
 ./build/demos/m12_demo --frames 10
 ```
 
-* **Related ADRs**: [ADR 0007 - ECS Object Trees & Hierarchical Entity Events](../adr/0007-ecs-hierarchy-and-entity-events.md), [ADR 0008 - Sparse-Set ECS Architecture](../adr/0008-sparse-set-ecs-architecture.md), [ADR 0013 - Materials, Particles, Tilemaps & Miniaudio](../adr/0013-materials-particles-tilemaps-and-miniaudio.md)
+* **Related ADRs**: [ADR 0007 - ECS Object Trees & Hierarchical Entity Events](../adr/0007-ecs-hierarchy-and-entity-events.md), [ADR 0008 - Sparse-Set ECS Architecture](../adr/0008-sparse-set-ecs-architecture.md), [ADR 0013 - Materials, Particles, Tilemaps & Miniaudio](../adr/0013-materials-particles-tilemaps-and-miniaudio.md), [ADR 0015 - Header Naming & ECS Wrapper Boundaries](../adr/0015-header-naming-and-ecs-wrapper-boundaries.md)

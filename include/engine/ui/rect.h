@@ -53,8 +53,10 @@ struct NineSliceBorder {
 /**
  * @brief Computes a child Rect anchored inside `parent` (bottom-left origin).
  */
-inline Rect AnchorRect(const Rect& parent, Anchor anchor, const engine::math::Vector2& size,
-                       const engine::math::Vector2& offset = {0.0f, 0.0f}, float pad = 0.0f) {
+inline Rect ComputeAnchoredRect(const Rect& parent, Anchor anchor,
+                                const engine::math::Vector2& size,
+                                const engine::math::Vector2& offset = {0.0f, 0.0f},
+                                float pad = 0.0f) {
   if (anchor == Anchor::Stretch) {
     const float w = parent.width - 2.0f * pad;
     const float h = parent.height - 2.0f * pad;
@@ -108,6 +110,14 @@ inline Rect AnchorRect(const Rect& parent, Anchor anchor, const engine::math::Ve
   }
 
   return {rx + offset.x, ry + offset.y, size.x, size.y};
+}
+
+/**
+ * @brief Compatibility alias for ComputeAnchoredRect().
+ */
+inline Rect AnchorRect(const Rect& parent, Anchor anchor, const engine::math::Vector2& size,
+                       const engine::math::Vector2& offset = {0.0f, 0.0f}, float pad = 0.0f) {
+  return ComputeAnchoredRect(parent, anchor, size, offset, pad);
 }
 
 }  // namespace engine::ui

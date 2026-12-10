@@ -148,7 +148,7 @@ For full integration details, see the **[Submodule Consumer Guide](docs/guides/s
 │   ├── audio/             # AudioEngine (miniaudio wrapper)
 │   ├── core/              # Application, AssetManager, Clock, Easing, EventBus, Log, Scene
 │   ├── debug/             # DevConsole, StatsOverlay
-│   ├── ecs/               # EntityId/kNullEntity, Registry, SparseSet, Hierarchy, EntityEvents, AnimationSystem
+│   ├── ecs/               # EntityId/kNullEntity, Registry, SparseSet, Hierarchy, EntityEvents, TilemapComponent, AnimationSystem, render_components.h
 │   ├── input/             # Input polling, actions, gamepads, KeyCode, MouseButton
 │   ├── math/              # Vector2/3/4, Matrix4, Transform, math_utils
 │   ├── physics/           # StepPhysics2D, ResetPhysicsContacts, Raycast2D, OverlapCircle, OverlapBox
@@ -156,7 +156,7 @@ For full integration details, see the **[Submodule Consumer Guide](docs/guides/s
 │   ├── renderer/          # PrimitiveRenderer, RenderQueue, Framebuffer, Camera2D, Material2D, LightRenderer2D, PostProcessor, Particles, Tilemap, Font
 │   ├── scripting/         # LuaState, ScriptSystem
 │   ├── serialization/     # SceneSerializer, SaveState, ProjectManifest
-│   └── ui/                # UIContext, Rect, Anchor, AnchorRect, NineSliceBorder
+│   └── ui/                # UIContext, Rect, Anchor, ComputeAnchoredRect (AnchorRect), NineSliceBorder
 ├── src/engine/            # Internal engine implementation (private)
 ├── tests/                 # Unit test suite using Google Test
 ├── demos/                 # Runnable demos, showcase games, and editor sample scenes

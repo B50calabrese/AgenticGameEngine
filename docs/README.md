@@ -22,8 +22,8 @@ docs/
 │   ├── math.md                    # Linear algebra, Vector2/3/4, Matrix4, Transform, math_utils
 │   ├── platform.md                # Abstract Window interface & GLFW backend lifecycle
 │   ├── renderer.md                # HAL, BlendMode, Framebuffer, PrimitiveRenderer, Camera2D, Material2D, LightRenderer2D, PostProcessor, Particles, Tilemap, Font
-│   ├── ui.md                      # Immediate-mode 2D UI, AnchorRect, 9-Slice, Widgets & Focus Nav
-│   ├── ecs.md                     # SparseSet ECS, Generational EntityId, Hierarchy, EntityEvents & AnimationSystem
+│   ├── ui.md                      # Immediate-mode 2D UI, ComputeAnchoredRect, 9-Slice, Widgets & Focus Nav
+│   ├── ecs.md                     # SparseSet ECS, Generational EntityId, Hierarchy, EntityEvents, TilemapComponent & AnimationSystem
 │   ├── audio_serialization.md     # miniaudio AudioEngine, SceneSerializer, SaveState & ProjectManifest
 │   ├── debug.md                   # DevConsole & StatsOverlay
 │   ├── physics.md                 # 2D Physics, layer/mask contacts, Raycast2D, OverlapCircle & OverlapBox
@@ -51,7 +51,8 @@ docs/
     ├── 0011-scene-project-and-save-serialization.md
     ├── 0012-immediate-mode-ui-and-debug-overlay.md
     ├── 0013-materials-particles-tilemaps-and-miniaudio.md
-    └── 0014-responsive-ui-physics-queries-and-camera2d.md
+    ├── 0014-responsive-ui-physics-queries-and-camera2d.md
+    └── 0015-header-naming-and-ecs-wrapper-boundaries.md
 ```
 
 ---
