@@ -1,119 +1,66 @@
-# Demos CMakeLists
+# Demos CMakeLists — Three-Tier Demo Structure
 
 # -----------------------------------------------------------------------------
-# 1. Tutorials (Subsystem & Milestone Showcases)
+# 1. Quick Tech Demos (Focused Feature Sandboxes)
 # -----------------------------------------------------------------------------
 
-add_executable(sandbox_demo
-    sandbox/main.cpp
+add_executable(tech_lighting
+    tech/lighting_postprocess/main.cpp
 )
-target_link_libraries(sandbox_demo PRIVATE engine::engine)
+target_link_libraries(tech_lighting PRIVATE engine::engine)
 
-add_executable(window_demo
-    window/main.cpp
+add_executable(tech_visuals_audio
+    tech/visuals_audio/main.cpp
 )
-target_link_libraries(window_demo PRIVATE engine::engine)
+target_link_libraries(tech_visuals_audio PRIVATE engine::engine)
 
-add_executable(primitives_demo
-    primitives/main.cpp
+add_executable(tech_ui_camera_physics
+    tech/ui_camera_physics/main.cpp
 )
-target_link_libraries(primitives_demo PRIVATE engine::engine)
-
-add_executable(textures_demo
-    textures/main.cpp
-)
-target_link_libraries(textures_demo PRIVATE engine::engine)
-
-add_executable(font_demo
-    font_demo/main.cpp
-)
-target_link_libraries(font_demo PRIVATE engine::engine)
-
-add_executable(ui_demo
-    ui_demo/main.cpp
-)
-target_link_libraries(ui_demo PRIVATE engine::engine)
-
-add_executable(lua_demo
-    lua_demo/main.cpp
-)
-target_link_libraries(lua_demo PRIVATE engine::engine)
-
-add_executable(scene_demo
-    scene_demo/main.cpp
-)
-target_link_libraries(scene_demo PRIVATE engine::engine)
-
-add_executable(ecs_demo
-    ecs_demo/main.cpp
-)
-target_link_libraries(ecs_demo PRIVATE engine::engine)
-
-add_executable(audio_demo
-    audio_demo/main.cpp
-)
-target_link_libraries(audio_demo PRIVATE engine::engine)
-
-add_executable(save_demo
-    save_demo/main.cpp
-)
-target_link_libraries(save_demo PRIVATE engine::engine)
-
-add_executable(ecs_lua_demo
-    ecs_lua_demo/main.cpp
-)
-target_link_libraries(ecs_lua_demo PRIVATE engine::engine)
-
-add_executable(debug_demo
-    debug_demo/main.cpp
-)
-target_link_libraries(debug_demo PRIVATE engine::engine)
-
-add_executable(sprite_anim_demo
-    sprite_anim_demo/main.cpp
-)
-target_link_libraries(sprite_anim_demo PRIVATE engine::engine)
-
-add_executable(hierarchy_demo
-    hierarchy_demo/main.cpp
-)
-target_link_libraries(hierarchy_demo PRIVATE engine::engine)
-
-add_executable(m11_demo
-    m11_demo/main.cpp
-)
-target_link_libraries(m11_demo PRIVATE engine::engine)
-
-add_executable(m12_demo
-    m12_demo/main.cpp
-)
-target_link_libraries(m12_demo PRIVATE engine::engine)
-
-add_executable(m13_demo
-    m13_demo/main.cpp
-)
-target_link_libraries(m13_demo PRIVATE engine::engine)
-
-add_executable(lighting_demo
-    lighting_demo/main.cpp
-)
-target_link_libraries(lighting_demo PRIVATE engine::engine)
+target_link_libraries(tech_ui_camera_physics PRIVATE engine::engine)
 
 # -----------------------------------------------------------------------------
-# 2. Games (Playable Prototypes & Showcase Games)
+# 2. Guided Tutorial Demos (Paired 1:1 with docs/tutorials/)
 # -----------------------------------------------------------------------------
 
-add_executable(breakout_demo
-    breakout/main.cpp
+add_executable(tut_01_hello_app
+    tutorials/01_hello_app/main.cpp
 )
-target_link_libraries(breakout_demo PRIVATE engine::engine)
+target_link_libraries(tut_01_hello_app PRIVATE engine::engine)
 
-add_executable(platformer_demo
-    platformer/main.cpp
+add_executable(tut_02_ecs_physics_camera
+    tutorials/02_ecs_physics_camera/main.cpp
 )
-target_link_libraries(platformer_demo PRIVATE engine::engine)
+target_link_libraries(tut_02_ecs_physics_camera PRIVATE engine::engine)
 
-add_executable(action_adventure
-    action_adventure/main.cpp
+add_executable(tut_03_lua_hierarchy_events
+    tutorials/03_lua_hierarchy_events/main.cpp
 )
-target_link_libraries(action_adventure PRIVATE engine::engine)
+target_link_libraries(tut_03_lua_hierarchy_events PRIVATE engine::engine)
+
+add_executable(tut_04_tilemap_and_lighting
+    tutorials/04_tilemap_and_lighting/main.cpp
+)
+target_link_libraries(tut_04_tilemap_and_lighting PRIVATE engine::engine)
+
+# -----------------------------------------------------------------------------
+# 3. End-to-End Game Demos (Full Playable Showcases)
+# -----------------------------------------------------------------------------
+
+add_executable(game_action_adventure
+    games/action_adventure/main.cpp
+    games/action_adventure/game_app.cpp
+    games/action_adventure/world_state.cpp
+    games/action_adventure/gameplay_systems.cpp
+    games/action_adventure/renderer.cpp
+)
+target_link_libraries(game_action_adventure PRIVATE engine::engine)
+
+add_executable(game_platformer
+    games/platformer/main.cpp
+    games/platformer/game_app.cpp
+    games/platformer/level.cpp
+    games/platformer/physics_controller.cpp
+    games/platformer/renderer.cpp
+)
+target_link_libraries(game_platformer PRIVATE engine::engine)

@@ -168,14 +168,14 @@ registry.Events().EmitUp(turret, "damage", "15");
 ## 9. Demo Validation & Related ADRs
 
 ```bash
-make ecs-demo
-./build/demos/ecs_demo --frames 10
+make tut-02
+./build/demos/tut_02_ecs_physics_camera --frames 10
 
-make hierarchy-demo
-./build/demos/hierarchy_demo --frames 10
+make tut-03
+./build/demos/tut_03_lua_hierarchy_events --frames 10
 
-make m12-demo
-./build/demos/m12_demo --frames 10
+make tech-visuals
+./build/demos/tech_visuals_audio --frames 10
 ```
 
 * **Related ADRs**: [ADR 0007 - ECS Object Trees & Hierarchical Entity Events](../adr/0007-ecs-hierarchy-and-entity-events.md), [ADR 0008 - Sparse-Set ECS Architecture](../adr/0008-sparse-set-ecs-architecture.md), [ADR 0013 - Materials, Particles, Tilemaps & Miniaudio](../adr/0013-materials-particles-tilemaps-and-miniaudio.md)

@@ -12,12 +12,19 @@ all: build
 help:
 	@echo "Agentic Game Engine Build System"
 	@echo "--------------------------------"
-	@echo "make configure   - Generate CMake configuration files"
-	@echo "make build       - Build the engine and targets"
-	@echo "make test        - Build and run unit tests"
-	@echo "make demo        - Build and run sandbox demo"
-	@echo "make format      - Run clang-format on all C++ source and header files"
-	@echo "make clean       - Remove the build directory"
+	@echo "make configure       - Generate CMake configuration files"
+	@echo "make build           - Build engine, tests, tools, and demos"
+	@echo "make test            - Build and run unit tests"
+	@echo "make demo            - Run Tutorial 01 (tut_01_hello_app)"
+	@echo "make tech-lighting   - Run 2D lighting & post-processing tech demo"
+	@echo "make tech-visuals    - Run materials, particles, tilemap & audio tech demo"
+	@echo "make tech-ui-physics - Run anchored UI, Camera2D & spatial physics tech demo"
+	@echo "make tut-01..04      - Run guided tutorial demos 01..04"
+	@echo "make game-adventure  - Run Top-Down Action Adventure game demo"
+	@echo "make game-platformer - Run 2D Platformer game demo"
+	@echo "make editor          - Build and launch the 2D Dear ImGui editor"
+	@echo "make format          - Run clang-format on all C++ source and header files"
+	@echo "make clean           - Remove the build directory"
 
 configure:
 	cmake -B $(BUILD_DIR) -DCMAKE_BUILD_TYPE=$(BUILD_TYPE)
@@ -29,80 +36,45 @@ test: build
 	ctest --test-dir $(BUILD_DIR) --output-on-failure
 
 demo: build
-	./$(BUILD_DIR)/demos/sandbox_demo
+	./$(BUILD_DIR)/demos/tut_01_hello_app
 
-window-demo: build
-	./$(BUILD_DIR)/demos/window_demo
+tech-lighting: build
+	./$(BUILD_DIR)/demos/tech_lighting
 
-primitives-demo: build
-	./$(BUILD_DIR)/demos/primitives_demo
+tech-visuals: build
+	./$(BUILD_DIR)/demos/tech_visuals_audio
 
-breakout: build
-	./$(BUILD_DIR)/demos/breakout_demo
+tech-ui-physics: build
+	./$(BUILD_DIR)/demos/tech_ui_camera_physics
 
-platformer: build
-	./$(BUILD_DIR)/demos/platformer_demo
+tut-01: build
+	./$(BUILD_DIR)/demos/tut_01_hello_app
 
-textures-demo: build
-	./$(BUILD_DIR)/demos/textures_demo
+tut-02: build
+	./$(BUILD_DIR)/demos/tut_02_ecs_physics_camera
 
-font-demo: build
-	./$(BUILD_DIR)/demos/font_demo
+tut-03: build
+	./$(BUILD_DIR)/demos/tut_03_lua_hierarchy_events
 
-ui-demo: build
-	./$(BUILD_DIR)/demos/ui_demo
+tut-04: build
+	./$(BUILD_DIR)/demos/tut_04_tilemap_and_lighting
 
-lua-demo: build
-	./$(BUILD_DIR)/demos/lua_demo
+game-adventure: build
+	./$(BUILD_DIR)/demos/game_action_adventure
 
-scene-demo: build
-	./$(BUILD_DIR)/demos/scene_demo
-
-ecs-demo: build
-	./$(BUILD_DIR)/demos/ecs_demo
-
-audio-demo: build
-	./$(BUILD_DIR)/demos/audio_demo
-
-save-demo: build
-	./$(BUILD_DIR)/demos/save_demo
-
-ecs-lua-demo: build
-	./$(BUILD_DIR)/demos/ecs_lua_demo
-
-debug-demo: build
-	./$(BUILD_DIR)/demos/debug_demo
-
-action-adventure: build
-	./$(BUILD_DIR)/demos/action_adventure
-
-sprite-anim-demo: build
-	./$(BUILD_DIR)/demos/sprite_anim_demo
+game-platformer: build
+	./$(BUILD_DIR)/demos/game_platformer
 
 editor: build
 	./$(BUILD_DIR)/tools/editor
-
-m11-demo: build
-	./$(BUILD_DIR)/demos/m11_demo
-
-hierarchy-demo: build
-	./$(BUILD_DIR)/demos/hierarchy_demo
-
-m12-demo: build
-	./$(BUILD_DIR)/demos/m12_demo
-
-m13-demo: build
-	./$(BUILD_DIR)/demos/m13_demo
-
-lighting-demo: build
-	./$(BUILD_DIR)/demos/lighting_demo
 
 format:
 	@if command -v clang-format >/dev/null 2>&1; then \
 		find include src tests demos tools -name "*.h" -o -name "*.cpp" | xargs clang-format -i; \
 		echo "Formatting complete."; \
 	else \
-		echo "clang-format not found. Install with: sudo apt install clang-format"; \
+		echo "Error: clang-format is not installed or not in PATH."; \
+		exit 1; \
 	fi
 
 clean:

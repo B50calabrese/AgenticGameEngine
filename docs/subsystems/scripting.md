@@ -192,17 +192,11 @@ end
 ## 6. Demo Validation & Related ADRs
 
 ```bash
-make lua-demo
-./build/demos/lua_demo --frames 10
+make tut-03
+./build/demos/tut_03_lua_hierarchy_events --frames 10
 
-make ecs-lua-demo
-./build/demos/ecs_lua_demo --frames 10
-
-make m11-demo
-./build/demos/m11_demo --frames 10
-
-make hierarchy-demo
-./build/demos/hierarchy_demo --frames 10
+make editor
+./build/tools/age_runtime --scene demos/editor_samples/level1.scene --frames 10
 ```
 
 * **Related ADR**: [ADR 0009 - Lua Scripting & Per-Entity `_ENV` Sandboxes](../adr/0009-lua-scripting-and-ecs-bindings.md)

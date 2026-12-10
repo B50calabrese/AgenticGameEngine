@@ -5,7 +5,7 @@
 #include <string>
 
 int main(int argc, char** argv) {
-  std::string project_path = "demos/showcase_game/project.age";
+  std::string project_path;
   std::string scene_override;
   int max_frames = -1;
   for (int i = 1; i < argc; ++i) {
@@ -17,6 +17,10 @@ int main(int argc, char** argv) {
     } else if (arg[0] != '-') {
       project_path = arg;
     }
+  }
+
+  if (project_path.empty() && scene_override.empty()) {
+    scene_override = "demos/editor_samples/level1.scene";
   }
 
   engine::serialization::ProjectManifest manifest;

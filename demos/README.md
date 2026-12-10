@@ -1,48 +1,47 @@
 # AgenticGameEngine Demos
 
-All 22 demo and game targets are defined in [CMakeLists.txt](CMakeLists.txt) and built into `./build/demos/`. Editor and runtime tools are defined in [tools/CMakeLists.txt](../tools/CMakeLists.txt) and built into `./build/tools/`. Most demos support `--frames N` for automated headless smoke testing (e.g. `./build/demos/m13_demo --frames 10`).
+Demos are organized into **three tiers** in [CMakeLists.txt](CMakeLists.txt) and built into `./build/demos/` (with editor and runtime tools built separately into `./build/tools/` via [tools/CMakeLists.txt](../tools/CMakeLists.txt)). Every C++ demo supports `--frames N` for automated headless smoke testing (e.g. `./build/demos/tut_01_hello_app --frames 5`).
 
 ---
 
-## 1. Tutorials (Subsystem & Milestone Showcases)
+## 1. Quick Tech Demos (`demos/tech/`)
 
-All 17 tutorial demos from `primitives_demo` through `lighting_demo` subclass `engine::core::Application` (handling window creation, renderer/audio lifecycle, frame timing, and `--frames N` parsing automatically). `sandbox_demo` and `window_demo` use minimal standalone entrypoints to smoke-test raw logging and low-level `Window::Create`.
+Focused, interactive sandboxes demonstrating specific high-impact engine subsystems. All subclass `engine::core::Application`.
 
-| Target | `Makefile` / Command | Entrypoint | What It Teaches |
+| Target | `Makefile` | Source | Features Showcased |
 | :--- | :--- | :--- | :--- |
-| `sandbox_demo` | `make demo` | Standalone `main()` | Minimal engine log & version smoke app |
-| `window_demo` | `make window-demo` | Manual `Window::Create` | Raw windowing & OpenGL context (`PLAT-01`) |
-| `primitives_demo` | `make primitives-demo` | `engine::core::Application` | Batched 2D quads, lines, circles & math (`REND-01`) |
-| `textures_demo` | `make textures-demo` | `engine::core::Application` | `Texture2D` & `RenderQueue` Z-sorting (`REND-02`, `REND-03`) |
-| `font_demo` | `make font-demo` | `engine::core::Application` | TrueType `Font` atlas rendering (`REND-04`) |
-| `ui_demo` | `make ui-demo` | `engine::core::Application` | Immediate-mode `UIContext` (`UI-01`) |
-| `lua_demo` | `make lua-demo` | `engine::core::Application` | Embedded Lua 5.4 bindings (`LUA-01`) |
-| `scene_demo` | `make scene-demo` | `engine::core::Application` | `SceneManager` & `Easing` tweens (`CORE-02`) |
-| `ecs_demo` | `make ecs-demo` | `engine::core::Application` | `Registry`, `SparseSet`, `View<...>` (`ECS-01..03`) |
-| `audio_demo` | `make audio-demo` | `engine::core::Application` (`enable_audio = true`) | SFX & music playback (`AUD-01`) |
-| `save_demo` | `make save-demo` | `engine::core::Application` | `SaveState` persistence (`SER-01`) |
-| `ecs_lua_demo` | `make ecs-lua-demo` | `engine::core::Application` | ECS `ScriptComponent` & hot-reload (`LUA-02`) |
-| `debug_demo` | `make debug-demo` | `engine::core::Application` | `DevConsole` & `StatsOverlay` (`DBG-01`, `DBG-02`) |
-| `sprite_anim_demo` | `make sprite-anim-demo` | `engine::core::Application` | Sprite-sheet frame animation |
-| `hierarchy_demo` | `make hierarchy-demo` | `engine::core::Application` | ECS Object Trees & `EntityEvents` (`ECS-04`) |
-| `m11_demo` | `make m11-demo` | `engine::core::Application` | Lua `_ENV` isolation, `EventBus`, Input Actions, `Framebuffer`, `AssetManager` |
-| `m12_demo` | `make m12-demo` | `engine::core::Application` (`enable_audio = true`) | `Material2D`, `ParticleSystem`, `TilemapSystem`, `AnimationSystem`, `miniaudio` |
-| `m13_demo` | `make m13-demo` | `engine::core::Application` | Anchored UI/9-Slice/Widgets, Physics layers/`Raycast2D`, `Camera2D`, `Application` |
-| `lighting_demo` | `make lighting-demo` | `engine::core::Application` | 2D Lightmap (`LightRenderer2D`) & Ping-Pong `PostProcessor` (`REND-11`) |
+| `tech_lighting` | `make tech-lighting` | `demos/tech/lighting_postprocess/` | `LightRenderer2D`, `PointLight2DComponent`, ping-pong `PostProcessor` (`Bloom`, `Vignette`, `CRT`, `ChromaticAberration`, `ScreenFade`) |
+| `tech_visuals_audio` | `make tech-visuals` | `demos/tech/visuals_audio/` | `Material2D` presets, `ParticleSystem`, `TilemapSystem`, multi-clip `AnimationSystem`, `miniaudio` mixer |
+| `tech_ui_camera_physics` | `make tech-ui-physics` | `demos/tech/ui_camera_physics/` | `AnchorRect`, `NineSlicePanel`, widgets & focus nav, `Camera2D` deadzone/shake, `Raycast2D` & `OverlapCircle` |
 
-## 2. Games (Playable Prototypes & Showcase Games)
+---
 
-The playable game prototypes manage custom multi-system game loops directly.
+## 2. Guided Tutorial Demos (`demos/tutorials/`)
 
-| Target | `Makefile` / Command | Description |
-| :--- | :--- | :--- |
-| `breakout_demo` | `make breakout` | Interactive Breakout arcade prototype (`GAME-01`) |
-| `platformer_demo` | `make platformer` | Interactive 2D Platformer prototype (`GAME-02`) |
-| `action_adventure` | `make action-adventure` | 5-Room Top-Down Action Adventure (`GAME-03`) |
+Progressive multi-system examples showing how to structure real engine applications. Each tutorial has a matching step-by-step walkthrough in **[docs/tutorials/](../docs/tutorials/README.md)**.
 
-## 3. Tools (Moved to `tools/`)
+| Target | `Makefile` | Wiki Guide | Systems Combined |
+| :--- | :--- | :--- | :--- |
+| `tut_01_hello_app` | `make tut-01` (`make demo`) | [01: Hello App, Assets & RenderQueue](../docs/tutorials/01_hello_app.md) | `Application`, `AssetManager`, `Input` Actions, `RenderQueue` Z-sorting, `SpriteAnimation`, `Font` |
+| `tut_02_ecs_physics_camera` | `make tut-02` | [02: ECS, Physics2D & Camera2D](../docs/tutorials/02_ecs_physics_camera.md) | `Registry`, `StepPhysics2D` layers/masks, trigger `EntityEvents`, `Camera2D` follow/shake, `StatsOverlay` |
+| `tut_03_lua_hierarchy_events` | `make tut-03` | [03: Hierarchy, Lua `_ENV` & EntityEvents](../docs/tutorials/03_lua_hierarchy_events.md) | `Hierarchy` trees, `TransformHierarchySystem`, Lua 5.4 `_ENV`, `EmitUp`/`EmitDown`, cascade destroy |
+| `tut_04_tilemap_and_lighting` | `make tut-04` | [04: Tilemap, Greedy Colliders & 2D Lighting](../docs/tutorials/04_tilemap_and_lighting.md) | `TilemapComponent`, `TilemapSystem::BakeMergedColliders`, `StepPhysics2D`, `LightRenderer2D` |
 
-| Target | `Makefile` / Command | Description |
-| :--- | :--- | :--- |
-| `editor` | `make editor` (`./build/tools/editor`) | Dear ImGui 2D Game Editor (`tools/editor/`) |
-| `age_runtime` | `./build/tools/age_runtime` | Standalone `.age` project / `.scene` runtime (`tools/runtime/`) |
+---
+
+## 3. End-to-End Game Demos (`demos/games/`)
+
+Full playable games showcasing the engine end-to-end from title/gameplay to win/loss states.
+
+| Target | `Makefile` | Location | Description |
+| :--- | :--- | :--- | :--- |
+| `game_action_adventure` | `make game-adventure` | `demos/games/action_adventure/` | 5-Room Top-Down Action Adventure (modular `ActionAdventureApp` + ECS systems) |
+| `game_platformer` | `make game-platformer` | `demos/games/platformer/` | 2D Platformer (modular `PlatformerApp`, moving platforms, AABB physics & coins) |
+
+---
+
+## 4. Shared Assets & Authoring Tools
+
+* `demos/assets/`: Shared sprite sheets (`hero_run.png`, `enemy_run.png`) and `demos/common/demo_assets.h`.
+* `demos/editor_samples/`: Sample `.scene` and `.lua` files for testing the editor (`make editor`) and `age_runtime`.
+* `tools/editor/` (`make editor`, `./build/tools/editor`) and `tools/runtime/` (`./build/tools/age_runtime`).
