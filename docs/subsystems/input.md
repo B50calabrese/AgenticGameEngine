@@ -165,13 +165,13 @@ if (Input::IsMouseButtonPressed(MouseButton::Left)) {
 
 ## 4. Demo Validation & Related ADRs
 
-Run the Milestone 11 and 13 demos showcasing action mapping, gamepad bindings, and `GetMousePositionBottomLeft`:
+Run the tutorial and tech demos showcasing action mapping, gamepad bindings, and `GetMousePositionBottomLeft`:
 ```bash
-make m11-demo
-./build/demos/m11_demo --frames 10
+make tut-01
+./build/demos/tut_01_hello_app --frames 10
 
-make m13-demo
-./build/demos/m13_demo --frames 10
+make tech-ui-physics
+./build/demos/tech_ui_camera_physics --frames 10
 ```
 
 * **Related ADRs**: [ADR 0006 - Polling Input & Timestep](../adr/0006-polling-input-and-frame-timestep.md), [ADR 0014 - Responsive UI, Physics Queries & Camera2D](../adr/0014-responsive-ui-physics-queries-and-camera2d.md)

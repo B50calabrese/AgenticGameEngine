@@ -157,14 +157,13 @@ if (engine::serialization::SceneSerializer::Load(scene_path, dst, &first)) {
 ## 5. Demo Validation & Related ADRs
 
 ```bash
-make audio-demo
-./build/demos/audio_demo --frames 10
+make tech-visuals
+./build/demos/tech_visuals_audio --frames 10
 
-make save-demo
-./build/demos/save_demo --frames 10
+make game-adventure
+./build/demos/game_action_adventure --frames 10
 
-make m12-demo
-./build/demos/m12_demo --frames 10
+make editor
 ```
 
 * **Related ADRs**: [ADR 0011 - Scene, Project & Save Serialization](../adr/0011-scene-project-and-save-serialization.md), [ADR 0013 - Materials, Particles, Tilemaps & Miniaudio](../adr/0013-materials-particles-tilemaps-and-miniaudio.md)

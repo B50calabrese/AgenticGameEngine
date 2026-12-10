@@ -90,11 +90,8 @@ engine::renderer::PrimitiveRenderer::EndBatch();
 ## 3. Demo Validation & Related ADRs
 
 ```bash
-make ui-demo
-./build/demos/ui_demo --frames 10
-
-make m13-demo
-./build/demos/m13_demo --frames 10
+make tech-ui-physics
+./build/demos/tech_ui_camera_physics --frames 10
 ```
 
 * **Related ADRs**: [ADR 0012 - Immediate-Mode UI & Debug Overlay](../adr/0012-immediate-mode-ui-and-debug-overlay.md), [ADR 0014 - Responsive UI, Physics Queries & Camera2D](../adr/0014-responsive-ui-physics-queries-and-camera2d.md)

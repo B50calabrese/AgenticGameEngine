@@ -204,14 +204,14 @@ int main(int argc, char** argv) {
 ## 4. Demo Validation & Related ADRs
 
 ```bash
-make scene-demo
-./build/demos/scene_demo --frames 10
+make tut-01
+./build/demos/tut_01_hello_app --frames 10
 
-make m11-demo
-./build/demos/m11_demo --frames 10
+make tut-02
+./build/demos/tut_02_ecs_physics_camera --frames 10
 
-make m13-demo
-./build/demos/m13_demo --frames 10
+make tech-ui-physics
+./build/demos/tech_ui_camera_physics --frames 10
 ```
 
 * **Related ADRs**: [ADR 0006 - Polling Input & Timestep](../adr/0006-polling-input-and-frame-timestep.md)

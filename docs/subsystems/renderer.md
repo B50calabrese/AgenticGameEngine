@@ -266,25 +266,19 @@ post_processor.Shutdown();
 
 Run the renderer demos:
 ```bash
-make primitives-demo
-make textures-demo
-make font-demo
-make sprite-anim-demo
-make m11-demo   # demos/m11_demo/main.cpp (off-screen Framebuffer PiP preview)
-make m12-demo   # demos/m12_demo/main.cpp (Material2D, Particles, Tilemap, Animation, Audio)
-make m13-demo       # demos/m13_demo/main.cpp (Camera2D follow, shake, ScreenToWorld)
-make lighting-demo  # demos/lighting_demo/main.cpp (2D point lighting + post-processing)
+make tut-01           # demos/tutorials/01_hello_app (RenderQueue, SpriteAnimation, Font)
+make tut-04           # demos/tutorials/04_tilemap_and_lighting (TilemapSystem + LightRenderer2D)
+make tech-lighting    # demos/tech/lighting_postprocess (LightRenderer2D + PostProcessor)
+make tech-visuals     # demos/tech/visuals_audio (Material2D, Particles, Tilemap, Animation)
+make tech-ui-physics  # demos/tech/ui_camera_physics (Camera2D follow, shake, ScreenToWorld)
 ```
 For automated headless testing:
 ```bash
-./build/demos/primitives_demo --frames 60
-./build/demos/textures_demo --frames 10
-./build/demos/font_demo --frames 10
-./build/demos/sprite_anim_demo --frames 10
-./build/demos/m11_demo --frames 10
-./build/demos/m12_demo --frames 10
-./build/demos/m13_demo --frames 10
-./build/demos/lighting_demo --frames 5
+./build/demos/tut_01_hello_app --frames 5
+./build/demos/tut_04_tilemap_and_lighting --frames 5
+./build/demos/tech_lighting --frames 5
+./build/demos/tech_visuals_audio --frames 5
+./build/demos/tech_ui_camera_physics --frames 5
 ```
 
 * **Related ADRs**: [ADR 0004 - Rendering Primitives & HAL](../adr/0004-rendering-primitives-and-hardware-abstraction.md), [ADR 0013 - Materials, Particles, Tilemaps & Miniaudio](../adr/0013-materials-particles-tilemaps-and-miniaudio.md), [ADR 0014 - Responsive UI, Physics Queries & Camera2D](../adr/0014-responsive-ui-physics-queries-and-camera2d.md), [ADR 0015 - Header Naming & ECS Wrapper Boundaries](../adr/0015-header-naming-and-ecs-wrapper-boundaries.md)

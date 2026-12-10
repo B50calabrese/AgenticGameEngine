@@ -38,7 +38,7 @@ void DrawInspectorPanel(EditorState& state) {
       if (ImGui::CollapsingHeader("Sprite", ImGuiTreeNodeFlags_DefaultOpen)) {
         ImGui::DragFloat2("Size", &sp->size.x, 1.0f, 1.0f, 512.0f);
         ImGui::ColorEdit4("Color", &sp->color.r);
-        static char tex_buf[256] = "demos/sprite_anim_demo/hero_run.png";
+        static char tex_buf[256] = "demos/assets/hero_run.png";
         static engine::ecs::EntityId last_tex_entity = engine::ecs::kNullEntity;
         if (last_tex_entity != state.selected) {
           last_tex_entity = state.selected;

@@ -161,14 +161,17 @@ auto in_box = engine::physics::OverlapBox(registry, {0.0f, 0.0f}, {300.0f, 100.0
 ## 5. Demo Validation & Related ADRs
 
 ```bash
-make m13-demo
-./build/demos/m13_demo --frames 10
+make tut-02
+./build/demos/tut_02_ecs_physics_camera --frames 10
 
-make platformer
-./build/demos/platformer_demo --frames 10
+make tech-ui-physics
+./build/demos/tech_ui_camera_physics --frames 10
 
-make action-adventure
-./build/demos/action_adventure --frames 10
+make game-platformer
+./build/demos/game_platformer --frames 10
+
+make game-adventure
+./build/demos/game_action_adventure --frames 10
 ```
 
 * **Related ADRs**: [ADR 0010 - 2D Physics & Collision Model](../adr/0010-2d-physics-and-collision-model.md), [ADR 0014 - Responsive UI, Physics Queries & Camera2D](../adr/0014-responsive-ui-physics-queries-and-camera2d.md)

@@ -6,7 +6,7 @@ The **Platform Subsystem** abstracts operating system facilities, display window
 * **Public Headers**: `include/engine/platform/window.h`
 * **Internal Source**: `src/engine/platform/`
 * **Tests**: `tests/window_test.cpp`
-* **Demos**: `demos/window/main.cpp` (`make window-demo`)
+* **Demos**: `demos/tutorials/01_hello_app/main.cpp` (`make tut-01`); raw `Window::Create` example in `tools/editor/` (`make editor`)
 
 ---
 
