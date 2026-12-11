@@ -113,19 +113,21 @@ Defined in `include/engine/serialization/scene_serializer.h`, `SceneSerializer` 
 ### Public API
 | Method | Signature | Description |
 | :--- | :--- | :--- |
-| `Save` | `static bool Save(const std::string& path, engine::ecs::Registry& registry)` | Saves every entity possessing `TagComponent` and its attached serialized components to `path`. |
-| `Load` | `static bool Load(const std::string& path, engine::ecs::Registry& registry, engine::ecs::EntityId* out_first_entity = nullptr)` | Loads `.scene` entities into `registry`, optionally writing the first loaded `EntityId` to `out_first_entity`. |
+| `Save` | `static bool Save(const std::string& path, engine::ecs::Registry& registry)` | Saves entities (`TagComponent`, `TilemapComponent`, `HierarchyComponent`) and their components to `path`, excluding auto-generated `TilemapComponent::baked_collider_entities` and storing deterministic parent indices. |
+| `Load` | `static bool Load(const std::string& path, engine::ecs::Registry& registry, engine::ecs::EntityId* out_first_entity = nullptr)` | Loads `.scene` entities into `registry`, restores parent links via `Hierarchy::SetParent` + `TransformHierarchySystem::Update`, regenerates tilemap colliders via `TilemapSystem::SyncAllDirtyColliders`, and optionally writes the first loaded `EntityId` to `out_first_entity`. |
 
 ### Serialized Components
-`SceneSerializer` persists the following component set on each tagged entity:
+`SceneSerializer` persists the following component set on each saved entity (with backward-compatible defaults when loading legacy `.scene` files):
 - `TagComponent`
+- `HierarchyComponent` (remapped parent-child links)
 - `Transform2DComponent` (`position`, `scale`, `rotation_radians`)
-- `SpriteComponent` (`size`, `color`, `texture` path via `Texture2D::Create`, `animation.frame_count`, `animation.fps`)
+- `SpriteComponent` (`size`, `color`, `texture` via `AssetManager::GetTexture`, `flip_x`/`flip_y`, `pivot`, `current_clip`, `animation`, and full `clips` map including `SpriteFrame` UVs/durations/events)
 - `ScriptComponent` (`script_path`)
 - `AudioSourceComponent` (`sound_path`, `volume`, `loop`, `play_on_start`)
 - `RigidBody2DComponent` (`velocity`, `gravity_scale`, `drag`, `is_kinematic`)
-- `BoxCollider2DComponent` (`size`, `offset`, `is_trigger`)
+- `BoxCollider2DComponent` (`size`, `offset`, `is_trigger`, `layer`, `mask`)
 - `HealthComponent` (`hp`, `max_hp`)
+- `TilemapComponent` (`offset`, `visible`, `collider_layer`/`mask`, `tile_size`, atlas dims/texture, `solid_tiles`, `tile_flags`, `tile_colors`, base `tiles`, and ordered `layers`)
 
 ### Usage Example (`SceneSerializer`)
 

@@ -5,7 +5,7 @@ The **ECS** subsystem (`engine::ecs`) provides a data-oriented, cache-friendly E
 * **Status**: Active & Implemented
 * **Public Headers**: `include/engine/ecs/` (`entity.h`, `sparse_set.h`, `registry.h`, `components.h`, `hierarchy.h`, `entity_events.h`, `animation_system.h`, `tilemap_component.h`, `render_components.h`)
 * **Internal Source**: `src/engine/ecs/` (`hierarchy.cpp`, `entity_events.cpp`, `animation_system.cpp`, `tilemap_component.cpp`)
-* **Tests**: `tests/ecs_test.cpp`, `tests/hierarchy_test.cpp`, `tests/tilemap_ecs_test.cpp`
+* **Tests**: `tests/ecs_test.cpp`, `tests/hierarchy_test.cpp`, `tests/tilemap_ecs_test.cpp`, `tests/sprite_sheet_test.cpp`
 
 ---
 
@@ -108,7 +108,7 @@ Public headers live in `include/engine/ecs/`:
 | :--- | :--- | :--- |
 | `PlayClip` | `static bool PlayClip(Registry& registry, EntityId entity, const std::string& clip_name, bool force_restart = false)` | Switches `entity` to `clip_name` inside `SpriteComponent::clips` (restarting from frame 0 if `force_restart` is `true` or the clip changed). Returns `true` if found and activated. |
 | `GetCurrentClip` | `static std::string GetCurrentClip(const Registry& registry, EntityId entity)` | Returns the active clip name on `entity` (or `""` if none). |
-| `Update` | `static void Update(Registry& registry, float dt)` | Advances all `SpriteComponent` animations by `dt`. When a non-looping clip finishes, emits `"anim_finished"` (payload = finished clip name) on `registry.Events()` and automatically switches to `next_clip` if configured. |
+| `Update` | `static void Update(Registry& registry, float dt)` | Advances all `SpriteComponent` animations by `dt`. Emits `"anim_frame"` on `registry.Events()` for frame-triggered events, and on non-looping clip completion emits `"anim_finished"` (payload = finished clip name) and switches to `next_clip` if configured. |
 
 ---
 
@@ -118,7 +118,7 @@ Public headers live in `include/engine/ecs/`:
 | :--- | :--- | :--- |
 | `TagComponent` | `std::string tag` | Human-readable entity name used by editor UI, `SceneSerializer`, and `engine.find_entity(tag)`. |
 | `Transform2DComponent` | `Vector2 position{0, 0}`, `Vector2 scale{1, 1}`, `float rotation_radians = 0.0f` | 2D local position, scale, and rotation (world-space when root). |
-| `SpriteComponent` | `Vector2 size{32, 32}`, `Color color = Color::White()`, `std::shared_ptr<Texture2D> texture = nullptr`, `SpriteAnimation animation`, `std::unordered_map<std::string, SpriteAnimation> clips`, `std::string current_clip = "idle"` | Visual quad/textured sprite with named animation clips. |
+| `SpriteComponent` | `Vector2 size{32, 32}`, `Color color = Color::White()`, `std::shared_ptr<Texture2D> texture = nullptr`, `SpriteAnimation animation`, `std::unordered_map<std::string, SpriteAnimation> clips`, `std::string current_clip = "idle"`, `bool flip_x = false`, `bool flip_y = false`, `Vector2 pivot{0.5f, 0.5f}` | Visual quad/textured sprite with named animation clips, axis flipping, and normalized pivot. |
 | `ScriptComponent` | `std::string script_path`, `bool initialized = false`, `std::int64_t last_write_time = 0` | Attaches a Lua script file to an entity for `ScriptSystem` execution and hot-reload. |
 | `AudioSourceComponent` | `std::string sound_path = "sfx/click.wav"`, `float volume = 1.0f`, `bool loop = false`, `bool play_on_start = false` | Associates a sound effect or music clip with an entity. |
 | `RigidBody2DComponent` | `Vector2 velocity{0, 0}`, `float gravity_scale = 0.0f`, `float drag = 0.0f`, `bool is_kinematic = false` | 2D dynamic/kinematic body simulated by `engine::physics::StepPhysics2D`. |

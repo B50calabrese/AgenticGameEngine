@@ -13,6 +13,7 @@ Focused, interactive sandboxes demonstrating specific high-impact engine subsyst
 | `tech_lighting` | `make tech-lighting` | `demos/tech/lighting_postprocess/` | `LightRenderer2D`, `PointLight2DComponent`, ping-pong `PostProcessor` (`Bloom`, `Vignette`, `CRT`, `ChromaticAberration`, `ScreenFade`) |
 | `tech_visuals_audio` | `make tech-visuals` | `demos/tech/visuals_audio/` | `Material2D` presets, `ParticleSystem`, `TilemapSystem`, multi-clip `AnimationSystem`, `miniaudio` mixer |
 | `tech_ui_camera_physics` | `make tech-ui-physics` | `demos/tech/ui_camera_physics/` | `AnchorRect`, `NineSlicePanel`, widgets & focus nav, `Camera2D` deadzone/shake, `Raycast2D` & `OverlapCircle` |
+| `tech_sprites_tilemaps` | `make tech-sprites-tilemaps` | `demos/tech/sprites_tilemaps/` | `TextureFilter::kNearest`, `SpriteDrawParams` (`flip_x`/`flip_y`/`pivot`), non-uniform `SpriteFrame` + `"anim_frame"`, multi-layer `TileLayer` + `TileFlagBits`, `SceneSerializer` round-trip |
 
 ---
 

@@ -19,6 +19,7 @@ help:
 	@echo "make tech-lighting   - Run 2D lighting & post-processing tech demo"
 	@echo "make tech-visuals    - Run materials, particles, tilemap & audio tech demo"
 	@echo "make tech-ui-physics - Run anchored UI, Camera2D & spatial physics tech demo"
+	@echo "make tech-sprites-tilemaps - Run sprite sheets, multi-layer tilemaps & scene serialization demo"
 	@echo "make tut-01..04      - Run guided tutorial demos 01..04"
 	@echo "make game-adventure  - Run Top-Down Action Adventure game demo"
 	@echo "make game-platformer - Run 2D Platformer game demo"
@@ -46,6 +47,9 @@ tech-visuals: build
 
 tech-ui-physics: build
 	./$(BUILD_DIR)/demos/tech_ui_camera_physics
+
+tech-sprites-tilemaps: build
+	./$(BUILD_DIR)/demos/tech_sprites_tilemaps
 
 tut-01: build
 	./$(BUILD_DIR)/demos/tut_01_hello_app

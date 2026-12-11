@@ -143,6 +143,7 @@ return {
   tiles = {
     [2] = {
       name = "lava_brick",
+      flags = { "solid", "hazard" }, -- bitmask or names: "solid"|"one_way"|"hazard"|"trigger"|"climbable"
       layer = 4,
       mask = 15,
       shape = "custom_box", -- "none" | "full_box" | "one_way_top" | "custom_box"
