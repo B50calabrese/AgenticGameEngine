@@ -40,13 +40,17 @@ void TilemapSystem::ClearColliders(Registry& registry, EntityId tilemap_entity) 
     return;
   }
 
+  bool any_destroyed = false;
   for (const EntityId id : comp->baked_collider_entities) {
     if (registry.IsAlive(id)) {
       registry.QueueDestroy(id);
+      any_destroyed = true;
     }
   }
   comp->baked_collider_entities.clear();
-  registry.FlushDestroyed();
+  if (any_destroyed) {
+    registry.FlushDestroyed();
+  }
 }
 
 std::size_t TilemapSystem::SyncColliders(Registry& registry, EntityId tilemap_entity) {
@@ -64,8 +68,8 @@ std::size_t TilemapSystem::SyncColliders(Registry& registry, EntityId tilemap_en
 
   const engine::math::Vector2 origin = ResolveTilemapOrigin(registry, tilemap_entity, *comp);
   const auto boxes = engine::renderer::BakeTilemapColliders(comp->map, origin);
-  const std::uint32_t layer = comp->collider_layer;
-  const std::uint32_t mask = comp->collider_mask;
+  const std::uint32_t default_layer = comp->collider_layer;
+  const std::uint32_t default_mask = comp->collider_mask;
 
   comp->baked_collider_entities.reserve(boxes.size());
   for (const auto& box : boxes) {
@@ -73,9 +77,9 @@ std::size_t TilemapSystem::SyncColliders(Registry& registry, EntityId tilemap_en
     registry.AddComponent<Transform2DComponent>(col_ent, engine::math::Vector2(box.x, box.y));
     auto& bc = registry.AddComponent<BoxCollider2DComponent>(col_ent);
     bc.size = {box.width, box.height};
-    bc.is_trigger = false;
-    bc.layer = layer;
-    bc.mask = mask;
+    bc.is_trigger = box.is_trigger;
+    bc.layer = (box.collision_layer != 0x00000001u) ? box.collision_layer : default_layer;
+    bc.mask = (box.collision_mask != 0xFFFFFFFFu) ? box.collision_mask : default_mask;
     comp->baked_collider_entities.push_back(col_ent);
   }
 

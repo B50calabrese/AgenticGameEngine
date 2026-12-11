@@ -32,19 +32,34 @@ std::string AnimationSystem::GetCurrentClip(const Registry& registry, EntityId e
 }
 
 void AnimationSystem::Update(Registry& registry, float dt) {
+  struct FrameEvent {
+    EntityId entity;
+    std::string payload;
+  };
   struct CompletedClip {
     EntityId entity;
     std::string clip_name;
     std::string next_clip;
   };
+  std::vector<FrameEvent> frame_events;
   std::vector<CompletedClip> completed;
 
   registry.GetView<SpriteComponent>().Each([&](EntityId entity, SpriteComponent& sprite) {
     sprite.animation.Update(dt);
+    for (const auto& ev : sprite.animation.triggered_events) {
+      frame_events.push_back({entity, ev});
+    }
     if (sprite.animation.just_finished) {
       completed.push_back({entity, sprite.current_clip, sprite.animation.next_clip});
     }
   });
+
+  for (const auto& fe : frame_events) {
+    if (!registry.IsAlive(fe.entity)) {
+      continue;
+    }
+    registry.Events().EmitTo(fe.entity, "anim_frame", fe.payload);
+  }
 
   for (const auto& item : completed) {
     if (!registry.IsAlive(item.entity)) {

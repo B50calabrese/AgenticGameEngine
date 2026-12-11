@@ -187,6 +187,15 @@ target_link_libraries(tileset_test
         GTest::gtest_main
 )
 
+add_executable(sprite_sheet_test
+    sprite_sheet_test.cpp
+)
+target_link_libraries(sprite_sheet_test
+    PRIVATE
+        engine::engine
+        GTest::gtest_main
+)
+
 include(GoogleTest)
 gtest_discover_tests(core_test)
 gtest_discover_tests(window_test)
@@ -209,3 +218,4 @@ gtest_discover_tests(m13_test)
 gtest_discover_tests(lighting_postprocess_test)
 gtest_discover_tests(tilemap_ecs_test)
 gtest_discover_tests(tileset_test)
+gtest_discover_tests(sprite_sheet_test)

@@ -128,3 +128,50 @@ TEST(HeaderNamingAliasesTest, EcsForwardingAliasesAndComputeAnchoredRect) {
   EXPECT_FLOAT_EQ(r1.width, r2.width);
   EXPECT_FLOAT_EQ(r1.height, r2.height);
 }
+
+TEST(TilemapEcsWrapperTest, MultiLayerTriggerSyncAndDirtyFlagGating) {
+  engine::ecs::Registry reg;
+  const auto map_ent = reg.CreateEntity();
+  reg.AddComponent<engine::ecs::Transform2DComponent>(map_ent, engine::math::Vector2(0.0f, 0.0f));
+  auto& tm = reg.AddComponent<engine::ecs::TilemapComponent>(map_ent);
+  tm.collider_layer = 0x2u;
+  tm.collider_mask = 0x5u;
+  tm.map.tile_size = 16.0f;
+  tm.map.Resize(4, 2, -1);
+  tm.map.tile_flags[1] = engine::renderer::TileFlagBits::kSolid;
+  tm.map.tile_flags[2] = engine::renderer::TileFlagBits::kTrigger;
+
+  const std::size_t ground = tm.map.AddLayer("ground", 0.0f, true);
+  const std::size_t decor = tm.map.AddLayer("decor", 1.0f, false);
+  const std::size_t zones = tm.map.AddLayer("zones", 2.0f, true);
+  if (auto* zlayer = tm.map.GetLayer(zones)) {
+    zlayer->collision_layer = 0x10u;
+    zlayer->collision_mask = 0x20u;
+  }
+
+  tm.map.SetLayerTile(ground, 0, 0, 1);
+  tm.map.SetLayerTile(ground, 1, 0, 1);
+  tm.map.SetLayerTile(decor, 2, 0, 1);  // non-collidable layer ignored
+  tm.map.SetLayerTile(zones, 3, 1, 2);
+
+  EXPECT_EQ(engine::ecs::TilemapSystem::SyncAllDirtyColliders(reg), 2u);
+  EXPECT_FALSE(tm.colliders_dirty);
+  // Second call is a strict no-op when clean
+  EXPECT_EQ(engine::ecs::TilemapSystem::SyncAllDirtyColliders(reg), 0u);
+
+  ASSERT_EQ(tm.baked_collider_entities.size(), 2u);
+  const auto& ground_bc =
+      reg.GetComponent<engine::ecs::BoxCollider2DComponent>(tm.baked_collider_entities[0]);
+  EXPECT_FALSE(ground_bc.is_trigger);
+  EXPECT_EQ(ground_bc.layer, 0x2u);
+  EXPECT_EQ(ground_bc.mask, 0x5u);
+
+  const auto& trigger_bc =
+      reg.GetComponent<engine::ecs::BoxCollider2DComponent>(tm.baked_collider_entities[1]);
+  EXPECT_TRUE(trigger_bc.is_trigger);
+  EXPECT_EQ(trigger_bc.layer, 0x10u);
+  EXPECT_EQ(trigger_bc.mask, 0x20u);
+
+  engine::ecs::TilemapSystem::ClearColliders(reg, map_ent);
+  EXPECT_TRUE(tm.baked_collider_entities.empty());
+}

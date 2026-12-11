@@ -120,7 +120,7 @@ const TileMetadata* Tileset::TryGetMetadata(int tile_id) const {
 
 bool Tileset::IsSolid(int tile_id) const {
   const TileMetadata* meta = TryGetMetadata(tile_id);
-  return meta != nullptr && meta->solid;
+  return meta != nullptr && (meta->solid || (meta->flags & TileFlagBits::kSolid) != 0u);
 }
 
 bool Tileset::GetTileColor(int tile_id, Color* out_color) const {

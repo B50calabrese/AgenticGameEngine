@@ -23,11 +23,24 @@ enum class TileCollisionShape {
 };
 
 /**
+ * @brief Bitmask flags describing per-tile gameplay and collision semantics.
+ */
+namespace TileFlagBits {
+inline constexpr std::uint32_t kNone = 0u;
+inline constexpr std::uint32_t kSolid = 1u << 0;
+inline constexpr std::uint32_t kOneWay = 1u << 1;
+inline constexpr std::uint32_t kHazard = 1u << 2;
+inline constexpr std::uint32_t kTrigger = 1u << 3;
+inline constexpr std::uint32_t kClimbable = 1u << 4;
+}  // namespace TileFlagBits
+
+/**
  * @brief Per-tile gameplay, collision, and visual metadata stored in a Tileset.
  */
 struct TileMetadata {
   std::string name;
   bool solid = false;
+  std::uint32_t flags = TileFlagBits::kNone;
   std::uint32_t collision_layer = 0x00000001u;
   std::uint32_t collision_mask = 0xFFFFFFFFu;
   TileCollisionShape collision_shape = TileCollisionShape::kFullBox;

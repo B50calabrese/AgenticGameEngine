@@ -30,6 +30,9 @@ struct SpriteComponent {
   engine::renderer::SpriteAnimation animation;
   std::unordered_map<std::string, engine::renderer::SpriteAnimation> clips;
   std::string current_clip = "idle";
+  bool flip_x = false;
+  bool flip_y = false;
+  engine::math::Vector2 pivot{0.5f, 0.5f};
 };
 
 struct ScriptComponent {

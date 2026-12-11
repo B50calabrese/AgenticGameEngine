@@ -1,6 +1,7 @@
 #ifndef ENGINE_RENDERER_PRIMITIVE_RENDERER_H_
 #define ENGINE_RENDERER_PRIMITIVE_RENDERER_H_
 
+#include "engine/math/vector2.h"
 #include "engine/renderer/color.h"
 #include "engine/renderer/material.h"
 #include "engine/renderer/texture.h"
@@ -10,11 +11,25 @@
 #include <vector>
 
 namespace engine::math {
-struct Vector2;
 class Matrix4;
 }  // namespace engine::math
 
 namespace engine::renderer {
+
+/**
+ * @brief Configurable draw parameters for textured sprite quads (UV sub-rect,
+ * pivot, rotation around pivot, color tint, and axis flipping).
+ */
+struct SpriteDrawParams {
+  engine::math::Vector2 uv_min{0.0f, 0.0f};
+  engine::math::Vector2 uv_max{1.0f, 1.0f};
+  engine::math::Vector2 pivot{0.5f, 0.5f};
+  float rotation_radians = 0.0f;
+  Color tint = Color::White();
+  bool flip_x = false;
+  bool flip_y = false;
+  bool anchor_at_pivot = false;
+};
 
 /**
  * @brief High-level batched 2D geometric primitive renderer.
@@ -168,6 +183,15 @@ class PrimitiveRenderer {
                                const engine::math::Vector2& uv_min,
                                const engine::math::Vector2& uv_max, float rotation_radians = 0.0f,
                                const Color& tint = Color::White());
+
+  /**
+   * @brief Draws a textured quad using full SpriteDrawParams (UVs, pivot,
+   * rotation around pivot, flip_x/flip_y, and tint).
+   */
+  static void DrawTexturedQuad(const engine::math::Vector2& position,
+                               const engine::math::Vector2& size,
+                               const std::shared_ptr<Texture2D>& texture,
+                               const SpriteDrawParams& params);
 
   // --- Statistics ---
   static const Statistics& GetStats();

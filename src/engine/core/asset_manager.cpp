@@ -18,6 +18,17 @@ std::string MakeFontKey(const std::string& path, int pixel_height) {
   return path + "#" + std::to_string(pixel_height);
 }
 
+std::string MakeTextureKey(const std::string& resolved_path,
+                           const engine::renderer::TextureSpecification& options) {
+  if (options.filter == engine::renderer::TextureFilter::kLinear &&
+      options.wrap == engine::renderer::TextureWrap::kRepeat && options.generate_mips) {
+    return resolved_path;
+  }
+  return resolved_path + "#f" + std::to_string(static_cast<int>(options.filter)) + "#w" +
+         std::to_string(static_cast<int>(options.wrap)) + "#m" +
+         (options.generate_mips ? "1" : "0");
+}
+
 }  // namespace
 
 void AssetManager::SetAssetRoot(const std::string& root_path) {
@@ -42,16 +53,22 @@ std::string AssetManager::ResolvePath(const std::string& relative_path) {
 }
 
 std::shared_ptr<engine::renderer::Texture2D> AssetManager::GetTexture(const std::string& path) {
+  return GetTexture(path, engine::renderer::TextureSpecification{});
+}
+
+std::shared_ptr<engine::renderer::Texture2D> AssetManager::GetTexture(
+    const std::string& path, const engine::renderer::TextureSpecification& options) {
   const std::string resolved = ResolvePath(path);
-  auto it = g_textures.find(resolved);
+  const std::string key = MakeTextureKey(resolved, options);
+  auto it = g_textures.find(key);
   if (it != g_textures.end()) {
     ++g_cache_hits;
     return it->second;
   }
   ++g_cache_misses;
-  auto tex = engine::renderer::Texture2D::Create(resolved);
+  auto tex = engine::renderer::Texture2D::Create(resolved, options);
   if (tex) {
-    g_textures[resolved] = tex;
+    g_textures[key] = tex;
   }
   return tex;
 }

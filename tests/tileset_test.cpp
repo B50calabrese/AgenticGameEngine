@@ -380,3 +380,94 @@ TEST(TilesetTest, LoaderFailureSafetyPreservesDestinationWithoutPartialMutation)
   EXPECT_FLOAT_EQ(sentinel.tile_size, 24.0f);
   EXPECT_EQ(sentinel.columns, 5);
 }
+
+TEST(TilesetTest, TileFlagsLuaParsingMultiLayerAndFlagAwareColliderBaking) {
+  engine::renderer::Tileset tileset;
+  engine::renderer::TilesetLoadOptions opts;
+  opts.load_texture = false;
+  std::string err;
+
+  ASSERT_TRUE(engine::renderer::TilesetLoader::LoadFromString(R"lua(
+return {
+  name = "flagged",
+  tile_size = 16,
+  columns = 4,
+  rows = 2,
+  tiles = {
+    [1] = { name = "wall", flags = { "solid" }, shape = "full_box" },
+    [2] = { name = "ledge", flags = { "one_way" }, shape = "one_way_top", layer = 8, mask = 3 },
+    [3] = {
+      name = "spikes",
+      flags = { "hazard", "trigger" },
+      shape = "custom_box",
+      collider = { x = 2, y = 0, w = 12, h = 6 },
+    },
+    [4] = { name = "shrub", flags = { "climbable" }, shape = "none" },
+  },
+}
+)lua",
+                                                              &tileset, &err, opts))
+      << err;
+
+  EXPECT_TRUE(tileset.IsSolid(1));
+  EXPECT_FALSE(tileset.IsSolid(2));
+  ASSERT_NE(tileset.TryGetMetadata(3), nullptr);
+  EXPECT_EQ(tileset.TryGetMetadata(3)->flags,
+            engine::renderer::TileFlagBits::kHazard | engine::renderer::TileFlagBits::kTrigger);
+
+  engine::renderer::Tilemap map;
+  map.tile_size = 16.0f;
+  map.Resize(4, 2, -1);
+  map.ApplyTileset(tileset);
+  EXPECT_EQ(map.GetTileFlags(2), engine::renderer::TileFlagBits::kOneWay);
+
+  const std::size_t ground = map.AddLayer("ground", 0.0f, true);
+  const std::size_t decor = map.AddLayer("canopy", 5.0f, false);
+  const std::size_t triggers = map.AddLayer("hazards", 2.0f, true);
+
+  // Adjacent cells with differing flags (1=solid, 2=one_way) must NOT merge into one box
+  map.SetLayerTile(ground, 0, 0, 1);
+  map.SetLayerTile(ground, 1, 0, 1);
+  map.SetLayerTile(ground, 2, 0, 2);
+  map.SetLayerTile(ground, 3, 0, 2);
+
+  // Non-collidable decor layer with solid tile ID must be skipped by collider baking
+  map.SetLayerTile(decor, 0, 1, 1);
+
+  // Custom-box trigger spikes emit individual custom-sized trigger boxes
+  map.SetLayerTile(triggers, 1, 1, 3);
+  map.SetLayerTile(triggers, 2, 1, 3);
+
+  // Resize preserves layer count and updates layer grid sizes
+  EXPECT_EQ(map.GetLayerTile(ground, 0, 0), 1);
+
+  const auto rects = engine::renderer::BakeTilemapColliders(map);
+  ASSERT_EQ(rects.size(), 4u);
+
+  // Rect 0: ground tiles (0,0)-(1,0) solid merged (32x16)
+  EXPECT_FLOAT_EQ(rects[0].x, 0.0f);
+  EXPECT_FLOAT_EQ(rects[0].width, 32.0f);
+  EXPECT_EQ(rects[0].flags, engine::renderer::TileFlagBits::kSolid);
+  EXPECT_FALSE(rects[0].is_trigger);
+
+  // Rect 1: ground tiles (2,0)-(3,0) one-way merged (32x16) on custom layer/mask
+  EXPECT_FLOAT_EQ(rects[1].x, 32.0f);
+  EXPECT_FLOAT_EQ(rects[1].width, 32.0f);
+  EXPECT_EQ(rects[1].collision_layer, 8u);
+  EXPECT_EQ(rects[1].collision_mask, 3u);
+  EXPECT_EQ(rects[1].collision_shape, engine::renderer::TileCollisionShape::kOneWayTop);
+  EXPECT_FALSE(rects[1].is_trigger);
+
+  // Rects 2 & 3: trigger custom boxes (not merged, custom offset/size)
+  EXPECT_FLOAT_EQ(rects[2].x, 18.0f);
+  EXPECT_FLOAT_EQ(rects[2].y, 16.0f);
+  EXPECT_FLOAT_EQ(rects[2].width, 12.0f);
+  EXPECT_FLOAT_EQ(rects[2].height, 6.0f);
+  EXPECT_TRUE(rects[2].is_trigger);
+  EXPECT_FLOAT_EQ(rects[3].x, 34.0f);
+  EXPECT_TRUE(rects[3].is_trigger);
+
+  map.Resize(6, 3, -1);
+  ASSERT_NE(map.GetLayer(ground), nullptr);
+  EXPECT_EQ(map.GetLayer(ground)->tiles.size(), 18u);
+}

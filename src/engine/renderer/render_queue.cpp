@@ -9,14 +9,43 @@ namespace engine::renderer {
 void RenderQueue::SubmitQuad(const engine::math::Vector2& position,
                              const engine::math::Vector2& size, const Color& color, float z_index,
                              float rotation_radians) {
-  commands_.push_back({position, size, color, nullptr, z_index, rotation_radians});
+  RenderCommandItem item;
+  item.position = position;
+  item.size = size;
+  item.color = color;
+  item.z_index = z_index;
+  item.rotation_radians = rotation_radians;
+  commands_.push_back(std::move(item));
 }
 
 void RenderQueue::SubmitTexturedQuad(const engine::math::Vector2& position,
                                      const engine::math::Vector2& size,
                                      const std::shared_ptr<Texture2D>& texture, const Color& tint,
                                      float z_index, float rotation_radians) {
-  commands_.push_back({position, size, tint, texture, z_index, rotation_radians});
+  RenderCommandItem item;
+  item.position = position;
+  item.size = size;
+  item.color = tint;
+  item.texture = texture;
+  item.z_index = z_index;
+  item.rotation_radians = rotation_radians;
+  commands_.push_back(std::move(item));
+}
+
+void RenderQueue::SubmitTexturedQuad(const engine::math::Vector2& position,
+                                     const engine::math::Vector2& size,
+                                     const std::shared_ptr<Texture2D>& texture,
+                                     const SpriteDrawParams& params, float z_index) {
+  RenderCommandItem item;
+  item.position = position;
+  item.size = size;
+  item.color = params.tint;
+  item.texture = texture;
+  item.z_index = z_index;
+  item.rotation_radians = params.rotation_radians;
+  item.has_sprite_params = true;
+  item.sprite_params = params;
+  commands_.push_back(std::move(item));
 }
 
 void RenderQueue::Flush(const engine::math::Matrix4& view_projection) {
@@ -31,7 +60,9 @@ void RenderQueue::Flush(const engine::math::Matrix4& view_projection) {
   PrimitiveRenderer::BeginBatch(view_projection);
 
   for (const auto& cmd : commands_) {
-    if (cmd.texture) {
+    if (cmd.texture && cmd.has_sprite_params) {
+      PrimitiveRenderer::DrawTexturedQuad(cmd.position, cmd.size, cmd.texture, cmd.sprite_params);
+    } else if (cmd.texture) {
       PrimitiveRenderer::DrawTexturedQuad(cmd.position, cmd.size, cmd.texture, cmd.rotation_radians,
                                           cmd.color);
     } else if (cmd.rotation_radians != 0.0f) {

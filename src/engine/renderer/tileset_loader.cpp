@@ -248,6 +248,32 @@ bool ParseCollisionShape(const std::string& shape_name, TileCollisionShape* out_
   return false;
 }
 
+bool ParseTileFlagName(const std::string& flag_name, std::uint32_t* out_bit,
+                       std::string* out_error) {
+  if (flag_name == "solid") {
+    *out_bit = TileFlagBits::kSolid;
+    return true;
+  }
+  if (flag_name == "one_way") {
+    *out_bit = TileFlagBits::kOneWay;
+    return true;
+  }
+  if (flag_name == "hazard") {
+    *out_bit = TileFlagBits::kHazard;
+    return true;
+  }
+  if (flag_name == "trigger") {
+    *out_bit = TileFlagBits::kTrigger;
+    return true;
+  }
+  if (flag_name == "climbable") {
+    *out_bit = TileFlagBits::kClimbable;
+    return true;
+  }
+  SetError(out_error, "Unknown tile flag name '" + flag_name + "'.");
+  return false;
+}
+
 bool ParseSolidTiles(lua_State* L, int root_idx, Tileset* out_tileset, std::string* out_error) {
   lua_getfield(L, root_idx, "solid_tiles");
   if (lua_isnil(L, -1)) {
@@ -269,7 +295,9 @@ bool ParseSolidTiles(lua_State* L, int root_idx, Tileset* out_tileset, std::stri
       SetError(out_error, "Entries in 'solid_tiles' must be non-negative integers.");
       return false;
     }
-    out_tileset->metadata[tile_id].solid = true;
+    TileMetadata& meta = out_tileset->metadata[tile_id];
+    meta.solid = true;
+    meta.flags |= TileFlagBits::kSolid;
     lua_pop(L, 1);
   }
 
@@ -382,6 +410,47 @@ bool ParseTileMetadataTable(lua_State* L, int root_idx, Tileset* out_tileset,
       lua_pop(L, 3);
       return false;
     }
+    if (meta.solid) {
+      meta.flags |= TileFlagBits::kSolid;
+    }
+
+    lua_getfield(L, entry_idx, "flags");
+    if (!lua_isnil(L, -1)) {
+      if (lua_isinteger(L, -1) != 0 || lua_type(L, -1) == LUA_TNUMBER) {
+        std::uint32_t parsed_flags = 0u;
+        if (!TryReadUint32(L, -1, &parsed_flags)) {
+          lua_pop(L, 4);
+          SetError(out_error, "Tile 'flags' must be a non-negative bitmask or string table.");
+          return false;
+        }
+        meta.flags |= parsed_flags;
+      } else if (lua_istable(L, -1)) {
+        const int flags_idx = lua_absindex(L, -1);
+        lua_pushnil(L);
+        while (lua_next(L, flags_idx) != 0) {
+          if (lua_type(L, -1) != LUA_TSTRING) {
+            lua_pop(L, 6);
+            SetError(out_error, "Entries in tile 'flags' table must be flag name strings.");
+            return false;
+          }
+          std::uint32_t bit = 0u;
+          if (!ParseTileFlagName(lua_tostring(L, -1), &bit, out_error)) {
+            lua_pop(L, 6);
+            return false;
+          }
+          meta.flags |= bit;
+          lua_pop(L, 1);
+        }
+      } else {
+        lua_pop(L, 4);
+        SetError(out_error, "Tile 'flags' must be a non-negative integer or string array table.");
+        return false;
+      }
+      if ((meta.flags & TileFlagBits::kSolid) != 0u) {
+        meta.solid = true;
+      }
+    }
+    lua_pop(L, 1);
 
     lua_getfield(L, entry_idx, "layer");
     if (!lua_isnil(L, -1)) {
