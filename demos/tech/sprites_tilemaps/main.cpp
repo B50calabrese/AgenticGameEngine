@@ -247,6 +247,7 @@ class SpritesTilemapsTechDemo : public engine::core::Application {
     registry_.AddComponent<engine::ecs::RigidBody2DComponent>(hero_);
     auto& bc = registry_.AddComponent<engine::ecs::BoxCollider2DComponent>(
         hero_, engine::math::Vector2(30.0f, 30.0f));
+    bc.offset = {7.0f, 0.0f};
     bc.layer = 0x1u;
     bc.mask = 0xFFFFFFFFu;
 
@@ -256,33 +257,46 @@ class SpritesTilemapsTechDemo : public engine::core::Application {
     pixel_spec.generate_mips = false;
 
     auto& sp = registry_.AddComponent<engine::ecs::SpriteComponent>(hero_);
-    sp.size = {40.0f, 40.0f};
+    sp.size = {44.0f, 44.0f};
     sp.pivot = {0.5f, 0.0f};
     sp.texture = engine::core::AssetManager::GetTexture("demos/assets/hero_run.png", pixel_spec);
 
+    // Tight 294x294 square sub-regions inside the 1376x768 hero_run.png atlas
+    // (OpenGL bottom-left UV space, accounting for stbi_set_flip_vertically_on_load(1)).
+    const engine::renderer::SpriteFrame kFrame0{{71.0f / 1376.0f, 237.0f / 768.0f},
+                                                {365.0f / 1376.0f, 531.0f / 768.0f},
+                                                0.12f,
+                                                "step_left"};
+    const engine::renderer::SpriteFrame kFrame1{
+        {375.0f / 1376.0f, 237.0f / 768.0f}, {669.0f / 1376.0f, 531.0f / 768.0f}, 0.12f, ""};
+    const engine::renderer::SpriteFrame kFrame2{{736.0f / 1376.0f, 237.0f / 768.0f},
+                                                {1030.0f / 1376.0f, 531.0f / 768.0f},
+                                                0.12f,
+                                                "step_right"};
+    const engine::renderer::SpriteFrame kFrame3{
+        {1040.0f / 1376.0f, 237.0f / 768.0f}, {1334.0f / 1376.0f, 531.0f / 768.0f}, 0.12f, ""};
+
     engine::renderer::SpriteAnimation idle;
-    idle.frame_count = 1;
     idle.fps = 4.0f;
     idle.loop = true;
+    idle.frames = {kFrame1};
 
     engine::renderer::SpriteAnimation run;
     run.fps = 8.0f;
     run.loop = true;
-    run.frames = {
-        {{0.00f, 0.0f}, {0.25f, 1.0f}, 0.12f, "step_left"},
-        {{0.25f, 0.0f}, {0.50f, 1.0f}, 0.12f, ""},
-        {{0.50f, 0.0f}, {0.75f, 1.0f}, 0.12f, "step_right"},
-        {{0.75f, 0.0f}, {1.00f, 1.0f}, 0.12f, ""},
-    };
+    run.frames = {kFrame0, kFrame1, kFrame2, kFrame3};
 
     engine::renderer::SpriteAnimation attack;
     attack.fps = 12.0f;
     attack.loop = false;
     attack.next_clip = "idle";
-    attack.frames = {
-        {{0.00f, 0.0f}, {0.50f, 1.0f}, 0.07f, "windup"},
-        {{0.50f, 0.0f}, {1.00f, 1.0f}, 0.10f, "slash_hit"},
-    };
+    engine::renderer::SpriteFrame windup = kFrame1;
+    windup.duration = 0.07f;
+    windup.event_name = "windup";
+    engine::renderer::SpriteFrame slash = kFrame0;
+    slash.duration = 0.12f;
+    slash.event_name = "slash_hit";
+    attack.frames = {windup, slash};
 
     sp.clips["idle"] = idle;
     sp.clips["run"] = run;
