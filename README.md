@@ -16,12 +16,12 @@ A lightweight, modern C++17 and OpenGL game engine architected for 2D games with
 
 ## Current Capabilities
 
-* **Core & Lifecycle**: `engine::core::Application` RAII runner (`AppConfig`, `--frames N`), `AssetManager` (`SetAssetRoot`, `ResolvePath`, ref-counted `Texture2D`/`Font` cache), `SceneManager` + `Tween`/`easing`, `EventBus::Global()`, `Clock`/`Timestep`, and leveled `Log`.
-* **Renderer & 2D World**: Batched `PrimitiveRenderer`, `RenderCommand::SetBlendMode` (`kAlpha`, `kAdditive`, `kMultiply`, `kNone`), Z-sorted `RenderQueue`, off-screen `Framebuffer` (FBO), `Camera2DComponent`/`Camera2DSystem` (damped follow, deadzone, world bounds clamping, zoom, trauma screen shake, `ScreenToWorld`/`WorldToScreen`), `Material2D` (6 presets + fragment shader hot-reload), `LightRenderer2D`/`PointLight2DComponent` (additive lightmap + multiplicative composite), ping-pong `PostProcessor` (6 presets: Vignette, Bloom, CRT, Chromatic Aberration, ScreenFade, ColorGrade), pooled `ParticleSystem`, `TilemapSystem` (greedy AABB baking), `SpriteAnimation`, and `stb_truetype` `Font`.
-* **ECS & Hierarchies**: Generational `EntityId` / `engine::ecs::kNullEntity`, contiguous `SparseSet<T>` pools, `Registry::View<...>` + deferred destruction, intrusive `Hierarchy` parent-child trees + `TransformHierarchySystem`, per-registry `EntityEvents` (`EmitTo`, `EmitUp`, `EmitDown`), and `AnimationSystem`.
+* **Core & Lifecycle**: `engine::core::Application` RAII runner (`AppConfig`, `--frames N`, `FixedTimestepAccumulator` / `OnFixedUpdate`), `AssetManager` (`SetAssetRoot`, `ResolvePath`, ref-counted `Texture2D`/`Font` cache with `TextureSpecification` options), `SceneManager` (`EnableSceneManager`, `AttachSceneManager`) + `Tween`/`easing`, `EventBus::Global()`, `Clock`/`Timestep`, and leveled `Log`.
+* **Renderer & 2D World**: Batched `PrimitiveRenderer` (`SpriteDrawParams` with `flip_x`/`flip_y`/`pivot`), `RenderCommand::SetBlendMode` (`kAlpha`, `kAdditive`, `kMultiply`, `kNone`), Z-sorted `RenderQueue`, off-screen `Framebuffer` (FBO), `TextureFilter::kNearest`/`kLinear` + `TextureWrap::kClampToEdge`/`kRepeat`, `Camera2DComponent`/`Camera2DSystem` (damped follow, deadzone, world bounds clamping, zoom, trauma screen shake, `ScreenToWorld`/`WorldToScreen`), `Material2D` (6 presets + fragment shader hot-reload), `LightRenderer2D`/`PointLight2DComponent` (additive lightmap + multiplicative composite), ping-pong `PostProcessor` (6 presets), pooled `ParticleSystem`, standalone & multi-layer `Tilemap` + `TileFlagBits` + `Tileset`/`TilesetLoader`, uniform & non-uniform `SpriteFrame` `SpriteAnimation`, and `stb_truetype` `Font`.
+* **ECS & Hierarchies**: Generational `EntityId` / `engine::ecs::kNullEntity`, contiguous `SparseSet<T>` pools, `Registry::View<...>` + deferred destruction, intrusive `Hierarchy` parent-child trees + `TransformHierarchySystem`, per-registry `EntityEvents` (`EmitTo`, `EmitUp`, `EmitDown`), `TilemapComponent`/`TilemapSystem` (`SyncColliders`, `SyncAllDirtyColliders`), and `AnimationSystem` (`"anim_frame"`, `"anim_finished"`).
 * **Physics (2D)**: `StepPhysics2D` with layer/mask filtering, edge-triggered `"collision_enter"`/`"collision_exit"` and `"trigger_enter"`/`"trigger_exit"` events, `ResetPhysicsContacts`, `Raycast2D`, `OverlapCircle`, and `OverlapBox`.
 * **Scripting (Lua 5.4)**: Embedded Lua VM with isolated per-entity `_ENV` sandboxes, `ScriptSystem` hot-reloading, `on_create()` / `on_update(dt)` callbacks, and `engine.*` bindings for rendering, input actions, ECS, hierarchy, `EntityEvents`, audio, and spatial queries.
-* **Audio, UI, Serialization & Debug**: `miniaudio` mixer (`AudioEngine`, automatic `ma_backend_null` CI fallback), immediate-mode `UIContext` (`AnchorRect`, `NineSlicePanel`, `Button`, `ProgressBar`, `Slider`, `Toggle`, `TextInput`, focus navigation), `SceneSerializer` + `SaveState` + `ProjectManifest`, and `DevConsole` + `StatsOverlay`.
+* **Audio, UI, Serialization & Debug**: `miniaudio` mixer (`AudioEngine` with pre-decoded SFX prototypes + pooled voices + `ma_backend_null` CI fallback), immediate-mode `UIContext` (`ComputeAnchoredRect`, `NineSlicePanel`, `Button`, `ProgressBar`, `Slider`, `Toggle`, `TextInput`, focus navigation), `SceneSerializer` (entities, hierarchy, multi-clip `SpriteComponent`, multi-layer `TilemapComponent`, `Camera2DComponent`) + `SaveState` + `ProjectManifest`, and `DevConsole` + `StatsOverlay`.
 
 ---
 
@@ -48,6 +48,13 @@ make build
 # Run Google Test unit test suite
 make test
 
+# Run Python developer CLI tests (tools/age_cli)
+make age-tool-test
+
+# Validate docs links and header accuracy (and generate Doxygen HTML if installed)
+make docs-check
+make docs
+
 # Launch Tutorial 01 (tut_01_hello_app)
 make demo
 
@@ -58,7 +65,7 @@ make format
 make clean
 ```
 
-See [demos/README.md](demos/README.md) for the three-tier demo catalog (3 Tech Demos, 4 Guided Tutorials, and 2 End-to-End Game Demos, all supporting `--frames N` for headless smoke testing) and [docs/tutorials/](docs/tutorials/README.md) for step-by-step tutorial walkthroughs.
+See [demos/README.md](demos/README.md) for the three-tier demo catalog (4 Tech Demos, 4 Guided Tutorials, and 2 End-to-End Game Demos, all supporting `--frames N` for headless smoke testing) and [docs/tutorials/](docs/tutorials/README.md) for step-by-step tutorial walkthroughs.
 
 ---
 
@@ -164,24 +171,27 @@ For full integration details, see the **[Submodule Consumer Guide](docs/guides/s
 │   ├── assets/            # Shared demo sprite sheets (hero_run.png, enemy_run.png)
 │   ├── common/demo_assets.h
 │   ├── editor_samples/    # Sample .scene and .lua files for editor / runtime testing
-│   ├── tech/              # 3 focused feature sandboxes (lighting, visuals_audio, ui_camera_physics)
-│   ├── tutorials/         # 4 progressive multi-system tutorials (paired 1:1 with docs/tutorials/)
+│   ├── tech/              # 4 focused feature sandboxes (lighting, visuals_audio, ui_camera_physics, sprites_tilemaps)
+│   ├── tutorials/         # 4 progressive multi-system tutorials (paired with docs/tutorials/)
 │   └── games/             # 2 modular C++ games (action_adventure, platformer)
-├── tools/                 # Standalone authoring & runtime tools (ENGINE_BUILD_TOOLS)
+├── tools/                 # Standalone authoring, CLI & runtime tools (ENGINE_BUILD_TOOLS)
 │   ├── CMakeLists.txt
+│   ├── age_cli/           # Offline Python CLI plugin (atlas-convert, tilemap-inspect, scaffold-lua, validate)
 │   ├── editor/            # ImGui 2D editor (EditorApp, menu_bar.*, FBO Scene/Game viewports, Asset Browser, panels)
 │   └── runtime/           # Standalone .age project / .scene runtime (age_runtime)
 ├── docs/                  # Living Engine Documentation Wiki (docs/README.md)
 │   ├── specs/             # Feature spec state machine (README.md, TEMPLATE.md)
 │   ├── architecture/      # High-level architecture and system design
-│   ├── tutorials/         # Step-by-step guides paired 1:1 with demos/tutorials/
+│   ├── tutorials/         # Step-by-step guides paired with demos/tutorials/ + end-to-end systems guide
 │   ├── subsystems/        # Deep dives into each engine subsystem
-│   ├── guides/            # Submodule consumer and Lua scripting guides
+│   ├── guides/            # Submodule consumer, coordinates/patterns, and Lua scripting guides
 │   ├── standards/         # Pointers to canonical skills & REVIEW.md
 │   ├── archive/           # Archived milestones and session logs
 │   └── adr/               # Architecture Decision Records (ADRs)
 ├── scripts/
+│   ├── check_docs.py      # Documentation link, staleness & header-symbol validation (`make docs-check`)
 │   └── check_spec_gate.sh # Validates spec APPROVED state & allowed_paths scope
+├── Doxyfile               # Optional Doxygen API documentation configuration (`make docs`)
 ├── .agents/
 │   ├── agents/            # 4-agent pipeline (orchestrator, systems, coding, reviewer)
 │   └── skills/            # On-demand skills (google-cpp-style, code-optimization, etc.)

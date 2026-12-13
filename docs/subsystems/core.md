@@ -26,6 +26,10 @@ struct AppConfig {
   bool enable_audio = false;
   int max_frames = -1;  // -1 = run until closed
   engine::renderer::Color clear_color{0.08f, 0.10f, 0.14f, 1.0f};
+  float fixed_dt = 1.0f / 60.0f;      // <= 0 disables fixed-step updates
+  float max_frame_dt = 0.25f;         // Clamp frame dt to prevent spiral-of-death
+  int max_fixed_steps_per_frame = 8;  // Cap catch-up steps per frame
+  bool auto_update_scene_manager = true;
 };
 ```
 
@@ -33,11 +37,16 @@ struct AppConfig {
 | :--- | :--- | :--- |
 | Constructor | `explicit Application(AppConfig config)` | `public` — stores window/loop configuration. |
 | `ParseMaxFrames` | `static int ParseMaxFrames(int argc, char** argv)` | `public` — parses `--frames N` for headless smoke runs (returns `-1` if omitted). |
-| `Run` | `int Run()` | `public` — initializes systems, executes the frame loop, and runs shutdown teardown. |
+| `Run` | `int Run()` | `public` — initializes systems, executes the frame loop (`OnFixedUpdate` accumulator + `OnUpdate` + `OnRender`), and runs shutdown teardown. |
 | `OnInit` | `virtual void OnInit()` | `protected` — override to load assets and initialize game state. |
-| `OnUpdate` | `virtual void OnUpdate(float dt)` | `protected` — override for per-frame simulation logic (`dt` in seconds). |
+| `OnFixedUpdate` | `virtual void OnFixedUpdate(float fixed_dt)` | `protected` — override for deterministic fixed-timestep simulation steps. |
+| `OnUpdate` | `virtual void OnUpdate(float dt)` | `protected` — override for per-frame variable-timestep logic (`dt` in seconds). |
 | `OnRender` | `virtual void OnRender(float width, float height)` | `protected` — override to render into the cleared viewport. |
-| `OnShutdown` | `virtual void OnShutdown()` | `protected` — override to release custom resources before renderer/window teardown. |
+| `OnShutdown` | `virtual void OnShutdown()` | `protected` — override to release custom resources before `SceneManager::Shutdown()` and renderer/window teardown. |
+| `EnableSceneManager` | `SceneManager& EnableSceneManager()` | `protected` — lazily creates an owned `SceneManager` attached to the frame loop. |
+| `AttachSceneManager` | `void AttachSceneManager(SceneManager* manager)` | `protected` — attaches an external non-owning `SceneManager*`. |
+| `GetSceneManager` | `SceneManager* GetSceneManager() const` | `protected` — returns the active `SceneManager*` (or `nullptr`). |
+| `GetFixedInterpolationAlpha` | `float GetFixedInterpolationAlpha() const` | `protected` — returns `[0, 1]` remainder interpolation alpha for smooth rendering. |
 | `GetWindow` | `engine::platform::Window* GetWindow() const` | `protected` — returns active platform window pointer. |
 | `GetConfig` | `const AppConfig& GetConfig() const` | `protected` — returns immutable `AppConfig`. |
 
@@ -83,17 +92,19 @@ struct AppConfig {
   ENGINE_ASSERT(ptr != nullptr, "Pointer must not be null during initialization!");
   ```
 
-### F. Frame Timing (`clock.h`, `timestep.h`)
+### F. Frame Timing & Fixed-Timestep Accumulator (`clock.h`, `timestep.h`)
 * **Headers**: [clock.h](../../include/engine/core/clock.h), [timestep.h](../../include/engine/core/timestep.h)
 * **API**:
   * `Timestep`: lightweight float wrapper with implicit `operator float()`, `GetSeconds()`, and `GetMilliseconds()`.
-  * `Clock`: `Tick()` returns frame delta `Timestep`, `ResetTick()` resets the tick baseline, and `GetTotalElapsedSeconds()` returns total seconds since creation.
+  * `Clock`: `Tick()` returns clamped non-negative frame delta `Timestep`, `ResetTick()` resets the tick baseline, and `GetTotalElapsedSeconds()` returns total seconds since creation.
+  * `FixedTimestepAccumulator`: deterministic fixed-step accumulator (`fixed_dt = 1.0f / 60.0f`, `max_frame_dt = 0.25f`, `max_steps_per_frame = 8`) with `ClampFrameDt(raw_dt)`, `Advance(raw_dt, on_fixed_step, &out_clamped_dt)`, `GetAlpha()`, and `Reset()`. Discards excess accumulated debt if `max_steps_per_frame` is hit to prevent spiral-of-death.
 
 ### G. Scene Management & Tweening (`scene.h`, `easing.h`)
 * **Headers**: [scene.h](../../include/engine/core/scene.h), [easing.h](../../include/engine/core/easing.h)
 * **`Scene` / `SceneManager`**:
-  * `Scene` hooks: `OnEnter()`, `OnExit()`, `OnUpdate(Timestep dt)`, `OnRender()`.
-  * `SceneManager`: `RegisterScene(name, std::unique_ptr<Scene>)`, `SwitchTo(name)`, `Update(Timestep dt)`, `Render()`, `GetCurrentSceneName()`, `GetCurrentScene()`.
+  * `Scene` hooks: `OnEnter()`, `OnExit()`, `OnFixedUpdate(Timestep fixed_dt)`, `OnUpdate(Timestep dt)`, `OnRender()`.
+  * `SceneManager`: `RegisterScene(name, std::unique_ptr<Scene>)`, `SwitchTo(name)`, `FixedUpdate(Timestep fixed_dt)`, `Update(Timestep dt)`, `Render()`, `Shutdown()`, `HasScene(name)`, `GetCurrentSceneName()`, `GetCurrentScene()`.
+  * Note: When `EnableSceneManager()` or `AttachSceneManager()` is used with `AppConfig::auto_update_scene_manager = true`, `Application::Run()` steps `FixedUpdate`, `Update`, `Render`, and calls `SceneManager::Shutdown()` before renderer/window teardown.
 * **`easing` & `Tween<T>`**:
   * Normalized `[0, 1]` functions in `engine::core::easing`: `Linear`, `EaseInQuad`, `EaseOutQuad`, `EaseInOutQuad`, `EaseOutCubic`, `EaseInOutCubic`, `EaseOutBack`.
   * `Tween<T>(start, end, duration_seconds, ease_fn = easing::Linear)` with `Update(delta_seconds)`, `GetValue()`, `IsFinished()`, and `Reset()`.
@@ -124,6 +135,7 @@ struct AppConfig {
   | `SetAssetRoot` | `static void SetAssetRoot(const std::string& root_path)` | Sets the base root directory used by `ResolvePath()`. |
   | `ResolvePath` | `static std::string ResolvePath(const std::string& relative_path)` | Checks `relative_path` as-is, then `asset_root / relative_path`, then `../../relative_path`, falling back to `relative_path`. |
   | `GetTexture` | `static std::shared_ptr<engine::renderer::Texture2D> GetTexture(const std::string& path)` | Resolves `path` via `ResolvePath()` and returns a cached `Texture2D`, loading on cache miss. |
+  | `GetTexture` (options) | `static std::shared_ptr<engine::renderer::Texture2D> GetTexture(const std::string& path, const engine::renderer::TextureSpecification& options)` | Loads/caches `Texture2D` with explicit `TextureFilter` / `TextureWrap` / `generate_mips`, keying non-default options separately. |
   | `RegisterTexture` | `static void RegisterTexture(const std::string& key, std::shared_ptr<engine::renderer::Texture2D> texture)` | Registers an existing `Texture2D` under `key` (useful for procedural textures and tests). |
   | `GetFont` | `static std::shared_ptr<engine::renderer::Font> GetFont(const std::string& path, int pixel_height)` | Resolves `path` via `ResolvePath()` and returns a cached `Font` keyed by `(path, pixel_height)`. |
   | `HasTexture` | `static bool HasTexture(const std::string& key)` | Returns `true` if a texture is cached under `key`. |

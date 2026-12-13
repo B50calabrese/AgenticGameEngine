@@ -12,6 +12,7 @@ These four progressive tutorials show how to combine **AgenticGameEngine** subsy
 | 02 | [02: ECS, Physics2D & Camera2D](02_ecs_physics_camera.md) (`demos/tutorials/02_ecs_physics_camera/main.cpp`) | `make tut-02` | `ecs::Registry`, `StepPhysics2D` layers/masks, trigger `EntityEvents`, `Camera2DSystem` follow/shake, `StatsOverlay` |
 | 03 | [03: Hierarchy, Lua `_ENV` & EntityEvents](03_lua_hierarchy_events.md) (`demos/tutorials/03_lua_hierarchy_events/main.cpp`) | `make tut-03` | `Hierarchy` parent-child trees, `TransformHierarchySystem`, Lua 5.4 `_ENV` scripting, `EmitUp`/`EmitDown`, deferred cascade destroy |
 | 04 | [04: Tilemap, Greedy Colliders & 2D Lighting](04_tilemap_and_lighting.md) (`demos/tutorials/04_tilemap_and_lighting/main.cpp`) | `make tut-04` | `TilemapComponent`, `TilemapSystem::BakeMergedColliders`, `StepPhysics2D`, `LightRenderer2D` + `PointLight2DComponent` |
+| 05 | [05: End-to-End Production Systems Guide](05_end_to_end_systems.md) | `make tech-sprites-tilemaps` | Fixed-step `Application` + `SceneManager`, `SpriteFrame` + `AnimationSystem`, Multi-layer `Tilemap` + `SyncAllDirtyColliders`, `LightRenderer2D` + `PostProcessor`, Lua hot-reload, `SceneSerializer`, `age_cli` |
 
 ---
 
