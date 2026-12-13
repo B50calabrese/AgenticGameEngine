@@ -184,7 +184,7 @@ For full integration details, see the **[Submodule Consumer Guide](docs/guides/s
 │   ├── architecture/      # High-level architecture and system design
 │   ├── tutorials/         # Step-by-step guides paired with demos/tutorials/ + end-to-end systems guide
 │   ├── subsystems/        # Deep dives into each engine subsystem
-│   ├── guides/            # Submodule consumer, coordinates/patterns, and Lua scripting guides
+│   ├── guides/            # Submodule, coordinates/patterns, visuals/audio/physics, UI/tools, and Lua guides
 │   ├── standards/         # Pointers to canonical skills & REVIEW.md
 │   ├── archive/           # Archived milestones and session logs
 │   └── adr/               # Architecture Decision Records (ADRs)
