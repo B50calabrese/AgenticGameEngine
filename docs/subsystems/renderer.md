@@ -5,7 +5,7 @@ The **Renderer** subsystem (`engine::renderer`) provides hardware-accelerated gr
 * **Status**: Active & Implemented
 * **Public Headers**: `include/engine/renderer/`
 * **Internal Source**: `src/engine/renderer/`
-* **Tests**: `tests/renderer_test.cpp`, `tests/texture_test.cpp`, `tests/font_test.cpp`, `tests/m12_test.cpp`, `tests/m13_test.cpp`
+* **Tests**: `tests/renderer_test.cpp`, `tests/texture_test.cpp`, `tests/font_test.cpp`, `tests/m12_test.cpp`, `tests/m13_test.cpp`, `tests/lighting_postprocess_test.cpp`, `tests/tilemap_ecs_test.cpp`, `tests/tileset_test.cpp`, `tests/sprite_sheet_test.cpp`
 
 ---
 
@@ -49,18 +49,20 @@ Public headers live exclusively in `include/engine/renderer/`:
 | `buffer.h` | `VertexBuffer`, `IndexBuffer`, `BufferLayout` | RAII GPU buffer interfaces with dynamic memory upload and automatic stride/offset calculation. |
 | `vertex_array.h` | `VertexArray` | VAO state binding vertex buffers with attribute pointers and index buffer. |
 | `shader.h` | `Shader` | GLSL program compilation, linking, and uniform dispatch (`SetInt`, `SetFloat`, `SetFloat2`, `SetFloat3`, `SetFloat4`, `SetMat4`). |
-| `texture.h` | `Texture2D`, `TextureSpecification` | 2D GPU texture abstraction supporting procedural memory upload (`SetData`) and image file loading (`stb_image`). |
+| `texture.h` | `Texture2D`, `TextureSpecification`, `TextureFilter`, `TextureWrap` | 2D GPU texture abstraction supporting procedural memory upload (`SetData`), image file loading (`stb_image`), and `TextureFilter::kNearest`/`kLinear` + `TextureWrap::kClampToEdge`/`kRepeat` options. |
 | `framebuffer.h` | `Framebuffer`, `FramebufferSpecification` | Off-screen render target (FBO) abstraction for render-to-texture, picture-in-picture cameras, post-processing, and editor viewports (`REND-05`). |
 | `material.h` | `Material2D`, `MaterialPreset` | Reusable 2D shader material with typed uniform overrides, 6 built-in presets, batch-flush switching (`PrimitiveRenderer::SetMaterial`), and fragment shader hot-reload (`REND-06`). |
 | `particle_system.h` | `Particle`, `ParticleEmitterConfig`, `ParticleEmitterComponent`, `ParticleSystem` | Pooled zero-allocation 2D particle emitters (burst + continuous) with hierarchy-aware world emission (`REND-07`). |
-| `tilemap.h` | `TileColliderRect`, `Tilemap`, `BakeTilemapColliders`, `RenderTilemap` | Standalone 2D grid tilemap value type (`InBounds`, `Fill`, `Clear`, `TryGetTile`, `WorldToTile`, `TileToWorld`), batched rendering, and greedy AABB collider baking (`REND-08`; ECS wrapper in `ecs/tilemap_component.h`). |
+| `tilemap.h` | `TileColliderRect`, `TileLayer`, `Tilemap`, `BakeTilemapColliders`, `RenderTilemap`, `ComputeCardinalMask`, `ApplyAutotiling` | Standalone 2D grid & ordered multi-layer (`TileLayer`) tilemap value type (`InBounds`, `Fill`, `Clear`, `TryGetTile`, `AddLayer`, `GetTileFlags`, `WorldToTile`, `TileToWorld`), `Tileset` integration (`ApplyTileset`), snapshot-based 4-bit autotiling, batched rendering, and flag/shape-aware greedy AABB collider baking (`REND-08`; ECS wrapper in `ecs/tilemap_component.h`). |
+| `tileset.h` | `TileCollisionShape`, `TileFlagBits`, `TileMetadata`, `AutotileMask`, `AutotileRule`, `Tileset` | Tileset atlas UV slicing (margin, spacing, half-texel inset), per-tile collision/flag/tint metadata, and 4-bit cardinal autotile rule lookup. |
+| `tileset_loader.h` | `TilesetLoadOptions`, `TilesetLoader` | Sandboxed `.lua` tileset definition loader resolving file and texture paths via `AssetManager::ResolvePath` / `AssetManager::GetTexture` without Lua header leakage. |
 | `camera_2d.h` | `Camera2DComponent`, `Camera2DSystem` | First-class 2D camera with smooth damped deadzone follow, world bounds clamping, zoom, trauma screen shake, `GetViewProjection`, and `ScreenToWorld`/`WorldToScreen` (`REND-09`). |
-| `sprite_animation.h` | `SpriteAnimation` | Single-row and multi-row sprite-sheet frame stepping, UV sub-rectangle calculation, completion detection (`finished` / `just_finished`), and `next_clip` auto-transitions (`REND-10`). |
+| `sprite_animation.h` | `SpriteFrame`, `SpriteAnimation` | Uniform grid or non-uniform `SpriteFrame` sprite-sheet clips with `flip_x`/`flip_y`, per-frame durations, `"anim_frame"` event triggers, completion detection (`finished` / `just_finished`), and `next_clip` auto-transitions (`REND-10`). |
 | `render_command.h` | `RenderCommand`, `BlendMode` | Low-level context initialization (GLAD), clear color, viewport, `SetBlendMode` (`kAlpha`, `kAdditive`, `kMultiply`, `kNone`), and indexed/line draw execution. |
 | `lighting_2d.h` | `PointLight2DComponent`, `PointLight2D`, `LightRenderer2D` | Off-screen 2D lightmap FBO renderer with ambient darkness, additive radial point lights, multiplicative scene compositing, and CPU attenuation helpers (`REND-11`). |
 | `post_processor.h` | `PostProcessEffect`, `PostProcessPass`, `PostProcessor` | Ping-pong FBO fullscreen post-processing chain (`kVignette`, `kBloom`, `kCrt`, `kChromaticAberration`, `kScreenFade`, `kColorGrade`) + custom `Material2D` passes (`REND-11`). |
-| `primitive_renderer.h` | `PrimitiveRenderer` | Batched 2D geometry & textured quad renderer (up to 16 texture slots per batch) with frame statistics and material switching. |
-| `render_queue.h` | `RenderQueue` | Z-sorted submission queue that orders draw calls back-to-front before flushing through `PrimitiveRenderer`. |
+| `primitive_renderer.h` | `PrimitiveRenderer`, `SpriteDrawParams` | Batched 2D geometry & textured quad renderer (up to 16 texture slots per batch) with `SpriteDrawParams` (`flip_x`, `flip_y`, `pivot`, `anchor_at_pivot`), frame statistics, and material switching. |
+| `render_queue.h` | `RenderQueue` | Z-sorted submission queue (including `SubmitTexturedQuad(..., SpriteDrawParams, z)`) that orders draw calls back-to-front before flushing through `PrimitiveRenderer`. |
 | `font.h` | `Font`, `GlyphMetrics` | TrueType font loading (`stb_truetype` RGBA8 glyph atlas) and horizontal or rotated string rendering (`DrawString`). |
 
 ---
@@ -126,14 +128,18 @@ Public headers live exclusively in `include/engine/renderer/`:
 * `ParticleEmitterComponent` embeds a pre-allocated `std::vector<Particle> pool` sized to `config.max_particles` (default `256`), supporting continuous `emit_rate`, on-demand `EmitBurst(count)`, gravity, size/color interpolation, and deterministic per-emitter PRNG (`rng_state`).
 * `ParticleSystem::Update(registry, dt)` and `ParticleSystem::Render(registry)` emit from `WorldTransform2DComponent` when attached to ECS hierarchies (falling back to `Transform2DComponent`).
 
-### C. Grid Tilemaps & Greedy Collider Baking (`REND-08`, `tilemap.h`)
-* Standalone `engine::renderer::Tilemap` stores a `width * height` grid (`InBounds`, `Resize`, `Fill`, `Clear`, `SetTile`, `GetTile`, `TryGetTile`, `IsSolid`, `WorldToTile`, `TileToWorld`, `GetWorldSize`), `solid_tiles` set, optional UV-sliced `tileset` (`tileset_columns`, `tileset_rows`), and per-tile `tile_colors` fallback (`using TilemapComponent = Tilemap;` retained as compatibility alias).
-* `RenderTilemap(map, origin)` (and `TilemapSystem::Render(map, origin)`) submits all non-empty tiles in a single `PrimitiveRenderer` batch.
-* `BakeTilemapColliders(map, origin)` (and `TilemapSystem::BakeMergedColliders(map, origin)`) greedily merges adjacent solid tiles horizontally and vertically into minimal world-space `TileColliderRect` AABBs.
+### C. Grid & Multi-Layer Tilemaps, Tilesets & Flag-Aware Collider Baking (`REND-08`, `tilemap.h`, `tileset.h`, `tileset_loader.h`)
+* **`Tileset` (`tileset.h`)**: Reusable atlas definition supporting pixel-exact `ComputeTileUV` (by `tile_id` or `(col, row)`, optional `margin`, `spacing`, `texture_width`/`texture_height`, and `half_texel_inset`), bounds/grid helpers (`GetTileCount`, `IsValidCell`, `IsValidTile`, `TileIdToGrid`, `GridToTileId`), per-tile `TileMetadata` (`name`, `solid`, `TileFlagBits` (`kSolid`, `kOneWay`, `kHazard`, `kTrigger`, `kClimbable`), `collision_layer`, `collision_mask`, `collision_shape`, custom collider bounds, `tint`), and 4-bit `AutotileMask` / `AutotileRule` resolution.
+* **`TilesetLoader` (`tileset_loader.h`)**: Loads `.lua` tileset scripts via `LoadFromFile(path, &out_tileset, &out_error, options)` and `LoadFromString(...)` inside a sandboxed RAII Lua 5.4 VM (`base`, `math`, `table`, `string` only), resolving asset paths through `AssetManager::ResolvePath` and `AssetManager::GetTexture` while leaving `*out_tileset` untouched on error.
+* **Standalone `Tilemap` & `TileLayer` (`tilemap.h`)**: Supports both single-layer grids (`InBounds`, `Resize`, `Fill`, `Clear`, `SetTile`, `GetTile`, `TryGetTile`, `IsSolid`, `WorldToTile`, `TileToWorld`, `GetWorldSize`) and ordered `TileLayer` stacks (`AddLayer`, `GetLayer`, `SetLayerTile`, `GetLayerTile`, `GetTileFlags`, `HasTileFlag`, per-layer `z_order`, `offset`, `visible`, `collidable`, `collision_layer`/`mask`), optional `tileset_def` (`ApplyTileset`), `solid_tiles`, `tile_flags`, and per-tile `tile_colors` fallback (`using TilemapComponent = Tilemap;` retained as compatibility alias).
+* `ComputeCardinalMask(map, x, y, match_tile_id)` and `ApplyAutotiling(&map, tileset)` resolve autotile variants across single-layer and multi-layer grids from an immutable snapshot so neighbor mutations do not cascade.
+* `RenderTilemap(map, origin)` renders visible layers sorted by `z_order` in a single `PrimitiveRenderer` batch (using `tileset_def->ComputeTileUV(...)` and per-tile `tint` when set) with zero per-frame heap allocations; `BakeTilemapColliders(map, origin)` greedily merges adjacent cells sharing matching layer/mask/flag/shape/trigger metadata (emitting individual rects for `kCustomBox` tiles).
 * For ECS entity attachment and automatic static `BoxCollider2DComponent` synchronization, see `engine::ecs::TilemapComponent` and `engine::ecs::TilemapSystem` in [ECS Subsystem](ecs.md).
 
-### D. Multi-Row `SpriteAnimation` (`REND-10`, `sprite_animation.h`)
-* Supports multi-row sprite sheets via `row` and `total_rows` in `GetFrameUVs(&uv_min, &uv_max)`.
+### D. Sprite Sampling, Pivots & Non-Uniform `SpriteAnimation` (`REND-10`, `texture.h`, `primitive_renderer.h`, `sprite_animation.h`)
+* **Pixel-Art Sampling (`texture.h`, `asset_manager.h`)**: Pass `TextureSpecification{filter = TextureFilter::kNearest, wrap = TextureWrap::kClampToEdge, generate_mips = false}` to `Texture2D::Create(path, spec)` or `AssetManager::GetTexture(path, spec)`. Non-default sampler variants occupy distinct cache keys and separate batch texture slots cleanly.
+* **Flipping & Pivots (`SpriteDrawParams`)**: Pass `SpriteDrawParams{uv_min, uv_max, pivot, rotation_radians, tint, flip_x, flip_y, anchor_at_pivot}` to `PrimitiveRenderer::DrawTexturedQuad(...)` or `RenderQueue::SubmitTexturedQuad(..., params, z)`.
+* **Uniform & Non-Uniform `SpriteAnimation`**: Supports both uniform multi-row sheets (`frame_count`, `row`, `total_rows`) and explicit `std::vector<SpriteFrame> frames` entries with custom `(uv_min, uv_max)`, per-frame `duration`, `flip_x`/`flip_y`, and `event_name` triggers recorded into `triggered_events` (`emit_unnamed_frame_events` optional).
 * Non-looping clips (`loop = false`) set `finished = true` and single-frame `just_finished = true` on completion, and can specify `next_clip` for automatic transitions driven by `engine::ecs::AnimationSystem` (see [ECS Subsystem](ecs.md)).
 
 ---
@@ -270,7 +276,8 @@ make tut-01           # demos/tutorials/01_hello_app (RenderQueue, SpriteAnimati
 make tut-04           # demos/tutorials/04_tilemap_and_lighting (TilemapSystem + LightRenderer2D)
 make tech-lighting    # demos/tech/lighting_postprocess (LightRenderer2D + PostProcessor)
 make tech-visuals     # demos/tech/visuals_audio (Material2D, Particles, Tilemap, Animation)
-make tech-ui-physics  # demos/tech/ui_camera_physics (Camera2D follow, shake, ScreenToWorld)
+make tech-ui-physics       # demos/tech/ui_camera_physics (Camera2D follow, shake, ScreenToWorld)
+make tech-sprites-tilemaps # demos/tech/sprites_tilemaps (Nearest/Flip/Pivot Sprites, Multi-Layer Tilemap, SceneSerializer)
 ```
 For automated headless testing:
 ```bash
@@ -279,6 +286,7 @@ For automated headless testing:
 ./build/demos/tech_lighting --frames 5
 ./build/demos/tech_visuals_audio --frames 5
 ./build/demos/tech_ui_camera_physics --frames 5
+./build/demos/tech_sprites_tilemaps --frames 5
 ```
 
-* **Related ADRs**: [ADR 0004 - Rendering Primitives & HAL](../adr/0004-rendering-primitives-and-hardware-abstraction.md), [ADR 0013 - Materials, Particles, Tilemaps & Miniaudio](../adr/0013-materials-particles-tilemaps-and-miniaudio.md), [ADR 0014 - Responsive UI, Physics Queries & Camera2D](../adr/0014-responsive-ui-physics-queries-and-camera2d.md), [ADR 0015 - Header Naming & ECS Wrapper Boundaries](../adr/0015-header-naming-and-ecs-wrapper-boundaries.md)
+* **Related ADRs**: [ADR 0004 - Rendering Primitives & HAL](../adr/0004-rendering-primitives-and-hardware-abstraction.md), [ADR 0013 - Materials, Particles, Tilemaps & Miniaudio](../adr/0013-materials-particles-tilemaps-and-miniaudio.md), [ADR 0014 - Responsive UI, Physics Queries & Camera2D](../adr/0014-responsive-ui-physics-queries-and-camera2d.md), [ADR 0015 - Header Naming & ECS Wrapper Boundaries](../adr/0015-header-naming-and-ecs-wrapper-boundaries.md), [ADR 0016 - Tileset Utilities & Sandboxed Lua Data Loader](../adr/0016-tileset-utilities-and-lua-data-loader.md)

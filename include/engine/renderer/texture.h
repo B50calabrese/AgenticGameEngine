@@ -13,13 +13,25 @@ namespace engine::renderer {
 enum class TextureFormat { None = 0, R8, RGB8, RGBA8 };
 
 /**
- * @brief Configuration specification for creating a Texture2D from memory.
+ * @brief Texture sampling filter mode.
+ */
+enum class TextureFilter { kLinear = 0, kNearest };
+
+/**
+ * @brief Texture coordinate wrap mode.
+ */
+enum class TextureWrap { kRepeat = 0, kClampToEdge };
+
+/**
+ * @brief Configuration specification for creating or loading a Texture2D.
  */
 struct TextureSpecification {
   std::uint32_t width = 1;
   std::uint32_t height = 1;
   TextureFormat format = TextureFormat::RGBA8;
   bool generate_mips = true;
+  TextureFilter filter = TextureFilter::kLinear;
+  TextureWrap wrap = TextureWrap::kRepeat;
 };
 
 /**
@@ -61,6 +73,12 @@ class Texture2D {
    * @brief Loads an image file from disk (PNG, JPG, BMP, TGA) into a GPU Texture2D.
    */
   static std::shared_ptr<Texture2D> Create(const std::string& path);
+
+  /**
+   * @brief Loads an image file from disk with explicit filter, wrap, and mipmap options.
+   */
+  static std::shared_ptr<Texture2D> Create(const std::string& path,
+                                           const TextureSpecification& options);
 };
 
 }  // namespace engine::renderer

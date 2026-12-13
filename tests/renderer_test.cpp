@@ -122,7 +122,15 @@ TEST(RenderQueueTest, SubmitAndClearManagesCommandCount) {
                    Color::Red(), 1.0f);
   queue.SubmitQuad(engine::math::Vector2(5.0f, 5.0f), engine::math::Vector2(10.0f, 10.0f),
                    Color::Blue(), 0.0f);
-  EXPECT_EQ(queue.GetCommandCount(), 2u);
+
+  engine::renderer::SpriteDrawParams params;
+  params.pivot = {0.5f, 0.0f};
+  params.flip_x = true;
+  params.flip_y = false;
+  params.anchor_at_pivot = true;
+  queue.SubmitTexturedQuad(engine::math::Vector2(2.0f, 3.0f), engine::math::Vector2(16.0f, 16.0f),
+                           nullptr, params, 2.0f);
+  EXPECT_EQ(queue.GetCommandCount(), 3u);
 
   queue.Clear();
   EXPECT_EQ(queue.GetCommandCount(), 0u);

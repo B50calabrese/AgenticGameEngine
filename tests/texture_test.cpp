@@ -1,5 +1,7 @@
 #include "engine/renderer/texture.h"
 
+#include "engine/core/asset_manager.h"
+
 #include <cstdint>
 
 #include <gtest/gtest.h>
@@ -7,8 +9,10 @@
 namespace {
 
 using engine::renderer::Texture2D;
+using engine::renderer::TextureFilter;
 using engine::renderer::TextureFormat;
 using engine::renderer::TextureSpecification;
+using engine::renderer::TextureWrap;
 
 TEST(Texture2DTest, SpecificationDefaultsAreValid) {
   TextureSpecification spec;
@@ -16,6 +20,37 @@ TEST(Texture2DTest, SpecificationDefaultsAreValid) {
   EXPECT_EQ(spec.height, 1u);
   EXPECT_EQ(spec.format, TextureFormat::RGBA8);
   EXPECT_TRUE(spec.generate_mips);
+  EXPECT_EQ(spec.filter, TextureFilter::kLinear);
+  EXPECT_EQ(spec.wrap, TextureWrap::kRepeat);
+}
+
+TEST(Texture2DTest, CreateWithNearestClampOptionsPreservesSpecification) {
+  TextureSpecification spec;
+  spec.width = 16;
+  spec.height = 16;
+  spec.generate_mips = false;
+  spec.filter = TextureFilter::kNearest;
+  spec.wrap = TextureWrap::kClampToEdge;
+
+  auto tex = Texture2D::Create(spec);
+  ASSERT_NE(tex, nullptr);
+  EXPECT_EQ(tex->GetSpecification().filter, TextureFilter::kNearest);
+  EXPECT_EQ(tex->GetSpecification().wrap, TextureWrap::kClampToEdge);
+  EXPECT_FALSE(tex->GetSpecification().generate_mips);
+
+  engine::core::AssetManager::Clear();
+  TextureSpecification nearest_opts;
+  nearest_opts.filter = TextureFilter::kNearest;
+  nearest_opts.wrap = TextureWrap::kClampToEdge;
+  nearest_opts.generate_mips = false;
+
+  auto t_linear = engine::core::AssetManager::GetTexture("missing_sampler_test.png");
+  auto t_nearest = engine::core::AssetManager::GetTexture("missing_sampler_test.png", nearest_opts);
+  ASSERT_NE(t_linear, nullptr);
+  ASSERT_NE(t_nearest, nullptr);
+  EXPECT_NE(t_linear.get(), t_nearest.get());
+  EXPECT_EQ(engine::core::AssetManager::GetCachedTextureCount(), 2u);
+  engine::core::AssetManager::Clear();
 }
 
 TEST(Texture2DTest, CreateFromSpecificationInitializesDimensions) {

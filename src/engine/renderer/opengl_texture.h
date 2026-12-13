@@ -12,6 +12,7 @@ class OpenGLTexture2D : public Texture2D {
  public:
   explicit OpenGLTexture2D(const TextureSpecification& specification);
   explicit OpenGLTexture2D(const std::string& path);
+  OpenGLTexture2D(const std::string& path, const TextureSpecification& options);
   ~OpenGLTexture2D() override;
 
   const TextureSpecification& GetSpecification() const override {

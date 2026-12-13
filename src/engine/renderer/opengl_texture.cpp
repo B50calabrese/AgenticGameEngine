@@ -58,6 +58,23 @@ std::uint32_t BytesPerPixel(TextureFormat format) {
   return 0;
 }
 
+#if defined(ENGINE_ENABLE_OPENGL) || defined(ENGINE_ENABLE_GLFW)
+GLint TextureMinFilterToOpenGL(TextureFilter filter, bool generate_mips) {
+  if (filter == TextureFilter::kNearest) {
+    return generate_mips ? GL_NEAREST_MIPMAP_NEAREST : GL_NEAREST;
+  }
+  return generate_mips ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR;
+}
+
+GLint TextureMagFilterToOpenGL(TextureFilter filter) {
+  return filter == TextureFilter::kNearest ? GL_NEAREST : GL_LINEAR;
+}
+
+GLint TextureWrapToOpenGL(TextureWrap wrap) {
+  return wrap == TextureWrap::kClampToEdge ? GL_CLAMP_TO_EDGE : GL_REPEAT;
+}
+#endif
+
 }  // namespace
 
 std::shared_ptr<Texture2D> Texture2D::Create(const TextureSpecification& specification) {
@@ -66,6 +83,11 @@ std::shared_ptr<Texture2D> Texture2D::Create(const TextureSpecification& specifi
 
 std::shared_ptr<Texture2D> Texture2D::Create(const std::string& path) {
   return std::make_shared<OpenGLTexture2D>(path);
+}
+
+std::shared_ptr<Texture2D> Texture2D::Create(const std::string& path,
+                                             const TextureSpecification& options) {
+  return std::make_shared<OpenGLTexture2D>(path, options);
 }
 
 OpenGLTexture2D::OpenGLTexture2D(const TextureSpecification& specification)
@@ -79,10 +101,12 @@ OpenGLTexture2D::OpenGLTexture2D(const TextureSpecification& specification)
   glBindTexture(GL_TEXTURE_2D, renderer_id_);
 
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER,
-                  specification_.generate_mips ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+                  TextureMinFilterToOpenGL(specification_.filter, specification_.generate_mips));
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER,
+                  TextureMagFilterToOpenGL(specification_.filter));
+  const GLint wrap_gl = TextureWrapToOpenGL(specification_.wrap);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrap_gl);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrap_gl);
 
   GLenum internal_format = TextureFormatToOpenGLInternal(specification_.format);
   GLenum data_format = TextureFormatToOpenGLData(specification_.format);
@@ -93,7 +117,11 @@ OpenGLTexture2D::OpenGLTexture2D(const TextureSpecification& specification)
 #endif
 }
 
-OpenGLTexture2D::OpenGLTexture2D(const std::string& path) : path_(path) {
+OpenGLTexture2D::OpenGLTexture2D(const std::string& path)
+    : OpenGLTexture2D(path, TextureSpecification{}) {}
+
+OpenGLTexture2D::OpenGLTexture2D(const std::string& path, const TextureSpecification& options)
+    : specification_(options), path_(path) {
   int width = 0;
   int height = 0;
   int channels = 0;
@@ -128,17 +156,22 @@ OpenGLTexture2D::OpenGLTexture2D(const std::string& path) : path_(path) {
     glGenTextures(1, &renderer_id_);
     glBindTexture(GL_TEXTURE_2D, renderer_id_);
 
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER,
+                    TextureMinFilterToOpenGL(specification_.filter, specification_.generate_mips));
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER,
+                    TextureMagFilterToOpenGL(specification_.filter));
+    const GLint wrap_gl = TextureWrapToOpenGL(specification_.wrap);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrap_gl);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrap_gl);
 
     GLenum internal_format = TextureFormatToOpenGLInternal(specification_.format);
     GLenum data_format = TextureFormatToOpenGLData(specification_.format);
     glTexImage2D(GL_TEXTURE_2D, 0, static_cast<GLint>(internal_format),
                  static_cast<GLsizei>(width_), static_cast<GLsizei>(height_), 0, data_format,
                  GL_UNSIGNED_BYTE, data);
-    glGenerateMipmap(GL_TEXTURE_2D);
+    if (specification_.generate_mips) {
+      glGenerateMipmap(GL_TEXTURE_2D);
+    }
 
     is_loaded_ = true;
   }

@@ -4,6 +4,7 @@
 #include "engine/math/matrix4.h"
 #include "engine/math/vector2.h"
 #include "engine/renderer/color.h"
+#include "engine/renderer/primitive_renderer.h"
 #include "engine/renderer/texture.h"
 
 #include <memory>
@@ -27,6 +28,10 @@ class RenderQueue {
                           const Color& tint = Color::White(), float z_index = 0.0f,
                           float rotation_radians = 0.0f);
 
+  void SubmitTexturedQuad(const engine::math::Vector2& position, const engine::math::Vector2& size,
+                          const std::shared_ptr<Texture2D>& texture, const SpriteDrawParams& params,
+                          float z_index = 0.0f);
+
   /**
    * @brief Sorts queued commands by Z-index and flushes them to PrimitiveRenderer.
    */
@@ -45,6 +50,8 @@ class RenderQueue {
     std::shared_ptr<Texture2D> texture;
     float z_index = 0.0f;
     float rotation_radians = 0.0f;
+    bool has_sprite_params = false;
+    SpriteDrawParams sprite_params;
   };
 
   std::vector<RenderCommandItem> commands_;

@@ -4,10 +4,12 @@
 #include "engine/math/vector2.h"
 #include "engine/renderer/color.h"
 #include "engine/renderer/texture.h"
+#include "engine/renderer/tileset.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <unordered_map>
 #include <unordered_set>
@@ -24,6 +26,26 @@ struct TileColliderRect {
   float y = 0.0f;
   float width = 0.0f;
   float height = 0.0f;
+  std::uint32_t collision_layer = 0x00000001u;
+  std::uint32_t collision_mask = 0xFFFFFFFFu;
+  std::uint32_t flags = TileFlagBits::kSolid;
+  TileCollisionShape collision_shape = TileCollisionShape::kFullBox;
+  bool is_trigger = false;
+};
+
+/**
+ * @brief Named tilemap layer with independent Z-order, offset, visibility, and
+ * collision filtering for multi-layer levels (ground, props, overhead, hazards).
+ */
+struct TileLayer {
+  std::string name;
+  std::vector<int> tiles;
+  engine::math::Vector2 offset{0.0f, 0.0f};
+  float z_order = 0.0f;
+  bool visible = true;
+  bool collidable = true;
+  std::uint32_t collision_layer = 0x00000001u;
+  std::uint32_t collision_mask = 0xFFFFFFFFu;
 };
 
 /**
@@ -45,6 +67,16 @@ struct Tilemap {
   int tileset_columns = 1;
   int tileset_rows = 1;
   std::unordered_map<int, Color> tile_colors;
+  std::unordered_map<int, std::uint32_t> tile_flags;
+  std::shared_ptr<Tileset> tileset_def = nullptr;
+  std::vector<TileLayer> layers;
+
+  /**
+   * @brief Synchronizes texture, atlas grid dimensions, `tile_size`,
+   * `solid_tiles`, `tile_flags`, and `tile_colors` from a loaded Tileset.
+   */
+  void ApplyTileset(const Tileset& def);
+  void ApplyTileset(const std::shared_ptr<Tileset>& def);
 
   bool InBounds(int x, int y) const {
     return x >= 0 && y >= 0 && x < width && y < height;
@@ -53,8 +85,21 @@ struct Tilemap {
   void Resize(int new_width, int new_height, int fill_tile = -1) {
     width = new_width > 0 ? new_width : 0;
     height = new_height > 0 ? new_height : 0;
-    tiles.assign(static_cast<std::size_t>(width * height), fill_tile);
+    const std::size_t cell_count = static_cast<std::size_t>(width * height);
+    tiles.assign(cell_count, fill_tile);
+    for (auto& layer : layers) {
+      layer.tiles.assign(cell_count, fill_tile);
+    }
   }
+
+  std::size_t AddLayer(const std::string& name, float z_order = 0.0f, bool collidable = true,
+                       int fill_tile = -1);
+  TileLayer* GetLayer(std::size_t index);
+  const TileLayer* GetLayer(std::size_t index) const;
+  void SetLayerTile(std::size_t layer_index, int x, int y, int tile_id);
+  int GetLayerTile(std::size_t layer_index, int x, int y) const;
+  std::uint32_t GetTileFlags(int tile_id) const;
+  bool HasTileFlag(int x, int y, std::uint32_t flag_bit) const;
 
   void Fill(int tile_id) {
     std::fill(tiles.begin(), tiles.end(), tile_id);
@@ -143,6 +188,20 @@ std::vector<TileColliderRect> BakeTilemapColliders(const Tilemap& map,
  * @brief Renders all non-empty tiles in a single PrimitiveRenderer batch.
  */
 void RenderTilemap(const Tilemap& map, const engine::math::Vector2& origin = {0.0f, 0.0f});
+
+/**
+ * @brief Computes the 4-bit AutotileMask for cell `(x, y)` by checking
+ * North (`y + 1`), East (`x + 1`), South (`y - 1`), and West (`x - 1`)
+ * neighbors matching `match_tile_id`.
+ */
+std::uint8_t ComputeCardinalMask(const Tilemap& map, int x, int y, int match_tile_id);
+
+/**
+ * @brief Resolves all cells matching base tiles in `tileset.autotile_rules`
+ * using a snapshot of the initial tile grid so neighbor updates do not cascade.
+ * @return Number of tile cells modified.
+ */
+std::size_t ApplyAutotiling(Tilemap* map, const Tileset& tileset);
 
 /**
  * @brief Compatibility wrapper around BakeTilemapColliders() and RenderTilemap().

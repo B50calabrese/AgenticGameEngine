@@ -102,6 +102,8 @@ add_library(engine STATIC
     src/engine/renderer/stb_image.cpp
     src/engine/renderer/stb_truetype.cpp
     src/engine/renderer/tilemap.cpp
+    src/engine/renderer/tileset.cpp
+    src/engine/renderer/tileset_loader.cpp
     src/engine/scripting/lua_state.cpp
     src/engine/scripting/script_system.cpp
     src/engine/serialization/project_manifest.cpp

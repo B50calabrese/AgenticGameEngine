@@ -467,32 +467,55 @@ void PrimitiveRenderer::DrawTexturedQuad(const engine::math::Vector2& position,
                                          const engine::math::Vector2& uv_min,
                                          const engine::math::Vector2& uv_max,
                                          float rotation_radians, const Color& tint) {
+  SpriteDrawParams params;
+  params.uv_min = uv_min;
+  params.uv_max = uv_max;
+  params.rotation_radians = rotation_radians;
+  params.tint = tint;
+  DrawTexturedQuad(position, size, texture, params);
+}
+
+void PrimitiveRenderer::DrawTexturedQuad(const engine::math::Vector2& position,
+                                         const engine::math::Vector2& size,
+                                         const std::shared_ptr<Texture2D>& texture,
+                                         const SpriteDrawParams& params) {
   if (s_data.index_count + 6 > kMaxIndices) {
     NextBatch();
   }
 
   float tex_index = GetOrAssignTextureSlot(texture);
 
-  float cx = position.x + size.x * 0.5f;
-  float cy = position.y + size.y * 0.5f;
-  float hw = size.x * 0.5f;
-  float hh = size.y * 0.5f;
+  const float px = params.anchor_at_pivot ? position.x : (position.x + size.x * params.pivot.x);
+  const float py = params.anchor_at_pivot ? position.y : (position.y + size.y * params.pivot.y);
+  const float left = -size.x * params.pivot.x;
+  const float right = size.x * (1.0f - params.pivot.x);
+  const float bottom = -size.y * params.pivot.y;
+  const float top = size.y * (1.0f - params.pivot.y);
 
-  float cos_r = std::cos(rotation_radians);
-  float sin_r = std::sin(rotation_radians);
+  const float cos_r = (params.rotation_radians != 0.0f) ? std::cos(params.rotation_radians) : 1.0f;
+  const float sin_r = (params.rotation_radians != 0.0f) ? std::sin(params.rotation_radians) : 0.0f;
 
-  float offsets[4][2] = {{-hw, -hh}, {hw, -hh}, {hw, hh}, {-hw, hh}};
-  float uvs[4][2] = {
-      {uv_min.x, uv_min.y}, {uv_max.x, uv_min.y}, {uv_max.x, uv_max.y}, {uv_min.x, uv_max.y}};
+  const float u0 = params.flip_x ? params.uv_max.x : params.uv_min.x;
+  const float u1 = params.flip_x ? params.uv_min.x : params.uv_max.x;
+  const float v0 = params.flip_y ? params.uv_max.y : params.uv_min.y;
+  const float v1 = params.flip_y ? params.uv_min.y : params.uv_max.y;
+
+  const float offsets[4][2] = {{left, bottom}, {right, bottom}, {right, top}, {left, top}};
+  const float uvs[4][2] = {{u0, v0}, {u1, v0}, {u1, v1}, {u0, v1}};
 
   for (int i = 0; i < 4; ++i) {
-    float rx = (rotation_radians != 0.0f) ? (cx + offsets[i][0] * cos_r - offsets[i][1] * sin_r)
-                                          : (cx + offsets[i][0]);
-    float ry = (rotation_radians != 0.0f) ? (cy + offsets[i][0] * sin_r + offsets[i][1] * cos_r)
-                                          : (cy + offsets[i][1]);
+    const float rx = (params.rotation_radians != 0.0f)
+                         ? (px + offsets[i][0] * cos_r - offsets[i][1] * sin_r)
+                         : (px + offsets[i][0]);
+    const float ry = (params.rotation_radians != 0.0f)
+                         ? (py + offsets[i][0] * sin_r + offsets[i][1] * cos_r)
+                         : (py + offsets[i][1]);
 
     s_data.vertex_buffer_cpu.push_back(
-        {{rx, ry}, {tint.r, tint.g, tint.b, tint.a}, {uvs[i][0], uvs[i][1]}, tex_index});
+        {{rx, ry},
+         {params.tint.r, params.tint.g, params.tint.b, params.tint.a},
+         {uvs[i][0], uvs[i][1]},
+         tex_index});
   }
 
   s_data.index_count += 6;

@@ -1,6 +1,8 @@
 #include "engine/audio/audio_engine.h"
 #include "engine/ecs/components.h"
+#include "engine/ecs/hierarchy.h"
 #include "engine/ecs/registry.h"
+#include "engine/ecs/tilemap_component.h"
 #include "engine/serialization/project_manifest.h"
 #include "engine/serialization/save_state.h"
 #include "engine/serialization/scene_serializer.h"
@@ -126,6 +128,165 @@ TEST(SceneSerializerTest, RoundTripAllComponents) {
   const auto& hp = dst.GetComponent<engine::ecs::HealthComponent>(first);
   EXPECT_FLOAT_EQ(hp.hp, 75.0f);
   EXPECT_FLOAT_EQ(hp.max_hp, 120.0f);
+
+  std::filesystem::remove(tmp_path);
+}
+
+TEST(SerializationTest, SceneSerializerRoundTripsTilemapMultiClipSpritesAndHierarchy) {
+  const auto tmp_path =
+      (std::filesystem::temp_directory_path() / "age_full_roundtrip.scene").string();
+
+  engine::ecs::Registry src;
+  const auto world_root = src.CreateEntity();
+  src.AddComponent<engine::ecs::TagComponent>(world_root, "WorldRoot");
+  src.AddComponent<engine::ecs::Transform2DComponent>(world_root,
+                                                      engine::math::Vector2(100.0f, 50.0f));
+
+  const auto map_ent = src.CreateEntity();
+  src.AddComponent<engine::ecs::TagComponent>(map_ent, "LevelMap");
+  src.AddComponent<engine::ecs::Transform2DComponent>(map_ent, engine::math::Vector2(16.0f, 8.0f));
+  ASSERT_TRUE(engine::ecs::Hierarchy::SetParent(src, map_ent, world_root));
+
+  auto& tm = src.AddComponent<engine::ecs::TilemapComponent>(map_ent);
+  tm.offset = {4.0f, 2.0f};
+  tm.visible = true;
+  tm.collider_layer = 0x4u;
+  tm.collider_mask = 0x3u;
+  tm.map.tile_size = 16.0f;
+  tm.map.tileset_columns = 4;
+  tm.map.tileset_rows = 2;
+  tm.map.Resize(3, 2, -1);
+  tm.map.solid_tiles.insert(1);
+  tm.map.tile_flags[1] = engine::renderer::TileFlagBits::kSolid;
+  tm.map.tile_flags[2] = engine::renderer::TileFlagBits::kTrigger;
+  tm.map.tile_colors[1] = engine::renderer::Color(0.5f, 0.25f, 0.75f, 1.0f);
+  const std::size_t ground = tm.map.AddLayer("ground", 0.0f, true);
+  tm.map.SetLayerTile(ground, 0, 0, 1);
+  tm.map.SetLayerTile(ground, 1, 0, 1);
+  const std::size_t triggers = tm.map.AddLayer("triggers", 1.0f, true);
+  tm.map.SetLayerTile(triggers, 2, 1, 2);
+  engine::ecs::TransformHierarchySystem::Update(src);
+  ASSERT_EQ(engine::ecs::TilemapSystem::SyncAllDirtyColliders(src), 2u);
+
+  const auto hero = src.CreateEntity();
+  src.AddComponent<engine::ecs::TagComponent>(hero, "Hero");
+  src.AddComponent<engine::ecs::Transform2DComponent>(hero, engine::math::Vector2(24.0f, 32.0f));
+  ASSERT_TRUE(engine::ecs::Hierarchy::SetParent(src, hero, world_root));
+  auto& bc = src.AddComponent<engine::ecs::BoxCollider2DComponent>(hero);
+  bc.layer = 0x8u;
+  bc.mask = 0x6u;
+
+  auto& sp = src.AddComponent<engine::ecs::SpriteComponent>(hero);
+  sp.flip_x = true;
+  sp.flip_y = false;
+  sp.pivot = {0.25f, 0.0f};
+  sp.current_clip = "attack";
+  engine::renderer::SpriteAnimation attack;
+  attack.loop = false;
+  attack.next_clip = "idle";
+  attack.flip_x = true;
+  attack.frames = {
+      {{0.0f, 0.0f}, {0.5f, 1.0f}, 0.08f, "slash"},
+      {{0.5f, 0.0f}, {1.0f, 1.0f}, 0.12f, ""},
+  };
+  sp.clips["attack"] = attack;
+  sp.animation = attack;
+
+  ASSERT_TRUE(engine::serialization::SceneSerializer::Save(tmp_path, src));
+
+  engine::ecs::Registry dst;
+  ASSERT_TRUE(engine::serialization::SceneSerializer::Load(tmp_path, dst));
+
+  // Locate restored named entities (baked colliders were excluded on Save and regenerated on Load)
+  engine::ecs::EntityId dst_root = engine::ecs::kNullEntity;
+  engine::ecs::EntityId dst_map = engine::ecs::kNullEntity;
+  engine::ecs::EntityId dst_hero = engine::ecs::kNullEntity;
+  int tagged_count = 0;
+  dst.GetView<engine::ecs::TagComponent>().Each(
+      [&](engine::ecs::EntityId eid, const engine::ecs::TagComponent& tag) {
+        ++tagged_count;
+        if (tag.tag == "WorldRoot") {
+          dst_root = eid;
+        } else if (tag.tag == "LevelMap") {
+          dst_map = eid;
+        } else if (tag.tag == "Hero") {
+          dst_hero = eid;
+        }
+      });
+  EXPECT_EQ(tagged_count, 3);
+  ASSERT_NE(dst_root, engine::ecs::kNullEntity);
+  ASSERT_NE(dst_map, engine::ecs::kNullEntity);
+  ASSERT_NE(dst_hero, engine::ecs::kNullEntity);
+
+  EXPECT_EQ(engine::ecs::Hierarchy::GetParent(dst, dst_map), dst_root);
+  EXPECT_EQ(engine::ecs::Hierarchy::GetParent(dst, dst_hero), dst_root);
+  const auto& hero_world = dst.GetComponent<engine::ecs::WorldTransform2DComponent>(dst_hero);
+  EXPECT_FLOAT_EQ(hero_world.position.x, 124.0f);
+  EXPECT_FLOAT_EQ(hero_world.position.y, 82.0f);
+
+  const auto& dst_sp = dst.GetComponent<engine::ecs::SpriteComponent>(dst_hero);
+  EXPECT_TRUE(dst_sp.flip_x);
+  EXPECT_FLOAT_EQ(dst_sp.pivot.x, 0.25f);
+  EXPECT_FLOAT_EQ(dst_sp.pivot.y, 0.0f);
+  EXPECT_EQ(dst_sp.current_clip, "attack");
+  ASSERT_EQ(dst_sp.clips.count("attack"), 1u);
+  const auto& restored_attack = dst_sp.clips.at("attack");
+  EXPECT_FALSE(restored_attack.loop);
+  EXPECT_EQ(restored_attack.next_clip, "idle");
+  EXPECT_TRUE(restored_attack.flip_x);
+  ASSERT_EQ(restored_attack.frames.size(), 2u);
+  EXPECT_EQ(restored_attack.frames[0].event_name, "slash");
+  EXPECT_FLOAT_EQ(restored_attack.frames[0].duration, 0.08f);
+
+  const auto& dst_bc = dst.GetComponent<engine::ecs::BoxCollider2DComponent>(dst_hero);
+  EXPECT_EQ(dst_bc.layer, 0x8u);
+  EXPECT_EQ(dst_bc.mask, 0x6u);
+
+  const auto& dst_tm = dst.GetComponent<engine::ecs::TilemapComponent>(dst_map);
+  EXPECT_FLOAT_EQ(dst_tm.offset.x, 4.0f);
+  EXPECT_EQ(dst_tm.collider_layer, 0x4u);
+  EXPECT_EQ(dst_tm.collider_mask, 0x3u);
+  ASSERT_EQ(dst_tm.map.layers.size(), 2u);
+  EXPECT_EQ(dst_tm.map.GetLayerTile(0, 0, 0), 1);
+  EXPECT_EQ(dst_tm.map.GetLayerTile(1, 2, 1), 2);
+  // Baked colliders regenerated at parent(100,50) + map(16,8) + offset(4,2) = (120, 60)
+  ASSERT_EQ(dst_tm.baked_collider_entities.size(), 2u);
+  const auto& baked0_tf =
+      dst.GetComponent<engine::ecs::Transform2DComponent>(dst_tm.baked_collider_entities[0]);
+  EXPECT_FLOAT_EQ(baked0_tf.position.x, 120.0f);
+  EXPECT_FLOAT_EQ(baked0_tf.position.y, 60.0f);
+  EXPECT_FALSE(dst_tm.colliders_dirty);
+
+  std::filesystem::remove(tmp_path);
+}
+
+TEST(SerializationTest, SceneSerializerLoadsLegacyFormatWithSensibleDefaults) {
+  const auto tmp_path = (std::filesystem::temp_directory_path() / "age_legacy.scene").string();
+  engine::serialization::SaveState legacy;
+  legacy.SetInt("count", 1);
+  legacy.SetString("e0.tag", "LegacyHero");
+  legacy.SetBool("e0.has_sp", true);
+  legacy.SetFloat("e0.sw", 40.0f);
+  legacy.SetFloat("e0.sh", 40.0f);
+  legacy.SetInt("e0.af", 4);
+  legacy.SetFloat("e0.afps", 10.0f);
+  legacy.SetBool("e0.has_bc", true);
+  legacy.SetFloat("e0.cw", 20.0f);
+  legacy.SetFloat("e0.ch", 20.0f);
+  ASSERT_TRUE(legacy.SaveToFile(tmp_path));
+
+  engine::ecs::Registry dst;
+  engine::ecs::EntityId first = engine::ecs::kNullEntity;
+  ASSERT_TRUE(engine::serialization::SceneSerializer::Load(tmp_path, dst, &first));
+  ASSERT_NE(first, engine::ecs::kNullEntity);
+  const auto& sp = dst.GetComponent<engine::ecs::SpriteComponent>(first);
+  EXPECT_FALSE(sp.flip_x);
+  EXPECT_FLOAT_EQ(sp.pivot.x, 0.5f);
+  EXPECT_EQ(sp.animation.frame_count, 4);
+  EXPECT_FLOAT_EQ(sp.animation.fps, 10.0f);
+  const auto& bc = dst.GetComponent<engine::ecs::BoxCollider2DComponent>(first);
+  EXPECT_EQ(bc.layer, 0x00000001u);
+  EXPECT_EQ(bc.mask, 0xFFFFFFFFu);
 
   std::filesystem::remove(tmp_path);
 }

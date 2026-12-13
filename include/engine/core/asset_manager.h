@@ -37,6 +37,13 @@ class AssetManager {
   static std::shared_ptr<engine::renderer::Texture2D> GetTexture(const std::string& path);
 
   /**
+   * @brief Returns a cached Texture2D for `path` with explicit sampling/wrap
+   * options, keying non-default options separately in the cache.
+   */
+  static std::shared_ptr<engine::renderer::Texture2D> GetTexture(
+      const std::string& path, const engine::renderer::TextureSpecification& options);
+
+  /**
    * @brief Registers an already-created Texture2D under `key` (useful for
    * procedural textures and tests).
    */

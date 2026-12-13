@@ -19,6 +19,7 @@ Architecture Decision Records capture important technical and design decisions, 
 * [0013 - 2D Materials, Pooled Particles, Greedy Tilemaps, Multi-Row Animation & Miniaudio Mixer](0013-materials-particles-tilemaps-and-miniaudio.md)
 * [0014 - Responsive UI Widgets, Physics Layers & Spatial Queries, and Camera2D](0014-responsive-ui-physics-queries-and-camera2d.md)
 * [0015 - Public Header Naming Taxonomy & ECS Wrapper Boundaries](0015-header-naming-and-ecs-wrapper-boundaries.md)
+* [0016 - Tileset Utilities & Sandboxed Lua Data Loader](0016-tileset-utilities-and-lua-data-loader.md)
 
 ## ADR Workflow
 

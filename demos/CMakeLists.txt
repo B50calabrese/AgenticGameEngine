@@ -19,6 +19,11 @@ add_executable(tech_ui_camera_physics
 )
 target_link_libraries(tech_ui_camera_physics PRIVATE engine::engine)
 
+add_executable(tech_sprites_tilemaps
+    tech/sprites_tilemaps/main.cpp
+)
+target_link_libraries(tech_sprites_tilemaps PRIVATE engine::engine)
+
 # -----------------------------------------------------------------------------
 # 2. Guided Tutorial Demos (Paired 1:1 with docs/tutorials/)
 # -----------------------------------------------------------------------------
