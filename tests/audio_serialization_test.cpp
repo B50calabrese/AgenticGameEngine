@@ -33,6 +33,48 @@ TEST(AudioEngineTest, InitializeLoadAndMusicLifecycle) {
   EXPECT_FALSE(engine::audio::AudioEngine::IsInitialized());
 }
 
+TEST(AudioEngineTest, PreDecodedDeduplicationOverlappingPlaybackAndShutdown) {
+  ASSERT_TRUE(engine::audio::AudioEngine::Initialize());
+  EXPECT_EQ(engine::audio::AudioEngine::GetActiveVoiceCount(), 0u);
+
+  const auto sfx1 = engine::audio::AudioEngine::LoadSound("sfx/predecode_test_click.wav");
+  const auto sfx2 = engine::audio::AudioEngine::LoadSound("sfx/predecode_test_click.wav");
+  ASSERT_TRUE(sfx1.IsValid());
+  EXPECT_EQ(sfx1.id, sfx2.id);
+
+  const auto empty = engine::audio::AudioEngine::LoadSound("");
+  EXPECT_FALSE(empty.IsValid());
+
+  // Safe no-op on invalid handle
+  engine::audio::AudioEngine::PlaySfx(engine::audio::SoundHandle{0}, 1.0f, 1.0f);
+  engine::audio::AudioEngine::PlaySfx(engine::audio::SoundHandle{99999}, 1.0f, 1.0f);
+  EXPECT_EQ(engine::audio::AudioEngine::GetActiveVoiceCount(), 0u);
+
+  // Overlapping playback reuses pre-decoded voice pool cleanly
+  engine::audio::AudioEngine::SetMasterVolume(0.0f);
+  EXPECT_FLOAT_EQ(engine::audio::AudioEngine::GetMasterVolume(), 0.0f);
+
+  for (int i = 0; i < 4; ++i) {
+    engine::audio::AudioEngine::PlaySfx(sfx1, 2.5f, 0.1f + static_cast<float>(i));
+  }
+  const std::size_t active_four = engine::audio::AudioEngine::GetActiveVoiceCount();
+  EXPECT_GE(active_four, 1u);
+  EXPECT_LE(active_four, 4u);
+
+  // Stress overlapping beyond pool size (8) to exercise round-robin voice stealing
+  for (int i = 0; i < 12; ++i) {
+    engine::audio::AudioEngine::PlaySfx(sfx1, 0.5f, 1.0f);
+  }
+  EXPECT_LE(engine::audio::AudioEngine::GetActiveVoiceCount(), 8u);
+
+  engine::audio::AudioEngine::Shutdown();
+  EXPECT_FALSE(engine::audio::AudioEngine::IsInitialized());
+  EXPECT_EQ(engine::audio::AudioEngine::GetActiveVoiceCount(), 0u);
+
+  // Post-shutdown PlaySfx must be a safe no-op
+  engine::audio::AudioEngine::PlaySfx(sfx1, 1.0f, 1.0f);
+}
+
 TEST(SaveStateTest, RoundTripStringSerialization) {
   engine::serialization::SaveState save;
   save.SetInt("gold", 250);

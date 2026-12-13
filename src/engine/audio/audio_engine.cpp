@@ -4,6 +4,7 @@
 #include "engine/core/log.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
@@ -18,6 +19,17 @@ namespace engine::audio {
 namespace {
 
 constexpr float kTwoPi = 6.28318530718f;
+constexpr std::size_t kVoicesPerSound = 8;
+
+struct LoadedSound {
+  std::string source_path;
+  std::string resolved_path;
+  ma_sound prototype{};
+  bool prototype_loaded = false;
+  std::array<std::unique_ptr<ma_sound>, kVoicesPerSound> voices;
+  std::size_t voice_count = 0;
+  std::size_t next_steal_index = 0;
+};
 
 struct AudioState {
   bool initialized = false;
@@ -29,12 +41,12 @@ struct AudioState {
   bool music_loaded = false;
   std::string current_music_path;
   std::uint32_t next_handle_id = 1;
-  std::unordered_map<std::uint32_t, std::string> loaded_sounds;
+  std::unordered_map<std::uint32_t, std::unique_ptr<LoadedSound>> loaded_sounds;
+  std::unordered_map<std::string, std::uint32_t> path_to_handle;
 
   ma_context null_context{};
   ma_engine engine{};
   ma_sound music_sound{};
-  std::vector<std::unique_ptr<ma_sound>> active_voices;
 };
 
 AudioState& GetState() {
@@ -105,20 +117,29 @@ void GenerateSynthMusicWav(const std::string& path) {
   WriteWavFile(path, samples, kSampleRate);
 }
 
-void ReapFinishedVoices(AudioState& s) {
-  s.active_voices.erase(std::remove_if(s.active_voices.begin(), s.active_voices.end(),
-                                       [](const std::unique_ptr<ma_sound>& voice) {
-                                         if (!voice) {
-                                           return true;
-                                         }
-                                         if (ma_sound_at_end(voice.get()) == MA_TRUE ||
-                                             ma_sound_is_playing(voice.get()) == MA_FALSE) {
-                                           ma_sound_uninit(voice.get());
-                                           return true;
-                                         }
-                                         return false;
-                                       }),
-                        s.active_voices.end());
+void UninitLoadedSound(LoadedSound* sound) {
+  if (sound == nullptr) {
+    return;
+  }
+  for (std::size_t i = 0; i < sound->voice_count; ++i) {
+    if (sound->voices[i]) {
+      ma_sound_stop(sound->voices[i].get());
+      ma_sound_uninit(sound->voices[i].get());
+      sound->voices[i].reset();
+    }
+  }
+  sound->voice_count = 0;
+  if (sound->prototype_loaded) {
+    ma_sound_uninit(&sound->prototype);
+    sound->prototype_loaded = false;
+  }
+}
+
+bool IsVoiceActive(const ma_sound* voice) {
+  if (voice == nullptr) {
+    return false;
+  }
+  return ma_sound_is_playing(voice) == MA_TRUE && ma_sound_at_end(voice) == MA_FALSE;
 }
 
 }  // namespace
@@ -165,14 +186,14 @@ void AudioEngine::Shutdown() {
   }
 
   StopMusic();
-  for (auto& voice : s.active_voices) {
-    if (voice) {
-      ma_sound_uninit(voice.get());
-    }
+  for (auto& [id, sound] : s.loaded_sounds) {
+    (void)id;
+    UninitLoadedSound(sound.get());
   }
-  s.active_voices.clear();
   s.loaded_sounds.clear();
+  s.path_to_handle.clear();
   s.current_music_path.clear();
+  s.next_handle_id = 1;
 
   ma_engine_uninit(&s.engine);
   if (s.has_null_context) {
@@ -194,8 +215,52 @@ SoundHandle AudioEngine::LoadSound(const std::string& path) {
   if (!s.initialized || path.empty()) {
     return SoundHandle{0};
   }
+
+  const auto existing = s.path_to_handle.find(path);
+  if (existing != s.path_to_handle.end()) {
+    return SoundHandle{existing->second};
+  }
+
   const std::uint32_t id = s.next_handle_id++;
-  s.loaded_sounds[id] = path;
+  std::string play_path = path;
+  if (!std::filesystem::exists(play_path)) {
+    play_path =
+        (std::filesystem::temp_directory_path() / ("age_sfx_" + std::to_string(id) + ".wav"))
+            .string();
+    if (!std::filesystem::exists(play_path)) {
+      const float freq = 440.0f + static_cast<float>((id % 5) * 110);
+      GenerateSynthSfxWav(play_path, freq, 0.14f);
+    }
+  }
+
+  auto entry = std::make_unique<LoadedSound>();
+  entry->source_path = path;
+  entry->resolved_path = play_path;
+
+  // Pre-decode the entire SFX buffer once on load so PlaySfx performs zero file I/O.
+  const ma_result proto_res = ma_sound_init_from_file(
+      &s.engine, play_path.c_str(), MA_SOUND_FLAG_DECODE, nullptr, nullptr, &entry->prototype);
+  if (proto_res != MA_SUCCESS) {
+    ENGINE_LOG_WARN("[AudioEngine] Failed to decode SFX: " + play_path);
+    return SoundHandle{0};
+  }
+  entry->prototype_loaded = true;
+
+  for (std::size_t i = 0; i < kVoicesPerSound; ++i) {
+    auto voice = std::make_unique<ma_sound>();
+    const ma_result copy_res =
+        ma_sound_init_copy(&s.engine, &entry->prototype, 0, nullptr, voice.get());
+    if (copy_res != MA_SUCCESS) {
+      ENGINE_LOG_WARN("[AudioEngine] Failed to create pooled voice for SFX: " + play_path);
+      UninitLoadedSound(entry.get());
+      return SoundHandle{0};
+    }
+    entry->voices[i] = std::move(voice);
+    entry->voice_count = i + 1;
+  }
+
+  s.path_to_handle[path] = id;
+  s.loaded_sounds[id] = std::move(entry);
   return SoundHandle{id};
 }
 
@@ -205,35 +270,30 @@ void AudioEngine::PlaySfx(SoundHandle handle, float volume, float pitch) {
     return;
   }
   auto it = s.loaded_sounds.find(handle.id);
-  if (it == s.loaded_sounds.end()) {
+  if (it == s.loaded_sounds.end() || !it->second || it->second->voice_count == 0) {
     return;
   }
 
-  ReapFinishedVoices(s);
-
-  std::string play_path = it->second;
-  if (!std::filesystem::exists(play_path)) {
-    play_path =
-        (std::filesystem::temp_directory_path() / ("age_sfx_" + std::to_string(handle.id) + ".wav"))
-            .string();
-    if (!std::filesystem::exists(play_path)) {
-      const float freq = 440.0f + static_cast<float>((handle.id % 5) * 110);
-      GenerateSynthSfxWav(play_path, freq, 0.14f);
+  LoadedSound& sound = *it->second;
+  ma_sound* chosen_voice = nullptr;
+  for (std::size_t i = 0; i < sound.voice_count; ++i) {
+    ma_sound* candidate = sound.voices[i].get();
+    if (!IsVoiceActive(candidate)) {
+      chosen_voice = candidate;
+      break;
     }
   }
 
-  auto voice = std::make_unique<ma_sound>();
-  const ma_result res = ma_sound_init_from_file(&s.engine, play_path.c_str(), MA_SOUND_FLAG_DECODE,
-                                                nullptr, nullptr, voice.get());
-  if (res != MA_SUCCESS) {
-    ENGINE_LOG_WARN("[AudioEngine] Failed to decode SFX: " + play_path);
-    return;
+  if (chosen_voice == nullptr) {
+    chosen_voice = sound.voices[sound.next_steal_index].get();
+    sound.next_steal_index = (sound.next_steal_index + 1) % sound.voice_count;
   }
 
-  ma_sound_set_volume(voice.get(), std::clamp(volume, 0.0f, 2.0f));
-  ma_sound_set_pitch(voice.get(), std::clamp(pitch, 0.25f, 4.0f));
-  ma_sound_start(voice.get());
-  s.active_voices.push_back(std::move(voice));
+  ma_sound_stop(chosen_voice);
+  ma_sound_seek_to_pcm_frame(chosen_voice, 0);
+  ma_sound_set_volume(chosen_voice, std::clamp(volume, 0.0f, 2.0f));
+  ma_sound_set_pitch(chosen_voice, std::clamp(pitch, 0.25f, 4.0f));
+  ma_sound_start(chosen_voice);
 }
 
 bool AudioEngine::PlayMusic(const std::string& path, bool loop, float volume) {
@@ -305,11 +365,23 @@ float AudioEngine::GetMasterVolume() {
 }
 
 std::size_t AudioEngine::GetActiveVoiceCount() {
-  auto& s = GetState();
-  if (s.initialized) {
-    ReapFinishedVoices(s);
+  const auto& s = GetState();
+  if (!s.initialized) {
+    return 0;
   }
-  return s.active_voices.size();
+  std::size_t active = 0;
+  for (const auto& [id, sound] : s.loaded_sounds) {
+    (void)id;
+    if (!sound) {
+      continue;
+    }
+    for (std::size_t i = 0; i < sound->voice_count; ++i) {
+      if (IsVoiceActive(sound->voices[i].get())) {
+        ++active;
+      }
+    }
+  }
+  return active;
 }
 
 bool AudioEngine::IsUsingNullBackend() {
