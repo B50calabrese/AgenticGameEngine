@@ -9,6 +9,10 @@ void SaveState::SetInt(const std::string& key, int value) {
   entries_[key] = std::to_string(value);
 }
 
+void SaveState::SetUint32(const std::string& key, std::uint32_t value) {
+  entries_[key] = std::to_string(value);
+}
+
 void SaveState::SetFloat(const std::string& key, float value) {
   entries_[key] = std::to_string(value);
 }
@@ -18,7 +22,13 @@ void SaveState::SetBool(const std::string& key, bool value) {
 }
 
 void SaveState::SetString(const std::string& key, const std::string& value) {
-  entries_[key] = value;
+  std::string sanitized = value;
+  for (char& ch : sanitized) {
+    if (ch == '\r' || ch == '\n') {
+      ch = ' ';
+    }
+  }
+  entries_[key] = std::move(sanitized);
 }
 
 int SaveState::GetInt(const std::string& key, int default_val) const {
@@ -28,6 +38,19 @@ int SaveState::GetInt(const std::string& key, int default_val) const {
   }
   try {
     return std::stoi(it->second);
+  } catch (...) {
+    return default_val;
+  }
+}
+
+std::uint32_t SaveState::GetUint32(const std::string& key, std::uint32_t default_val) const {
+  auto it = entries_.find(key);
+  if (it == entries_.end()) {
+    return default_val;
+  }
+  try {
+    const unsigned long parsed = std::stoul(it->second);
+    return static_cast<std::uint32_t>(parsed);
   } catch (...) {
     return default_val;
   }
