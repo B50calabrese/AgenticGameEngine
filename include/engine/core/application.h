@@ -1,6 +1,8 @@
 #ifndef ENGINE_CORE_APPLICATION_H_
 #define ENGINE_CORE_APPLICATION_H_
 
+#include "engine/core/scene.h"
+#include "engine/core/timestep.h"
 #include "engine/platform/window.h"
 #include "engine/renderer/color.h"
 
@@ -18,11 +20,16 @@ struct AppConfig {
   bool enable_audio = false;
   int max_frames = -1;  // -1 = run until closed
   engine::renderer::Color clear_color{0.08f, 0.10f, 0.14f, 1.0f};
+  float fixed_dt = 1.0f / 60.0f;      // <= 0 disables fixed-step updates
+  float max_frame_dt = 0.25f;         // Clamp frame dt to prevent spiral-of-death
+  int max_fixed_steps_per_frame = 8;  // Cap catch-up steps per frame
+  bool auto_update_scene_manager = true;
 };
 
 /**
  * @brief Lightweight RAII application runner handling window creation,
- * subsystem initialization/shutdown, and the main frame loop.
+ * subsystem initialization/shutdown, deterministic fixed-timestep stepping,
+ * and optional SceneManager lifecycle integration.
  */
 class Application {
  public:
@@ -34,6 +41,9 @@ class Application {
 
  protected:
   virtual void OnInit() {}
+  virtual void OnFixedUpdate(float fixed_dt) {
+    (void)fixed_dt;
+  }
   virtual void OnUpdate(float dt) {
     (void)dt;
   }
@@ -43,6 +53,15 @@ class Application {
   }
   virtual void OnShutdown() {}
 
+  SceneManager& EnableSceneManager();
+  void AttachSceneManager(SceneManager* manager);
+
+  SceneManager* GetSceneManager() const {
+    return active_scene_manager_;
+  }
+  float GetFixedInterpolationAlpha() const {
+    return fixed_accumulator_.GetAlpha();
+  }
   engine::platform::Window* GetWindow() const {
     return window_.get();
   }
@@ -53,6 +72,9 @@ class Application {
  private:
   AppConfig config_;
   std::unique_ptr<engine::platform::Window> window_;
+  FixedTimestepAccumulator fixed_accumulator_;
+  std::unique_ptr<SceneManager> owned_scene_manager_;
+  SceneManager* active_scene_manager_ = nullptr;
 };
 
 }  // namespace engine::core

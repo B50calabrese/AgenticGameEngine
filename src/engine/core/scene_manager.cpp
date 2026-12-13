@@ -25,6 +25,12 @@ bool SceneManager::SwitchTo(const std::string& name) {
   return true;
 }
 
+void SceneManager::FixedUpdate(Timestep fixed_dt) {
+  if (current_scene_ != nullptr) {
+    current_scene_->OnFixedUpdate(fixed_dt);
+  }
+}
+
 void SceneManager::Update(Timestep dt) {
   if (current_scene_ != nullptr) {
     current_scene_->OnUpdate(dt);
@@ -35,6 +41,19 @@ void SceneManager::Render() {
   if (current_scene_ != nullptr) {
     current_scene_->OnRender();
   }
+}
+
+void SceneManager::Shutdown() {
+  if (current_scene_ != nullptr) {
+    current_scene_->OnExit();
+  }
+  current_scene_ = nullptr;
+  current_name_.clear();
+  scenes_.clear();
+}
+
+bool SceneManager::HasScene(const std::string& name) const {
+  return scenes_.find(name) != scenes_.end();
 }
 
 }  // namespace engine::core

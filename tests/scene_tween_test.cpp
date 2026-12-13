@@ -1,5 +1,9 @@
+#include "engine/core/clock.h"
 #include "engine/core/easing.h"
 #include "engine/core/scene.h"
+#include "engine/core/timestep.h"
+
+#include <limits>
 
 #include <gtest/gtest.h>
 
@@ -14,6 +18,10 @@ class MockScene : public Scene {
   void OnExit() override {
     ++exit_count;
   }
+  void OnFixedUpdate(Timestep fixed_dt) override {
+    ++fixed_count;
+    total_fixed_dt += fixed_dt.GetSeconds();
+  }
   void OnUpdate(Timestep dt) override {
     total_dt += dt.GetSeconds();
   }
@@ -23,7 +31,9 @@ class MockScene : public Scene {
 
   int enter_count = 0;
   int exit_count = 0;
+  int fixed_count = 0;
   int render_count = 0;
+  float total_fixed_dt = 0.0f;
   float total_dt = 0.0f;
 };
 
@@ -69,6 +79,96 @@ TEST(SceneManagerTest, TransitionsAndLifecycleHooks) {
   EXPECT_EQ(menu_ptr->exit_count, 1);
   EXPECT_EQ(game_ptr->enter_count, 1);
   EXPECT_EQ(manager.GetCurrentSceneName(), "game");
+}
+
+TEST(SceneManagerTest, FixedUpdateAndShutdownLifecycle) {
+  SceneManager manager;
+  auto game = std::make_unique<MockScene>();
+  MockScene* game_ptr = game.get();
+
+  EXPECT_FALSE(manager.HasScene("game"));
+  manager.RegisterScene("game", std::move(game));
+  EXPECT_TRUE(manager.HasScene("game"));
+
+  ASSERT_TRUE(manager.SwitchTo("game"));
+  manager.FixedUpdate(Timestep(1.0f / 60.0f));
+  manager.FixedUpdate(Timestep(1.0f / 60.0f));
+  EXPECT_EQ(game_ptr->fixed_count, 2);
+  EXPECT_NEAR(game_ptr->total_fixed_dt, 2.0f / 60.0f, 1e-5f);
+
+  manager.Shutdown();
+  EXPECT_EQ(manager.GetCurrentScene(), nullptr);
+  EXPECT_TRUE(manager.GetCurrentSceneName().empty());
+  EXPECT_FALSE(manager.HasScene("game"));
+}
+
+TEST(FixedTimestepAccumulatorTest, SubStepAccumulationAndInterpolationAlpha) {
+  FixedTimestepAccumulator acc;
+  acc.fixed_dt = 1.0f / 60.0f;
+  acc.max_frame_dt = 0.25f;
+  acc.max_steps_per_frame = 8;
+
+  int total_steps = 0;
+  float clamped = -1.0f;
+
+  EXPECT_EQ(acc.Advance(0.01f, [&](float) { ++total_steps; }, &clamped), 0);
+  EXPECT_FLOAT_EQ(clamped, 0.01f);
+  EXPECT_NEAR(acc.GetAlpha(), 0.6f, 1e-4f);
+
+  EXPECT_EQ(acc.Advance(0.01f, [&](float) { ++total_steps; }, &clamped), 1);
+  EXPECT_EQ(total_steps, 1);
+  EXPECT_NEAR(acc.GetAlpha(), 0.2f, 1e-4f);
+
+  acc.Reset();
+  EXPECT_FLOAT_EQ(acc.accumulator, 0.0f);
+  EXPECT_FLOAT_EQ(acc.GetAlpha(), 0.0f);
+}
+
+TEST(FixedTimestepAccumulatorTest, ZeroNegativeNaNAndHitchClamping) {
+  FixedTimestepAccumulator acc;
+  acc.fixed_dt = 0.02f;
+  acc.max_frame_dt = 0.25f;
+  acc.max_steps_per_frame = 5;
+
+  float clamped = -1.0f;
+  int steps = 0;
+  auto step_fn = [&](float) { ++steps; };
+
+  EXPECT_EQ(acc.Advance(0.0f, step_fn, &clamped), 0);
+  EXPECT_FLOAT_EQ(clamped, 0.0f);
+
+  EXPECT_EQ(acc.Advance(-0.5f, step_fn, &clamped), 0);
+  EXPECT_FLOAT_EQ(clamped, 0.0f);
+
+  EXPECT_EQ(acc.Advance(std::numeric_limits<float>::quiet_NaN(), step_fn, &clamped), 0);
+  EXPECT_FLOAT_EQ(clamped, 0.0f);
+
+  EXPECT_EQ(acc.Advance(std::numeric_limits<float>::infinity(), step_fn, &clamped), 0);
+  EXPECT_FLOAT_EQ(clamped, 0.0f);
+
+  // Large 5.0s hitch clamps to max_frame_dt (0.25s), hits 5-step cap, and discards stale debt.
+  steps = 0;
+  EXPECT_EQ(acc.Advance(5.0f, step_fn, &clamped), 5);
+  EXPECT_FLOAT_EQ(clamped, 0.25f);
+  EXPECT_EQ(steps, 5);
+  EXPECT_LT(acc.accumulator, acc.fixed_dt);
+}
+
+TEST(FixedTimestepAccumulatorTest, DisabledWhenFixedDtNonPositive) {
+  FixedTimestepAccumulator acc;
+  acc.fixed_dt = 0.0f;
+  acc.max_frame_dt = 0.25f;
+
+  int steps = 0;
+  float clamped = 0.0f;
+  EXPECT_EQ(acc.Advance(0.5f, [&](float) { ++steps; }, &clamped), 0);
+  EXPECT_EQ(steps, 0);
+  EXPECT_FLOAT_EQ(clamped, 0.25f);
+  EXPECT_FLOAT_EQ(acc.GetAlpha(), 0.0f);
+
+  Clock clock;
+  EXPECT_GE(clock.Tick().GetSeconds(), 0.0f);
+  EXPECT_GE(clock.GetTotalElapsedSeconds(), 0.0f);
 }
 
 }  // namespace

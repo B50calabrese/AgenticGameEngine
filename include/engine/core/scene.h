@@ -18,6 +18,9 @@ class Scene {
 
   virtual void OnEnter() {}
   virtual void OnExit() {}
+  virtual void OnFixedUpdate(Timestep fixed_dt) {
+    (void)fixed_dt;
+  }
   virtual void OnUpdate(Timestep dt) {
     (void)dt;
   }
@@ -32,8 +35,12 @@ class SceneManager {
   void RegisterScene(const std::string& name, std::unique_ptr<Scene> scene);
   bool SwitchTo(const std::string& name);
 
+  void FixedUpdate(Timestep fixed_dt);
   void Update(Timestep dt);
   void Render();
+  void Shutdown();
+
+  bool HasScene(const std::string& name) const;
 
   const std::string& GetCurrentSceneName() const {
     return current_name_;
