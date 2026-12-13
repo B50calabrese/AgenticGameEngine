@@ -5,7 +5,7 @@ BUILD_DIR ?= build
 BUILD_TYPE ?= Release
 NUM_JOBS ?= $(shell nproc 2>/dev/null || echo 4)
 
-.PHONY: all build configure test demo format clean help
+.PHONY: all build configure test age-tool-test demo format clean help
 
 all: build
 
@@ -15,6 +15,7 @@ help:
 	@echo "make configure       - Generate CMake configuration files"
 	@echo "make build           - Build engine, tests, tools, and demos"
 	@echo "make test            - Build and run unit tests"
+	@echo "make age-tool-test   - Run developer CLI tooling plugin tests"
 	@echo "make demo            - Run Tutorial 01 (tut_01_hello_app)"
 	@echo "make tech-lighting   - Run 2D lighting & post-processing tech demo"
 	@echo "make tech-visuals    - Run materials, particles, tilemap & audio tech demo"
@@ -35,6 +36,9 @@ build: configure
 
 test: build
 	ctest --test-dir $(BUILD_DIR) --output-on-failure
+
+age-tool-test:
+	python3 -m unittest discover -s tools/age_cli/tests -v
 
 demo: build
 	./$(BUILD_DIR)/demos/tut_01_hello_app
