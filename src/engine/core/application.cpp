@@ -25,6 +25,19 @@ int Application::ParseMaxFrames(int argc, char** argv) {
   return max_frames;
 }
 
+SceneManager& Application::EnableSceneManager() {
+  if (!owned_scene_manager_) {
+    owned_scene_manager_ = std::make_unique<SceneManager>();
+  }
+  active_scene_manager_ = owned_scene_manager_.get();
+  return *owned_scene_manager_;
+}
+
+void Application::AttachSceneManager(SceneManager* manager) {
+  owned_scene_manager_.reset();
+  active_scene_manager_ = manager;
+}
+
 int Application::Run() {
   engine::platform::WindowProps props;
   props.title = config_.title;
@@ -44,6 +57,11 @@ int Application::Run() {
   engine::renderer::PrimitiveRenderer::Initialize();
   engine::renderer::RenderCommand::SetViewport(0, 0, window_->GetWidth(), window_->GetHeight());
 
+  fixed_accumulator_.fixed_dt = config_.fixed_dt;
+  fixed_accumulator_.max_frame_dt = config_.max_frame_dt;
+  fixed_accumulator_.max_steps_per_frame = config_.max_fixed_steps_per_frame;
+  fixed_accumulator_.Reset();
+
   OnInit();
 
   Clock clock;
@@ -53,9 +71,24 @@ int Application::Run() {
       break;
     }
 
-    const float dt = clock.Tick().GetSeconds();
+    const float raw_dt = clock.Tick().GetSeconds();
     engine::input::Input::Update();
-    OnUpdate(dt);
+
+    float frame_dt = 0.0f;
+    fixed_accumulator_.Advance(
+        raw_dt,
+        [&](float step_dt) {
+          if (active_scene_manager_ != nullptr && config_.auto_update_scene_manager) {
+            active_scene_manager_->FixedUpdate(Timestep(step_dt));
+          }
+          OnFixedUpdate(step_dt);
+        },
+        &frame_dt);
+
+    if (active_scene_manager_ != nullptr && config_.auto_update_scene_manager) {
+      active_scene_manager_->Update(Timestep(frame_dt));
+    }
+    OnUpdate(frame_dt);
 
     const float w = static_cast<float>(window_->GetWidth());
     const float h = static_cast<float>(window_->GetHeight());
@@ -63,6 +96,9 @@ int Application::Run() {
     engine::renderer::RenderCommand::SetClearColor(config_.clear_color);
     engine::renderer::RenderCommand::Clear();
 
+    if (active_scene_manager_ != nullptr && config_.auto_update_scene_manager) {
+      active_scene_manager_->Render();
+    }
     OnRender(w, h);
 
     window_->OnUpdate();
@@ -70,6 +106,11 @@ int Application::Run() {
   }
 
   OnShutdown();
+  if (owned_scene_manager_ != nullptr) {
+    owned_scene_manager_->Shutdown();
+    owned_scene_manager_.reset();
+  }
+  active_scene_manager_ = nullptr;
   engine::renderer::PrimitiveRenderer::Shutdown();
   AssetManager::Clear();
   if (config_.enable_audio) {
