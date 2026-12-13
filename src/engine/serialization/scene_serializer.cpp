@@ -5,9 +5,11 @@
 #include "engine/ecs/components.h"
 #include "engine/ecs/hierarchy.h"
 #include "engine/ecs/tilemap_component.h"
+#include "engine/renderer/camera_2d.h"
 #include "engine/renderer/texture.h"
 #include "engine/serialization/save_state.h"
 
+#include <algorithm>
 #include <sstream>
 #include <string>
 #include <unordered_map>
@@ -18,17 +20,8 @@ namespace engine::serialization {
 
 namespace {
 
-std::uint32_t GetUint32(const SaveState& save, const std::string& key, std::uint32_t default_val) {
-  if (!save.HasKey(key)) {
-    return default_val;
-  }
-  try {
-    const unsigned long parsed = std::stoul(save.GetString(key, ""));
-    return static_cast<std::uint32_t>(parsed);
-  } catch (...) {
-    return default_val;
-  }
-}
+constexpr int kMaxSerializedEntities = 100000;
+constexpr int kMaxSerializedItemsPerEntity = 10000;
 
 std::string JoinIntVector(const std::vector<int>& values) {
   std::ostringstream out;
@@ -203,7 +196,8 @@ void LoadSpriteAnimation(const SaveState& save, const std::string& prefix,
   out_anim->flip_y = save.GetBool(prefix + "fy", false);
   out_anim->emit_unnamed_frame_events = save.GetBool(prefix + "emit", false);
 
-  const int frame_count = save.GetInt(prefix + "fcount", 0);
+  const int raw_frame_count = save.GetInt(prefix + "fcount", 0);
+  const int frame_count = std::clamp(raw_frame_count, 0, kMaxSerializedItemsPerEntity);
   out_anim->frames.clear();
   if (frame_count > 0) {
     out_anim->frames.reserve(static_cast<std::size_t>(frame_count));
@@ -236,10 +230,38 @@ bool SceneSerializer::Save(const std::string& path, engine::ecs::Registry& regis
         }
       });
 
+  std::unordered_set<engine::ecs::EntityId> candidate_set;
+  std::vector<engine::ecs::EntityId> candidates;
+  auto add_candidate = [&](engine::ecs::EntityId eid) {
+    if (!registry.IsAlive(eid) || excluded.find(eid) != excluded.end() ||
+        !candidate_set.insert(eid).second) {
+      return;
+    }
+    candidates.push_back(eid);
+  };
+
+  registry.GetView<engine::ecs::TagComponent>().Each(
+      [&](engine::ecs::EntityId eid, const engine::ecs::TagComponent& /*tag*/) {
+        add_candidate(eid);
+      });
+  registry.GetView<engine::ecs::TilemapComponent>().Each(
+      [&](engine::ecs::EntityId eid, const engine::ecs::TilemapComponent& /*tm*/) {
+        add_candidate(eid);
+      });
+  registry.GetView<engine::ecs::HierarchyComponent>().Each(
+      [&](engine::ecs::EntityId eid, const engine::ecs::HierarchyComponent& /*hc*/) {
+        add_candidate(eid);
+      });
+  registry.GetView<engine::renderer::Camera2DComponent>().Each(
+      [&](engine::ecs::EntityId eid, const engine::renderer::Camera2DComponent& /*cam*/) {
+        add_candidate(eid);
+      });
+
+  // Emit hierarchy trees root-to-child in sibling order so child ordering round-trips.
   std::vector<engine::ecs::EntityId> entities;
   std::unordered_map<engine::ecs::EntityId, int> entity_to_index;
-  auto collect_entity = [&](engine::ecs::EntityId eid) {
-    if (excluded.find(eid) != excluded.end() ||
+  auto append_entity = [&](engine::ecs::EntityId eid) {
+    if (!registry.IsAlive(eid) || excluded.find(eid) != excluded.end() ||
         entity_to_index.find(eid) != entity_to_index.end()) {
       return;
     }
@@ -247,18 +269,20 @@ bool SceneSerializer::Save(const std::string& path, engine::ecs::Registry& regis
     entities.push_back(eid);
   };
 
-  registry.GetView<engine::ecs::TagComponent>().Each(
-      [&](engine::ecs::EntityId eid, const engine::ecs::TagComponent& /*tag*/) {
-        collect_entity(eid);
+  for (const auto eid : candidates) {
+    const auto parent = engine::ecs::Hierarchy::GetParent(registry, eid);
+    if (parent == engine::ecs::kNullEntity || candidate_set.find(parent) == candidate_set.end()) {
+      engine::ecs::Hierarchy::VisitSubtree(registry, eid, [&](engine::ecs::EntityId node) {
+        if (candidate_set.find(node) != candidate_set.end()) {
+          append_entity(node);
+        }
+        return true;
       });
-  registry.GetView<engine::ecs::TilemapComponent>().Each(
-      [&](engine::ecs::EntityId eid, const engine::ecs::TilemapComponent& /*tm*/) {
-        collect_entity(eid);
-      });
-  registry.GetView<engine::ecs::HierarchyComponent>().Each(
-      [&](engine::ecs::EntityId eid, const engine::ecs::HierarchyComponent& /*hc*/) {
-        collect_entity(eid);
-      });
+    }
+  }
+  for (const auto eid : candidates) {
+    append_entity(eid);
+  }
 
   for (std::size_t idx = 0; idx < entities.size(); ++idx) {
     const engine::ecs::EntityId eid = entities[idx];
@@ -340,21 +364,45 @@ bool SceneSerializer::Save(const std::string& path, engine::ecs::Registry& regis
       save.SetFloat(p + "cox", bc->offset.x);
       save.SetFloat(p + "coy", bc->offset.y);
       save.SetBool(p + "trig", bc->is_trigger);
-      save.SetString(p + "clayer", std::to_string(bc->layer));
-      save.SetString(p + "cmask", std::to_string(bc->mask));
+      save.SetUint32(p + "clayer", bc->layer);
+      save.SetUint32(p + "cmask", bc->mask);
     }
     if (const auto* hp = registry.TryGetComponent<engine::ecs::HealthComponent>(eid)) {
       save.SetBool(p + "has_hp", true);
       save.SetFloat(p + "hp", hp->hp);
       save.SetFloat(p + "mhp", hp->max_hp);
     }
+    if (const auto* cam = registry.TryGetComponent<engine::renderer::Camera2DComponent>(eid)) {
+      save.SetBool(p + "has_cam", true);
+      save.SetFloat(p + "cam.px", cam->position.x);
+      save.SetFloat(p + "cam.py", cam->position.y);
+      save.SetFloat(p + "cam.zoom", cam->zoom);
+      save.SetFloat(p + "cam.vw", cam->viewport_width);
+      save.SetFloat(p + "cam.vh", cam->viewport_height);
+      int target_idx = -1;
+      auto tit = entity_to_index.find(cam->target);
+      if (tit != entity_to_index.end()) {
+        target_idx = tit->second;
+      }
+      save.SetInt(p + "cam.target", target_idx);
+      save.SetFloat(p + "cam.smooth", cam->follow_smoothing);
+      save.SetFloat(p + "cam.dzx", cam->deadzone.x);
+      save.SetFloat(p + "cam.dzy", cam->deadzone.y);
+      save.SetBool(p + "cam.clamp", cam->clamp_to_bounds);
+      save.SetFloat(p + "cam.bminx", cam->bounds_min.x);
+      save.SetFloat(p + "cam.bminy", cam->bounds_min.y);
+      save.SetFloat(p + "cam.bmaxx", cam->bounds_max.x);
+      save.SetFloat(p + "cam.bmaxy", cam->bounds_max.y);
+      save.SetFloat(p + "cam.tdecay", cam->trauma_decay);
+      save.SetFloat(p + "cam.mshake", cam->max_shake_offset);
+    }
     if (const auto* tm = registry.TryGetComponent<engine::ecs::TilemapComponent>(eid)) {
       save.SetBool(p + "has_tm", true);
       save.SetFloat(p + "tm.ox", tm->offset.x);
       save.SetFloat(p + "tm.oy", tm->offset.y);
       save.SetBool(p + "tm.vis", tm->visible);
-      save.SetString(p + "tm.clayer", std::to_string(tm->collider_layer));
-      save.SetString(p + "tm.cmask", std::to_string(tm->collider_mask));
+      save.SetUint32(p + "tm.clayer", tm->collider_layer);
+      save.SetUint32(p + "tm.cmask", tm->collider_mask);
       save.SetInt(p + "tm.w", tm->map.width);
       save.SetInt(p + "tm.h", tm->map.height);
       save.SetFloat(p + "tm.ts", tm->map.tile_size);
@@ -377,8 +425,8 @@ bool SceneSerializer::Save(const std::string& path, engine::ecs::Registry& regis
         save.SetFloat(lp + "z", layer.z_order);
         save.SetBool(lp + "vis", layer.visible);
         save.SetBool(lp + "col", layer.collidable);
-        save.SetString(lp + "clayer", std::to_string(layer.collision_layer));
-        save.SetString(lp + "cmask", std::to_string(layer.collision_mask));
+        save.SetUint32(lp + "clayer", layer.collision_layer);
+        save.SetUint32(lp + "cmask", layer.collision_mask);
         save.SetString(lp + "tiles", JoinIntVector(layer.tiles));
       }
     }
@@ -405,12 +453,14 @@ bool SceneSerializer::Load(const std::string& path, engine::ecs::Registry& regis
     *out_first_entity = engine::ecs::kNullEntity;
   }
 
-  const int count = save.GetInt("count", 0);
+  const int count = std::clamp(save.GetInt("count", 0), 0, kMaxSerializedEntities);
   std::vector<engine::ecs::EntityId> index_to_entity;
   std::vector<int> parent_indices;
+  std::vector<int> camera_target_indices;
   if (count > 0) {
     index_to_entity.reserve(static_cast<std::size_t>(count));
     parent_indices.reserve(static_cast<std::size_t>(count));
+    camera_target_indices.reserve(static_cast<std::size_t>(count));
   }
 
   for (int i = 0; i < count; ++i) {
@@ -418,6 +468,7 @@ bool SceneSerializer::Load(const std::string& path, engine::ecs::Registry& regis
     auto eid = registry.CreateEntity();
     index_to_entity.push_back(eid);
     parent_indices.push_back(save.GetInt(p + "parent", -1));
+    camera_target_indices.push_back(save.GetInt(p + "cam.target", -1));
 
     if (out_first_entity != nullptr && *out_first_entity == engine::ecs::kNullEntity) {
       *out_first_entity = eid;
@@ -458,7 +509,8 @@ bool SceneSerializer::Load(const std::string& path, engine::ecs::Registry& regis
         LoadSpriteAnimation(save, p + "anim.", &sp.animation);
       }
 
-      const int clip_count = save.GetInt(p + "clip_count", 0);
+      const int clip_count =
+          std::clamp(save.GetInt(p + "clip_count", 0), 0, kMaxSerializedItemsPerEntity);
       for (int ci = 0; ci < clip_count; ++ci) {
         const std::string cp = p + "c" + std::to_string(ci) + ".";
         const std::string clip_name = save.GetString(cp + "name", "");
@@ -495,24 +547,43 @@ bool SceneSerializer::Load(const std::string& path, engine::ecs::Registry& regis
       bc.offset.x = save.GetFloat(p + "cox", 0.0f);
       bc.offset.y = save.GetFloat(p + "coy", 0.0f);
       bc.is_trigger = save.GetBool(p + "trig", false);
-      bc.layer = GetUint32(save, p + "clayer", 0x00000001u);
-      bc.mask = GetUint32(save, p + "cmask", 0xFFFFFFFFu);
+      bc.layer = save.GetUint32(p + "clayer", 0x00000001u);
+      bc.mask = save.GetUint32(p + "cmask", 0xFFFFFFFFu);
     }
     if (save.GetBool(p + "has_hp", false)) {
       auto& hp = registry.AddComponent<engine::ecs::HealthComponent>(eid);
       hp.hp = save.GetFloat(p + "hp", 100.0f);
       hp.max_hp = save.GetFloat(p + "mhp", 100.0f);
     }
+    if (save.GetBool(p + "has_cam", false)) {
+      auto& cam = registry.AddComponent<engine::renderer::Camera2DComponent>(eid);
+      cam.position.x = save.GetFloat(p + "cam.px", 0.0f);
+      cam.position.y = save.GetFloat(p + "cam.py", 0.0f);
+      cam.zoom = save.GetFloat(p + "cam.zoom", 1.0f);
+      cam.viewport_width = save.GetFloat(p + "cam.vw", 960.0f);
+      cam.viewport_height = save.GetFloat(p + "cam.vh", 540.0f);
+      cam.target = engine::ecs::kNullEntity;
+      cam.follow_smoothing = save.GetFloat(p + "cam.smooth", 8.0f);
+      cam.deadzone.x = save.GetFloat(p + "cam.dzx", 40.0f);
+      cam.deadzone.y = save.GetFloat(p + "cam.dzy", 30.0f);
+      cam.clamp_to_bounds = save.GetBool(p + "cam.clamp", false);
+      cam.bounds_min.x = save.GetFloat(p + "cam.bminx", 0.0f);
+      cam.bounds_min.y = save.GetFloat(p + "cam.bminy", 0.0f);
+      cam.bounds_max.x = save.GetFloat(p + "cam.bmaxx", 2000.0f);
+      cam.bounds_max.y = save.GetFloat(p + "cam.bmaxy", 2000.0f);
+      cam.trauma_decay = save.GetFloat(p + "cam.tdecay", 1.8f);
+      cam.max_shake_offset = save.GetFloat(p + "cam.mshake", 14.0f);
+    }
     if (save.GetBool(p + "has_tm", false)) {
       auto& tm = registry.AddComponent<engine::ecs::TilemapComponent>(eid);
       tm.offset.x = save.GetFloat(p + "tm.ox", 0.0f);
       tm.offset.y = save.GetFloat(p + "tm.oy", 0.0f);
       tm.visible = save.GetBool(p + "tm.vis", true);
-      tm.collider_layer = GetUint32(save, p + "tm.clayer", 0x00000001u);
-      tm.collider_mask = GetUint32(save, p + "tm.cmask", 0xFFFFFFFFu);
+      tm.collider_layer = save.GetUint32(p + "tm.clayer", 0x00000001u);
+      tm.collider_mask = save.GetUint32(p + "tm.cmask", 0xFFFFFFFFu);
 
-      const int w = save.GetInt(p + "tm.w", 0);
-      const int h = save.GetInt(p + "tm.h", 0);
+      const int w = std::max(0, save.GetInt(p + "tm.w", 0));
+      const int h = std::max(0, save.GetInt(p + "tm.h", 0));
       tm.map.tile_size = save.GetFloat(p + "tm.ts", 32.0f);
       tm.map.tileset_columns = save.GetInt(p + "tm.cols", 1);
       tm.map.tileset_rows = save.GetInt(p + "tm.rows", 1);
@@ -532,7 +603,8 @@ bool SceneSerializer::Load(const std::string& path, engine::ecs::Registry& regis
         tm.map.tiles = base_tiles;
       }
 
-      const int lcount = save.GetInt(p + "tm.lcount", 0);
+      const int lcount =
+          std::clamp(save.GetInt(p + "tm.lcount", 0), 0, kMaxSerializedItemsPerEntity);
       for (int li = 0; li < lcount; ++li) {
         const std::string lp = p + "tm.l" + std::to_string(li) + ".";
         const std::string lname = save.GetString(lp + "name", "");
@@ -543,28 +615,34 @@ bool SceneSerializer::Load(const std::string& path, engine::ecs::Registry& regis
           layer->offset.x = save.GetFloat(lp + "ox", 0.0f);
           layer->offset.y = save.GetFloat(lp + "oy", 0.0f);
           layer->visible = save.GetBool(lp + "vis", true);
-          layer->collision_layer = GetUint32(save, lp + "clayer", 0x00000001u);
-          layer->collision_mask = GetUint32(save, lp + "cmask", 0xFFFFFFFFu);
+          layer->collision_layer = save.GetUint32(lp + "clayer", 0x00000001u);
+          layer->collision_mask = save.GetUint32(lp + "cmask", 0xFFFFFFFFu);
           const std::vector<int> ltiles = SplitIntVector(save.GetString(lp + "tiles", ""));
           if (ltiles.size() == layer->tiles.size()) {
             layer->tiles = ltiles;
           }
         }
       }
+      tm.baked_collider_entities.clear();
       tm.colliders_dirty = true;
     }
   }
 
   for (int i = 0; i < count; ++i) {
+    const engine::ecs::EntityId eid = index_to_entity[static_cast<std::size_t>(i)];
     const int parent_idx = parent_indices[static_cast<std::size_t>(i)];
     if (parent_idx >= 0 && parent_idx < count && parent_idx != i) {
-      engine::ecs::Hierarchy::SetParent(registry, index_to_entity[static_cast<std::size_t>(i)],
-                                        index_to_entity[static_cast<std::size_t>(parent_idx)],
-                                        false);
+      engine::ecs::Hierarchy::SetParent(
+          registry, eid, index_to_entity[static_cast<std::size_t>(parent_idx)], false);
+    }
+    if (auto* cam = registry.TryGetComponent<engine::renderer::Camera2DComponent>(eid)) {
+      const int target_idx = camera_target_indices[static_cast<std::size_t>(i)];
+      cam->target = (target_idx >= 0 && target_idx < count)
+                        ? index_to_entity[static_cast<std::size_t>(target_idx)]
+                        : engine::ecs::kNullEntity;
     }
   }
   engine::ecs::TransformHierarchySystem::Update(registry);
-  engine::ecs::TilemapSystem::SyncAllDirtyColliders(registry);
 
   ENGINE_LOG_INFO(std::string("Scene loaded from ") + path);
   return true;

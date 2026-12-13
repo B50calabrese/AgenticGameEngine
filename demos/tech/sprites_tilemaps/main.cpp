@@ -65,6 +65,7 @@ class SpritesTilemapsTechDemo : public engine::core::Application {
     if (Input::IsActionJustPressed("load_scene")) {
       if (engine::serialization::SceneSerializer::Load(scene_path_, registry_)) {
         engine::physics::ResetPhysicsContacts(registry_);
+        engine::ecs::TilemapSystem::SyncAllDirtyColliders(registry_);
         LocateSceneEntities();
         BindEntityEvents();
         status_banner_ = "Reloaded scene via SceneSerializer::Load";

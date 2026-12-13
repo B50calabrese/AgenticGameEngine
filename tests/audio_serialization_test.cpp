@@ -3,6 +3,7 @@
 #include "engine/ecs/hierarchy.h"
 #include "engine/ecs/registry.h"
 #include "engine/ecs/tilemap_component.h"
+#include "engine/renderer/camera_2d.h"
 #include "engine/serialization/project_manifest.h"
 #include "engine/serialization/save_state.h"
 #include "engine/serialization/scene_serializer.h"
@@ -234,15 +235,26 @@ TEST(SerializationTest, SceneSerializerRoundTripsTilemapMultiClipSpritesAndHiera
   sp.clips["attack"] = attack;
   sp.animation = attack;
 
+  const auto cam_ent = src.CreateEntity();
+  src.AddComponent<engine::ecs::TagComponent>(cam_ent, "MainCam");
+  auto& cam = src.AddComponent<engine::renderer::Camera2DComponent>(cam_ent);
+  cam.position = {320.0f, 180.0f};
+  cam.zoom = 1.5f;
+  cam.target = hero;
+  cam.clamp_to_bounds = true;
+  cam.bounds_max = {1920.0f, 1080.0f};
+  cam.follow_smoothing = 6.5f;
+
   ASSERT_TRUE(engine::serialization::SceneSerializer::Save(tmp_path, src));
 
   engine::ecs::Registry dst;
   ASSERT_TRUE(engine::serialization::SceneSerializer::Load(tmp_path, dst));
 
-  // Locate restored named entities (baked colliders were excluded on Save and regenerated on Load)
+  // Locate restored named entities (baked colliders were excluded on Save)
   engine::ecs::EntityId dst_root = engine::ecs::kNullEntity;
   engine::ecs::EntityId dst_map = engine::ecs::kNullEntity;
   engine::ecs::EntityId dst_hero = engine::ecs::kNullEntity;
+  engine::ecs::EntityId dst_cam = engine::ecs::kNullEntity;
   int tagged_count = 0;
   dst.GetView<engine::ecs::TagComponent>().Each(
       [&](engine::ecs::EntityId eid, const engine::ecs::TagComponent& tag) {
@@ -253,15 +265,30 @@ TEST(SerializationTest, SceneSerializerRoundTripsTilemapMultiClipSpritesAndHiera
           dst_map = eid;
         } else if (tag.tag == "Hero") {
           dst_hero = eid;
+        } else if (tag.tag == "MainCam") {
+          dst_cam = eid;
         }
       });
-  EXPECT_EQ(tagged_count, 3);
+  EXPECT_EQ(tagged_count, 4);
   ASSERT_NE(dst_root, engine::ecs::kNullEntity);
   ASSERT_NE(dst_map, engine::ecs::kNullEntity);
   ASSERT_NE(dst_hero, engine::ecs::kNullEntity);
+  ASSERT_NE(dst_cam, engine::ecs::kNullEntity);
 
   EXPECT_EQ(engine::ecs::Hierarchy::GetParent(dst, dst_map), dst_root);
   EXPECT_EQ(engine::ecs::Hierarchy::GetParent(dst, dst_hero), dst_root);
+  const auto root_children = engine::ecs::Hierarchy::GetChildren(dst, dst_root);
+  ASSERT_EQ(root_children.size(), 2u);
+  EXPECT_EQ(root_children[0], dst_map);
+  EXPECT_EQ(root_children[1], dst_hero);
+
+  const auto& dst_cam_comp = dst.GetComponent<engine::renderer::Camera2DComponent>(dst_cam);
+  EXPECT_FLOAT_EQ(dst_cam_comp.position.x, 320.0f);
+  EXPECT_FLOAT_EQ(dst_cam_comp.zoom, 1.5f);
+  EXPECT_EQ(dst_cam_comp.target, dst_hero);
+  EXPECT_TRUE(dst_cam_comp.clamp_to_bounds);
+  EXPECT_FLOAT_EQ(dst_cam_comp.bounds_max.x, 1920.0f);
+  EXPECT_FLOAT_EQ(dst_cam_comp.follow_smoothing, 6.5f);
   const auto& hero_world = dst.GetComponent<engine::ecs::WorldTransform2DComponent>(dst_hero);
   EXPECT_FLOAT_EQ(hero_world.position.x, 124.0f);
   EXPECT_FLOAT_EQ(hero_world.position.y, 82.0f);
@@ -291,13 +318,71 @@ TEST(SerializationTest, SceneSerializerRoundTripsTilemapMultiClipSpritesAndHiera
   ASSERT_EQ(dst_tm.map.layers.size(), 2u);
   EXPECT_EQ(dst_tm.map.GetLayerTile(0, 0, 0), 1);
   EXPECT_EQ(dst_tm.map.GetLayerTile(1, 2, 1), 2);
-  // Baked colliders regenerated at parent(100,50) + map(16,8) + offset(4,2) = (120, 60)
+  // Colliders remain deferred until explicit sync so Load avoids eager entity spawns.
+  EXPECT_TRUE(dst_tm.colliders_dirty);
+  EXPECT_TRUE(dst_tm.baked_collider_entities.empty());
+
+  ASSERT_EQ(engine::ecs::TilemapSystem::SyncAllDirtyColliders(dst), 2u);
   ASSERT_EQ(dst_tm.baked_collider_entities.size(), 2u);
   const auto& baked0_tf =
       dst.GetComponent<engine::ecs::Transform2DComponent>(dst_tm.baked_collider_entities[0]);
   EXPECT_FLOAT_EQ(baked0_tf.position.x, 120.0f);
   EXPECT_FLOAT_EQ(baked0_tf.position.y, 60.0f);
   EXPECT_FALSE(dst_tm.colliders_dirty);
+
+  std::filesystem::remove(tmp_path);
+}
+
+TEST(SerializationTest, SceneSerializerHandlesMalformedSceneInputsSafely) {
+  const auto tmp_path = (std::filesystem::temp_directory_path() / "age_malformed.scene").string();
+  engine::serialization::SaveState malformed;
+  malformed.SetInt("count", 2);
+
+  // e0: self-parent cycle attempt in cycle with e1, bad clip_count, bad tilemap dimensions
+  malformed.SetString("e0.tag", "CyclicA\nInjectedLine");
+  malformed.SetInt("e0.parent", 1);
+  malformed.SetBool("e0.has_sp", true);
+  malformed.SetInt("e0.clip_count", -5);
+  malformed.SetBool("e0.has_tm", true);
+  malformed.SetInt("e0.tm.w", -3);
+  malformed.SetInt("e0.tm.h", 2);
+  malformed.SetString("e0.tm.tiles", "1,2,3");
+
+  // e1: points back to e0 (cycle) + out-of-range camera target
+  malformed.SetString("e1.tag", "CyclicB");
+  malformed.SetInt("e1.parent", 0);
+  malformed.SetBool("e1.has_cam", true);
+  malformed.SetInt("e1.cam.target", 42);
+  ASSERT_TRUE(malformed.SaveToFile(tmp_path));
+
+  engine::ecs::Registry dst;
+  engine::ecs::EntityId e0 = engine::ecs::kNullEntity;
+  ASSERT_TRUE(engine::serialization::SceneSerializer::Load(tmp_path, dst, &e0));
+  ASSERT_NE(e0, engine::ecs::kNullEntity);
+
+  // Linebreak in SetString was sanitized so file parsed cleanly with 2 entities
+  EXPECT_EQ(dst.GetComponent<engine::ecs::TagComponent>(e0).tag, "CyclicA InjectedLine");
+
+  // Hierarchy must contain zero cycles (at least one entity stays root)
+  engine::ecs::EntityId e1 = engine::ecs::kNullEntity;
+  dst.GetView<engine::ecs::TagComponent>().Each(
+      [&](engine::ecs::EntityId eid, const engine::ecs::TagComponent& tag) {
+        if (tag.tag == "CyclicB") {
+          e1 = eid;
+        }
+      });
+  ASSERT_NE(e1, engine::ecs::kNullEntity);
+  EXPECT_FALSE(engine::ecs::Hierarchy::GetParent(dst, e0) == e1 &&
+               engine::ecs::Hierarchy::GetParent(dst, e1) == e0);
+
+  // Out-of-range camera target resolves safely to kNullEntity
+  EXPECT_EQ(dst.GetComponent<engine::renderer::Camera2DComponent>(e1).target,
+            engine::ecs::kNullEntity);
+
+  // Negative tilemap dimension clamped to 0 cleanly
+  const auto& tm = dst.GetComponent<engine::ecs::TilemapComponent>(e0);
+  EXPECT_EQ(tm.map.width, 0);
+  EXPECT_TRUE(tm.colliders_dirty);
 
   std::filesystem::remove(tmp_path);
 }
