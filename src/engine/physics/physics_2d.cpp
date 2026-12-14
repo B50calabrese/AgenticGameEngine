@@ -19,9 +19,24 @@ struct ColliderEntry {
   engine::math::Vector2 offset{0.0f, 0.0f};
   engine::math::Vector2 size{0.0f, 0.0f};
   bool is_trigger = false;
+  bool is_one_way = false;
+  float prev_bottom = 0.0f;
   std::uint32_t layer = 1u;
   std::uint32_t mask = 0xFFFFFFFFu;
 };
+
+constexpr float kOneWayEpsilon = 2.0f;
+
+bool ShouldResolveOneWay(float prev_bottom, float velocity_y, float rider_x, float rider_w,
+                         float rider_y, float plat_x, float plat_w, float plat_top) {
+  if (velocity_y > 0.0f) {
+    return false;
+  }
+  if (rider_x + rider_w <= plat_x || rider_x >= plat_x + plat_w) {
+    return false;
+  }
+  return prev_bottom >= (plat_top - kOneWayEpsilon) && rider_y <= plat_top;
+}
 
 bool LayersInteract(const ColliderEntry& a, const ColliderEntry& b) {
   return (a.layer & b.mask) != 0u && (b.layer & a.mask) != 0u;
@@ -56,24 +71,29 @@ void StepPhysics2D(engine::ecs::Registry& registry, float dt) {
     return;
   }
 
-  // 1. Integrate velocities & gravity
+  // 1. Capture pre-integration collider bottoms so one-way platforms can check entry direction
+  std::vector<ColliderEntry> all_colliders;
+  registry.GetView<engine::ecs::Transform2DComponent, engine::ecs::BoxCollider2DComponent>().Each(
+      [&](engine::ecs::EntityId eid, const engine::ecs::Transform2DComponent& tf,
+          const engine::ecs::BoxCollider2DComponent& bc) {
+        all_colliders.push_back({eid, bc.offset, bc.size, bc.is_trigger, bc.is_one_way,
+                                 tf.position.y + bc.offset.y, bc.layer, bc.mask});
+      });
+
+  // 2. Integrate velocities, gravity & linear damping (`drag`)
   registry.GetView<engine::ecs::Transform2DComponent, engine::ecs::RigidBody2DComponent>().Each(
       [&](engine::ecs::EntityId, engine::ecs::Transform2DComponent& tf,
           engine::ecs::RigidBody2DComponent& rb) {
         if (!rb.is_kinematic) {
           rb.velocity.y -= 400.0f * rb.gravity_scale * dt;
+          if (rb.drag > 0.0f && dt > 0.0f) {
+            const float damping = std::exp(-rb.drag * dt);
+            rb.velocity.x *= damping;
+            rb.velocity.y *= damping;
+          }
           tf.position.x += rb.velocity.x * dt;
           tf.position.y += rb.velocity.y * dt;
         }
-      });
-
-  // 2. Collect all colliders (solid + trigger) storing offset/size so live
-  // transforms can be queried during resolution.
-  std::vector<ColliderEntry> all_colliders;
-  registry.GetView<engine::ecs::Transform2DComponent, engine::ecs::BoxCollider2DComponent>().Each(
-      [&](engine::ecs::EntityId eid, const engine::ecs::Transform2DComponent&,
-          const engine::ecs::BoxCollider2DComponent& bc) {
-        all_colliders.push_back({eid, bc.offset, bc.size, bc.is_trigger, bc.layer, bc.mask});
       });
 
   // 3. Detect overlapping pairs before solid push-out so solid enter/exit fires
@@ -95,14 +115,39 @@ void StepPhysics2D(engine::ecs::Registry& registry, float dt) {
 
       const bool overlaps =
           ax < bx + b.size.x && ax + a.size.x > bx && ay < by + b.size.y && ay + a.size.y > by;
-      if (overlaps) {
-        current_pairs[MakePairKey(a.id, b.id)] = (a.is_trigger || b.is_trigger);
+      if (!overlaps) {
+        continue;
       }
+      const bool either_trigger = a.is_trigger || b.is_trigger;
+      if (!either_trigger && (a.is_one_way != b.is_one_way)) {
+        const ColliderEntry& rider = a.is_one_way ? b : a;
+        const ColliderEntry& plat = a.is_one_way ? a : b;
+        const float rx = a.is_one_way ? bx : ax;
+        const float ry = a.is_one_way ? by : ay;
+        const float px = a.is_one_way ? ax : bx;
+        const float py = a.is_one_way ? ay : by;
+        const auto* rb = registry.TryGetComponent<engine::ecs::RigidBody2DComponent>(rider.id);
+        const float vy = (rb != nullptr) ? rb->velocity.y : 0.0f;
+        if (!ShouldResolveOneWay(rider.prev_bottom, vy, rx, rider.size.x, ry, px, plat.size.x,
+                                 py + plat.size.y)) {
+          continue;
+        }
+      }
+      current_pairs[MakePairKey(a.id, b.id)] = either_trigger;
     }
   }
 
   // 4. Resolve dynamic RigidBody2D against non-trigger, layer-matching
   // colliders using live transforms.
+  auto find_prev_bottom = [&](engine::ecs::EntityId id, float fallback) {
+    for (const auto& entry : all_colliders) {
+      if (entry.id == id) {
+        return entry.prev_bottom;
+      }
+    }
+    return fallback;
+  };
+
   registry
       .GetView<engine::ecs::Transform2DComponent, engine::ecs::RigidBody2DComponent,
                engine::ecs::BoxCollider2DComponent>()
@@ -112,7 +157,9 @@ void StepPhysics2D(engine::ecs::Registry& registry, float dt) {
         if (rb.is_kinematic || bc.is_trigger) {
           return;
         }
-        const ColliderEntry self{eid, bc.offset, bc.size, bc.is_trigger, bc.layer, bc.mask};
+        const float prev_bottom = find_prev_bottom(eid, tf.position.y + bc.offset.y);
+        const ColliderEntry self{eid,           bc.offset,   bc.size,  bc.is_trigger,
+                                 bc.is_one_way, prev_bottom, bc.layer, bc.mask};
         for (const auto& other : all_colliders) {
           if (other.id == eid || other.is_trigger || !LayersInteract(self, other)) {
             continue;
@@ -125,6 +172,20 @@ void StepPhysics2D(engine::ecs::Registry& registry, float dt) {
           const float ay = tf.position.y + bc.offset.y;
           const float aw = bc.size.x;
           const float ah = bc.size.y;
+
+          if (other.is_one_way) {
+            const float plat_top = oy_pos + other.size.y;
+            if (ay < oy_pos + other.size.y && ay + ah > oy_pos &&
+                ShouldResolveOneWay(prev_bottom, rb.velocity.y, ax, aw, ay, ox_pos, other.size.x,
+                                    plat_top)) {
+              const float push_up = plat_top - ay;
+              if (push_up > 0.0f) {
+                tf.position.y += push_up;
+                rb.velocity.y = 0.0f;
+              }
+            }
+            continue;
+          }
 
           const float ox = std::min(ax + aw, ox_pos + other.size.x) - std::max(ax, ox_pos);
           const float oy = std::min(ay + ah, oy_pos + other.size.y) - std::max(ay, oy_pos);

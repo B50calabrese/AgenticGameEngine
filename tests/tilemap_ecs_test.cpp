@@ -3,6 +3,7 @@
 #include "engine/ecs/registry.h"
 #include "engine/ecs/render_components.h"
 #include "engine/ecs/tilemap_component.h"
+#include "engine/renderer/camera_2d.h"
 #include "engine/renderer/tilemap.h"
 #include "engine/ui/rect.h"
 
@@ -174,4 +175,44 @@ TEST(TilemapEcsWrapperTest, MultiLayerTriggerSyncAndDirtyFlagGating) {
 
   engine::ecs::TilemapSystem::ClearColliders(reg, map_ent);
   EXPECT_TRUE(tm.baked_collider_entities.empty());
+}
+
+TEST(TilemapEcsWrapperTest, OneWayTileSyncsFlagAndFrustumCullingBoundsClamp) {
+  engine::ecs::Registry reg;
+  const auto map_ent = reg.CreateEntity();
+  reg.AddComponent<engine::ecs::Transform2DComponent>(map_ent);
+  auto& tm = reg.AddComponent<engine::ecs::TilemapComponent>(map_ent);
+  tm.map.tile_size = 32.0f;
+  tm.map.Resize(10, 6, -1);
+  tm.map.tile_flags[4] = engine::renderer::TileFlagBits::kOneWay;
+  tm.map.SetTile(2, 1, 4);
+  tm.map.SetTile(3, 1, 4);
+  tm.colliders_dirty = true;
+
+  ASSERT_EQ(engine::ecs::TilemapSystem::SyncAllDirtyColliders(reg), 1u);
+  const auto& bc =
+      reg.GetComponent<engine::ecs::BoxCollider2DComponent>(tm.baked_collider_entities[0]);
+  EXPECT_TRUE(bc.is_one_way);
+  EXPECT_FALSE(bc.is_trigger);
+
+  engine::renderer::Camera2DComponent cam;
+  cam.position = {160.0f, 96.0f};
+  cam.viewport_width = 200.0f;
+  cam.viewport_height = 100.0f;
+  cam.zoom = 2.0f;
+  cam.shake_offset = {10.0f, -6.0f};
+  const auto bounds = engine::renderer::Camera2DSystem::GetVisibleBounds(cam);
+  // center=(170,90), half=(50,25) => [120,65]..[220,115]
+  EXPECT_FLOAT_EQ(bounds.min.x, 120.0f);
+  EXPECT_FLOAT_EQ(bounds.min.y, 65.0f);
+  EXPECT_FLOAT_EQ(bounds.max.x, 220.0f);
+  EXPECT_FLOAT_EQ(bounds.max.y, 115.0f);
+
+  const auto range =
+      engine::renderer::ComputeVisibleTileRange(tm.map, {0.0f, 0.0f}, bounds.min, bounds.max);
+  // x: [120/32=3..ceil(220/32)=7), y: [65/32=2..ceil(115/32)=4)
+  EXPECT_EQ(range.min_x, 3);
+  EXPECT_EQ(range.max_x, 7);
+  EXPECT_EQ(range.min_y, 2);
+  EXPECT_EQ(range.max_y, 4);
 }

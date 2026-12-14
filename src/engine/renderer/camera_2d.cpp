@@ -104,4 +104,13 @@ engine::math::Vector2 Camera2DSystem::WorldToScreen(const Camera2DComponent& cam
           (world_pos.y - cy) * safe_zoom + cam.viewport_height * 0.5f};
 }
 
+CameraBounds2D Camera2DSystem::GetVisibleBounds(const Camera2DComponent& cam) {
+  const float safe_zoom = std::max(0.1f, cam.zoom);
+  const float half_w = (cam.viewport_width * 0.5f) / safe_zoom;
+  const float half_h = (cam.viewport_height * 0.5f) / safe_zoom;
+  const float cx = cam.position.x + cam.shake_offset.x;
+  const float cy = cam.position.y + cam.shake_offset.y;
+  return {{cx - half_w, cy - half_h}, {cx + half_w, cy + half_h}};
+}
+
 }  // namespace engine::renderer

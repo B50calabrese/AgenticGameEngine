@@ -34,6 +34,21 @@ void TilemapSystem::Render(Registry& registry) {
       });
 }
 
+void TilemapSystem::Render(Registry& registry, const engine::math::Vector2& view_min,
+                           const engine::math::Vector2& view_max) {
+  registry.GetView<Transform2DComponent, TilemapComponent>().Each(
+      [&](EntityId eid, const Transform2DComponent& tf, const TilemapComponent& comp) {
+        if (!comp.visible) {
+          return;
+        }
+        engine::math::Vector2 origin = tf.position + comp.offset;
+        if (const auto* world_tf = registry.TryGetComponent<WorldTransform2DComponent>(eid)) {
+          origin = world_tf->position + comp.offset;
+        }
+        engine::renderer::RenderTilemap(comp.map, origin, view_min, view_max);
+      });
+}
+
 void TilemapSystem::ClearColliders(Registry& registry, EntityId tilemap_entity) {
   auto* comp = registry.TryGetComponent<TilemapComponent>(tilemap_entity);
   if (!comp || comp->baked_collider_entities.empty()) {
@@ -78,6 +93,9 @@ std::size_t TilemapSystem::SyncColliders(Registry& registry, EntityId tilemap_en
     auto& bc = registry.AddComponent<BoxCollider2DComponent>(col_ent);
     bc.size = {box.width, box.height};
     bc.is_trigger = box.is_trigger;
+    bc.is_one_way = ((box.flags & engine::renderer::TileFlagBits::kOneWay) != 0u ||
+                     box.collision_shape == engine::renderer::TileCollisionShape::kOneWayTop) &&
+                    (box.flags & engine::renderer::TileFlagBits::kSolid) == 0u;
     bc.layer = (box.collision_layer != 0x00000001u) ? box.collision_layer : default_layer;
     bc.mask = (box.collision_mask != 0xFFFFFFFFu) ? box.collision_mask : default_mask;
     comp->baked_collider_entities.push_back(col_ent);

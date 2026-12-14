@@ -42,6 +42,19 @@ class RenderQueue {
     return commands_.size();
   }
 
+  /**
+   * @brief Computes a Y-sorted `z_index` inside a band (`band_base - foot_y * band_scale`)
+   * so lower `foot_y` draws in front in bottom-left Y-up coordinates.
+   */
+  static float ComputeYSortZ(float foot_y, float band_base = 0.0f, float band_scale = 0.0001f);
+
+  /**
+   * @brief Computes parallax draw position relative to `camera_position`.
+   */
+  static engine::math::Vector2 ComputeParallaxPosition(const engine::math::Vector2& base_position,
+                                                       const engine::math::Vector2& camera_position,
+                                                       const engine::math::Vector2& scroll_factor);
+
  private:
   struct RenderCommandItem {
     engine::math::Vector2 position;

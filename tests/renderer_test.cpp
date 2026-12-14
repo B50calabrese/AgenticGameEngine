@@ -136,4 +136,26 @@ TEST(RenderQueueTest, SubmitAndClearManagesCommandCount) {
   EXPECT_EQ(queue.GetCommandCount(), 0u);
 }
 
+TEST(RenderQueueTest, ComputeYSortZAndParallaxPosition) {
+  // Lower foot Y (front on screen) produces higher z_index so it draws after higher foot Y.
+  const float back_z = engine::renderer::RenderQueue::ComputeYSortZ(200.0f, 1.0f);
+  const float front_z = engine::renderer::RenderQueue::ComputeYSortZ(100.0f, 1.0f);
+  EXPECT_GT(front_z, back_z);
+
+  const auto locked_hud = engine::renderer::RenderQueue::ComputeParallaxPosition(
+      {10.0f, 20.0f}, {300.0f, 40.0f}, {0.0f, 0.0f});
+  EXPECT_FLOAT_EQ(locked_hud.x, 310.0f);
+  EXPECT_FLOAT_EQ(locked_hud.y, 60.0f);
+
+  const auto half_bg = engine::renderer::RenderQueue::ComputeParallaxPosition(
+      {10.0f, 20.0f}, {300.0f, 40.0f}, {0.5f, 0.5f});
+  EXPECT_FLOAT_EQ(half_bg.x, 160.0f);
+  EXPECT_FLOAT_EQ(half_bg.y, 40.0f);
+
+  const auto world_prop = engine::renderer::RenderQueue::ComputeParallaxPosition(
+      {10.0f, 20.0f}, {300.0f, 40.0f}, {1.0f, 1.0f});
+  EXPECT_FLOAT_EQ(world_prop.x, 10.0f);
+  EXPECT_FLOAT_EQ(world_prop.y, 20.0f);
+}
+
 }  // namespace

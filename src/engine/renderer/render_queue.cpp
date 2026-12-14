@@ -80,4 +80,15 @@ void RenderQueue::Clear() {
   commands_.clear();
 }
 
+float RenderQueue::ComputeYSortZ(float foot_y, float band_base, float band_scale) {
+  return band_base - foot_y * band_scale;
+}
+
+engine::math::Vector2 RenderQueue::ComputeParallaxPosition(
+    const engine::math::Vector2& base_position, const engine::math::Vector2& camera_position,
+    const engine::math::Vector2& scroll_factor) {
+  return {base_position.x + camera_position.x * (1.0f - scroll_factor.x),
+          base_position.y + camera_position.y * (1.0f - scroll_factor.y)};
+}
+
 }  // namespace engine::renderer

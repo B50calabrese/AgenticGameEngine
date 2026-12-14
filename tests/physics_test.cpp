@@ -298,5 +298,44 @@ TEST(Physics2DTest, EqualOverlapAndConcentricCentersResolveDeterministically) {
   EXPECT_FLOAT_EQ(rb.velocity.y, 0.0f);
 }
 
+TEST(Physics2DTest, LinearDragDampsVelocityOverTime) {
+  Registry registry;
+  const EntityId body =
+      CreateDynamicBox(&registry, {0.0f, 0.0f}, {16.0f, 16.0f}, {100.0f, 50.0f}, 0.0f);
+  registry.GetComponent<RigidBody2DComponent>(body).drag = 2.0f;
+
+  StepPhysics2D(registry, 0.5f);
+
+  const auto& rb = registry.GetComponent<RigidBody2DComponent>(body);
+  EXPECT_NEAR(rb.velocity.x, 100.0f * std::exp(-1.0f), 1e-3f);
+  EXPECT_NEAR(rb.velocity.y, 50.0f * std::exp(-1.0f), 1e-3f);
+}
+
+TEST(Physics2DTest, OneWayPlatformPassesFromBelowAndLandsFromAbove) {
+  Registry registry;
+  const EntityId plat = CreateStaticBox(&registry, {0.0f, 100.0f}, {100.0f, 16.0f});
+  registry.GetComponent<BoxCollider2DComponent>(plat).is_one_way = true;
+
+  // 1. Jumping upward through platform from below passes cleanly without stopping.
+  const EntityId jumper =
+      CreateDynamicBox(&registry, {30.0f, 90.0f}, {20.0f, 20.0f}, {0.0f, 200.0f}, 0.0f);
+  StepPhysics2D(registry, 0.05f);
+  EXPECT_FLOAT_EQ(registry.GetComponent<RigidBody2DComponent>(jumper).velocity.y, 200.0f);
+  EXPECT_NEAR(registry.GetComponent<Transform2DComponent>(jumper).position.y, 100.0f, 1e-4f);
+
+  // 2. Side/bottom overlap descending while already below platform top also passes cleanly.
+  registry.GetComponent<Transform2DComponent>(jumper).position = {30.0f, 95.0f};
+  registry.GetComponent<RigidBody2DComponent>(jumper).velocity = {0.0f, -50.0f};
+  StepPhysics2D(registry, 0.05f);
+  EXPECT_FLOAT_EQ(registry.GetComponent<RigidBody2DComponent>(jumper).velocity.y, -50.0f);
+
+  // 3. Descending from above platform top (116) lands cleanly on top at y = 116.
+  registry.GetComponent<Transform2DComponent>(jumper).position = {30.0f, 118.0f};
+  registry.GetComponent<RigidBody2DComponent>(jumper).velocity = {0.0f, -100.0f};
+  StepPhysics2D(registry, 0.05f);
+  EXPECT_FLOAT_EQ(registry.GetComponent<Transform2DComponent>(jumper).position.y, 116.0f);
+  EXPECT_FLOAT_EQ(registry.GetComponent<RigidBody2DComponent>(jumper).velocity.y, 0.0f);
+}
+
 }  // namespace
 }  // namespace engine::physics
