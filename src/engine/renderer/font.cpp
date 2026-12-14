@@ -3,9 +3,11 @@
 #include "engine/renderer/primitive_renderer.h"
 #include "engine/renderer/texture.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <fstream>
+#include <sstream>
 #include <vector>
 
 // stb_truetype implementation
@@ -144,6 +146,91 @@ void Font::DrawString(const std::string& text, const engine::math::Vector2& posi
                                           rotation_radians, color);
     }
     cursor_x += g.xadvance;
+  }
+}
+
+engine::math::Vector2 Font::MeasureText(const std::string& text) const {
+  if (text.empty()) {
+    return {0.0f, 0.0f};
+  }
+  float line_w = 0.0f;
+  float max_w = 0.0f;
+  int lines = 1;
+  for (char c : text) {
+    if (c == '\r') {
+      continue;
+    }
+    if (c == '\n') {
+      max_w = std::max(max_w, line_w);
+      line_w = 0.0f;
+      ++lines;
+      continue;
+    }
+    auto it = glyphs_.find(c);
+    if (it != glyphs_.end()) {
+      line_w += it->second.xadvance;
+    } else {
+      line_w += pixel_height_ * 0.5f;
+    }
+  }
+  max_w = std::max(max_w, line_w);
+  return {max_w, static_cast<float>(lines) * pixel_height_};
+}
+
+std::vector<std::string> Font::WrapText(const std::string& text, float max_width) const {
+  std::vector<std::string> lines;
+  std::istringstream para_stream(text);
+  std::string paragraph;
+  while (std::getline(para_stream, paragraph, '\n')) {
+    if (!paragraph.empty() && paragraph.back() == '\r') {
+      paragraph.pop_back();
+    }
+    if (paragraph.empty()) {
+      lines.push_back("");
+      continue;
+    }
+    if (max_width <= 0.0f) {
+      lines.push_back(paragraph);
+      continue;
+    }
+
+    std::istringstream word_stream(paragraph);
+    std::string word;
+    std::string current_line;
+    while (word_stream >> word) {
+      if (current_line.empty()) {
+        current_line = word;
+      } else {
+        const std::string candidate = current_line + " " + word;
+        if (MeasureText(candidate).x <= max_width) {
+          current_line = candidate;
+        } else {
+          lines.push_back(current_line);
+          current_line = word;
+        }
+      }
+    }
+    if (!current_line.empty()) {
+      lines.push_back(current_line);
+    }
+  }
+  if (!text.empty() && text.back() == '\n') {
+    lines.push_back("");
+  }
+  return lines;
+}
+
+void Font::DrawStringWrapped(const std::string& text,
+                             const engine::math::Vector2& top_left_baseline, float max_width,
+                             const Color& color, float line_spacing) const {
+  const auto lines = WrapText(text, max_width);
+  const float step = pixel_height_ * line_spacing;
+  for (std::size_t i = 0; i < lines.size(); ++i) {
+    if (lines[i].empty()) {
+      continue;
+    }
+    DrawString(lines[i], {top_left_baseline.x, top_left_baseline.y - static_cast<float>(i) * step},
+               color);
   }
 }
 

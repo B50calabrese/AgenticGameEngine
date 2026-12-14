@@ -133,4 +133,30 @@ void RenderCommand::SetBlendMode(BlendMode mode) {
 #endif
 }
 
+void RenderCommand::SetScissor(std::uint32_t x, std::uint32_t y, std::uint32_t width,
+                               std::uint32_t height) {
+#if defined(ENGINE_ENABLE_OPENGL) || defined(ENGINE_ENABLE_GLFW)
+  if (!s_initialized) {
+    return;
+  }
+  glEnable(GL_SCISSOR_TEST);
+  glScissor(static_cast<GLint>(x), static_cast<GLint>(y), static_cast<GLsizei>(width),
+            static_cast<GLsizei>(height));
+#else
+  (void)x;
+  (void)y;
+  (void)width;
+  (void)height;
+#endif
+}
+
+void RenderCommand::DisableScissor() {
+#if defined(ENGINE_ENABLE_OPENGL) || defined(ENGINE_ENABLE_GLFW)
+  if (!s_initialized) {
+    return;
+  }
+  glDisable(GL_SCISSOR_TEST);
+#endif
+}
+
 }  // namespace engine::renderer

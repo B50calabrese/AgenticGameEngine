@@ -52,5 +52,34 @@ TEST(UIContextTest, HoverClickAndDragTransitions) {
   ui.EndFrame();
 }
 
+TEST(UIContextTest, ClipRectNestingPopAndEndFrameReset) {
+  UIContext ui;
+  ui.BeginFrame({0.0f, 0.0f}, false);
+  EXPECT_EQ(ui.GetClipStackDepth(), 0u);
+  EXPECT_EQ(ui.GetActiveClipRect(), nullptr);
+
+  ui.PushClipRect({10.0f, 20.0f, 100.0f, 80.0f});
+  ASSERT_EQ(ui.GetClipStackDepth(), 1u);
+  ASSERT_NE(ui.GetActiveClipRect(), nullptr);
+  EXPECT_FLOAT_EQ(ui.GetActiveClipRect()->width, 100.0f);
+
+  // Nested clip intersects with parent [10..110, 20..100]
+  ui.PushClipRect({50.0f, 10.0f, 120.0f, 60.0f});
+  ASSERT_EQ(ui.GetClipStackDepth(), 2u);
+  EXPECT_FLOAT_EQ(ui.GetActiveClipRect()->x, 50.0f);
+  EXPECT_FLOAT_EQ(ui.GetActiveClipRect()->y, 20.0f);
+  EXPECT_FLOAT_EQ(ui.GetActiveClipRect()->width, 60.0f);
+  EXPECT_FLOAT_EQ(ui.GetActiveClipRect()->height, 50.0f);
+
+  ui.PopClipRect();
+  ASSERT_EQ(ui.GetClipStackDepth(), 1u);
+  EXPECT_FLOAT_EQ(ui.GetActiveClipRect()->x, 10.0f);
+
+  // EndFrame drains any unpopped clip rects safely
+  ui.EndFrame();
+  EXPECT_EQ(ui.GetClipStackDepth(), 0u);
+  EXPECT_EQ(ui.GetActiveClipRect(), nullptr);
+}
+
 }  // namespace
 }  // namespace engine::ui

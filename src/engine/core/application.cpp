@@ -47,6 +47,60 @@ void Application::SetTimeScale(float scale) {
   time_scale_ = std::max(0.0f, scale);
 }
 
+ViewportRect Application::ComputeViewportRect(std::uint32_t window_w, std::uint32_t window_h,
+                                              std::uint32_t virtual_w, std::uint32_t virtual_h,
+                                              ScaleMode mode) {
+  if (window_w == 0 || window_h == 0 || mode == ScaleMode::kNone || virtual_w == 0 ||
+      virtual_h == 0) {
+    return {0u, 0u, window_w, window_h};
+  }
+
+  if (mode == ScaleMode::kIntegerScale) {
+    const std::uint32_t sx = window_w / virtual_w;
+    const std::uint32_t sy = window_h / virtual_h;
+    const std::uint32_t scale = std::min(sx, sy);
+    if (scale >= 1u) {
+      const std::uint32_t vw = virtual_w * scale;
+      const std::uint32_t vh = virtual_h * scale;
+      return {(window_w - vw) / 2u, (window_h - vh) / 2u, vw, vh};
+    }
+    // Window smaller than virtual resolution falls back cleanly to kFitAspect.
+  }
+
+  const float target_aspect = static_cast<float>(virtual_w) / static_cast<float>(virtual_h);
+  const float win_aspect = static_cast<float>(window_w) / static_cast<float>(window_h);
+  if (win_aspect >= target_aspect) {
+    const std::uint32_t vh = window_h;
+    const std::uint32_t vw = std::min(
+        window_w,
+        std::max<std::uint32_t>(
+            1u, static_cast<std::uint32_t>(std::round(static_cast<float>(vh) * target_aspect))));
+    return {(window_w - vw) / 2u, 0u, vw, vh};
+  }
+
+  const std::uint32_t vw = window_w;
+  const std::uint32_t vh =
+      std::min(window_h, std::max<std::uint32_t>(1u, static_cast<std::uint32_t>(std::round(
+                                                         static_cast<float>(vw) / target_aspect))));
+  return {0u, (window_h - vh) / 2u, vw, vh};
+}
+
+engine::math::Vector2 Application::GetVirtualMousePosition(bool clamp) const {
+  if (!window_) {
+    return {0.0f, 0.0f};
+  }
+  const float win_h = static_cast<float>(window_->GetHeight());
+  if (config_.scale_mode == ScaleMode::kNone || config_.virtual_width == 0 ||
+      config_.virtual_height == 0) {
+    return engine::input::Input::GetMousePositionBottomLeft(win_h);
+  }
+  return engine::input::Input::RemapMouseToVirtualBottomLeft(
+      engine::input::Input::GetMousePosition(), win_h, static_cast<float>(active_viewport_.x),
+      static_cast<float>(active_viewport_.y), static_cast<float>(active_viewport_.width),
+      static_cast<float>(active_viewport_.height), static_cast<float>(config_.virtual_width),
+      static_cast<float>(config_.virtual_height), clamp);
+}
+
 int Application::Run() {
   engine::platform::WindowProps props;
   props.title = config_.title;
@@ -64,7 +118,11 @@ int Application::Run() {
     engine::audio::AudioEngine::Initialize();
   }
   engine::renderer::PrimitiveRenderer::Initialize();
-  engine::renderer::RenderCommand::SetViewport(0, 0, window_->GetWidth(), window_->GetHeight());
+  active_viewport_ =
+      ComputeViewportRect(window_->GetWidth(), window_->GetHeight(), config_.virtual_width,
+                          config_.virtual_height, config_.scale_mode);
+  engine::renderer::RenderCommand::SetViewport(active_viewport_.x, active_viewport_.y,
+                                               active_viewport_.width, active_viewport_.height);
 
   fixed_accumulator_.fixed_dt = config_.fixed_dt;
   fixed_accumulator_.max_frame_dt = config_.max_frame_dt;
@@ -106,16 +164,44 @@ int Application::Run() {
     }
     OnUpdate(frame_dt);
 
-    const float w = static_cast<float>(window_->GetWidth());
-    const float h = static_cast<float>(window_->GetHeight());
-    engine::renderer::RenderCommand::SetViewport(0, 0, window_->GetWidth(), window_->GetHeight());
-    engine::renderer::RenderCommand::SetClearColor(config_.clear_color);
-    engine::renderer::RenderCommand::Clear();
+    const std::uint32_t win_w = window_->GetWidth();
+    const std::uint32_t win_h = window_->GetHeight();
+    active_viewport_ = ComputeViewportRect(win_w, win_h, config_.virtual_width,
+                                           config_.virtual_height, config_.scale_mode);
+    const bool has_virtual = (config_.scale_mode != ScaleMode::kNone && config_.virtual_width > 0 &&
+                              config_.virtual_height > 0);
+    const bool letterboxed =
+        has_virtual && (active_viewport_.x > 0 || active_viewport_.y > 0 ||
+                        active_viewport_.width != win_w || active_viewport_.height != win_h);
+
+    if (letterboxed) {
+      engine::renderer::RenderCommand::DisableScissor();
+      engine::renderer::RenderCommand::SetViewport(0, 0, win_w, win_h);
+      engine::renderer::RenderCommand::SetClearColor(config_.letterbox_color);
+      engine::renderer::RenderCommand::Clear();
+      engine::renderer::RenderCommand::SetViewport(active_viewport_.x, active_viewport_.y,
+                                                   active_viewport_.width, active_viewport_.height);
+      engine::renderer::RenderCommand::SetScissor(active_viewport_.x, active_viewport_.y,
+                                                  active_viewport_.width, active_viewport_.height);
+      engine::renderer::RenderCommand::SetClearColor(config_.clear_color);
+      engine::renderer::RenderCommand::Clear();
+      engine::renderer::RenderCommand::DisableScissor();
+    } else {
+      engine::renderer::RenderCommand::SetViewport(active_viewport_.x, active_viewport_.y,
+                                                   active_viewport_.width, active_viewport_.height);
+      engine::renderer::RenderCommand::SetClearColor(config_.clear_color);
+      engine::renderer::RenderCommand::Clear();
+    }
+
+    const float render_w =
+        has_virtual ? static_cast<float>(config_.virtual_width) : static_cast<float>(win_w);
+    const float render_h =
+        has_virtual ? static_cast<float>(config_.virtual_height) : static_cast<float>(win_h);
 
     if (active_scene_manager_ != nullptr && config_.auto_update_scene_manager) {
       active_scene_manager_->Render();
     }
-    OnRender(w, h);
+    OnRender(render_w, render_h);
 
     window_->OnUpdate();
     ++frame;
