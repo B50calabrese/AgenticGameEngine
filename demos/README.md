@@ -14,6 +14,7 @@ Focused, interactive sandboxes demonstrating specific high-impact engine subsyst
 | `tech_visuals_audio` | `make tech-visuals` | `demos/tech/visuals_audio/` | `Material2D` presets, `ParticleSystem`, `TilemapSystem`, multi-clip `AnimationSystem`, `miniaudio` mixer |
 | `tech_ui_camera_physics` | `make tech-ui-physics` | `demos/tech/ui_camera_physics/` | `AnchorRect`, `NineSlicePanel`, widgets & focus nav, `Camera2D` deadzone/shake, `Raycast2D` & `OverlapCircle` |
 | `tech_sprites_tilemaps` | `make tech-sprites-tilemaps` | `demos/tech/sprites_tilemaps/` | `TextureFilter::kNearest`, `SpriteDrawParams` (`flip_x`/`flip_y`/`pivot`), non-uniform `SpriteFrame` + `"anim_frame"`, multi-layer `TileLayer` + `TileFlagBits`, `SceneSerializer` round-trip |
+| `tech_gameplay_sandbox` | `make tech-gameplay` | `demos/tech/gameplay_sandbox/` | `DebugDraw2D`, `SceneManager` overlay stack (`PushScene`/`PopScene`), `time_scale`, `TimerManager`, seeded `Random`, `kOneWay` platforms & `drag`, frustum-culled tilemap, parallax & Y-sort |
 
 ---
 
