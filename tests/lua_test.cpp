@@ -1,3 +1,4 @@
+#include "engine/audio/audio_engine.h"
 #include "engine/scripting/lua_state.h"
 
 #include <gtest/gtest.h>
@@ -86,6 +87,39 @@ TEST(LuaStateTest, TimerBindingsAfterEveryCancelAndCleanup) {
   EXPECT_DOUBLE_EQ(lua.GetGlobalNumber("cancelled_hits"), 0.0);
 
   lua.ClearEventListeners();
+}
+
+TEST(LuaStateTest, AudioBusPauseAndSpatialBindings) {
+  ASSERT_TRUE(engine::audio::AudioEngine::Initialize());
+  LuaState lua;
+  lua.RegisterEngineBindings();
+
+  std::string err;
+  ASSERT_TRUE(lua.ExecuteString(R"(
+    engine.set_sfx_volume(0.5)
+    engine.set_music_volume(0.25)
+    engine.set_listener_position(10.0, 20.0)
+    engine.play_music("music/lua_test.ogg", true, 0.35)
+    engine.pause_music()
+    paused_ok = true
+    engine.resume_music()
+    engine.play_sfx_at("sfx/lua_spatial.wav", 40.0, 20.0, 200.0, 0.8, 1.2)
+  )",
+                                &err))
+      << err;
+
+  EXPECT_FLOAT_EQ(engine::audio::AudioEngine::GetSfxVolume(), 0.5f);
+  EXPECT_FLOAT_EQ(engine::audio::AudioEngine::GetMusicVolume(), 0.35f);
+  EXPECT_TRUE(engine::audio::AudioEngine::IsMusicPlaying());
+  EXPECT_FALSE(engine::audio::AudioEngine::IsMusicPaused());
+
+  float lx = 0.0f;
+  float ly = 0.0f;
+  engine::audio::AudioEngine::GetListenerPosition(&lx, &ly);
+  EXPECT_FLOAT_EQ(lx, 10.0f);
+  EXPECT_FLOAT_EQ(ly, 20.0f);
+
+  engine::audio::AudioEngine::Shutdown();
 }
 
 }  // namespace

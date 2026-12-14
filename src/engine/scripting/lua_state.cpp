@@ -347,8 +347,21 @@ int LuaIsColliding(lua_State* L) {
 int LuaPlaySfx(lua_State* L) {
   const char* path = luaL_checkstring(L, 1);
   const float vol = static_cast<float>(luaL_optnumber(L, 2, 1.0));
+  const float pitch = static_cast<float>(luaL_optnumber(L, 3, 1.0));
   auto h = engine::audio::AudioEngine::LoadSound(path);
-  engine::audio::AudioEngine::PlaySfx(h, vol);
+  engine::audio::AudioEngine::PlaySfx(h, vol, pitch);
+  return 0;
+}
+
+int LuaPlaySfxAt(lua_State* L) {
+  const char* path = luaL_checkstring(L, 1);
+  const float x = static_cast<float>(luaL_checknumber(L, 2));
+  const float y = static_cast<float>(luaL_checknumber(L, 3));
+  const float max_dist = static_cast<float>(luaL_optnumber(L, 4, 600.0));
+  const float vol = static_cast<float>(luaL_optnumber(L, 5, 1.0));
+  const float pitch = static_cast<float>(luaL_optnumber(L, 6, 1.0));
+  auto h = engine::audio::AudioEngine::LoadSound(path);
+  engine::audio::AudioEngine::PlaySfxAt(h, x, y, max_dist, vol, pitch);
   return 0;
 }
 
@@ -362,6 +375,35 @@ int LuaPlayMusic(lua_State* L) {
 
 int LuaStopMusic(lua_State*) {
   engine::audio::AudioEngine::StopMusic();
+  return 0;
+}
+
+int LuaPauseMusic(lua_State*) {
+  engine::audio::AudioEngine::PauseMusic();
+  return 0;
+}
+
+int LuaResumeMusic(lua_State*) {
+  engine::audio::AudioEngine::ResumeMusic();
+  return 0;
+}
+
+int LuaSetSfxVolume(lua_State* L) {
+  const float vol = static_cast<float>(luaL_checknumber(L, 1));
+  engine::audio::AudioEngine::SetSfxVolume(vol);
+  return 0;
+}
+
+int LuaSetMusicVolume(lua_State* L) {
+  const float vol = static_cast<float>(luaL_checknumber(L, 1));
+  engine::audio::AudioEngine::SetMusicVolume(vol);
+  return 0;
+}
+
+int LuaSetListenerPosition(lua_State* L) {
+  const float x = static_cast<float>(luaL_checknumber(L, 1));
+  const float y = static_cast<float>(luaL_checknumber(L, 2));
+  engine::audio::AudioEngine::SetListenerPosition(x, y);
   return 0;
 }
 
@@ -1194,11 +1236,29 @@ void LuaState::RegisterEngineBindings() {
   lua_pushcfunction(state_, LuaPlaySfx);
   lua_setfield(state_, -2, "play_sfx");
 
+  lua_pushcfunction(state_, LuaPlaySfxAt);
+  lua_setfield(state_, -2, "play_sfx_at");
+
   lua_pushcfunction(state_, LuaPlayMusic);
   lua_setfield(state_, -2, "play_music");
 
   lua_pushcfunction(state_, LuaStopMusic);
   lua_setfield(state_, -2, "stop_music");
+
+  lua_pushcfunction(state_, LuaPauseMusic);
+  lua_setfield(state_, -2, "pause_music");
+
+  lua_pushcfunction(state_, LuaResumeMusic);
+  lua_setfield(state_, -2, "resume_music");
+
+  lua_pushcfunction(state_, LuaSetSfxVolume);
+  lua_setfield(state_, -2, "set_sfx_volume");
+
+  lua_pushcfunction(state_, LuaSetMusicVolume);
+  lua_setfield(state_, -2, "set_music_volume");
+
+  lua_pushcfunction(state_, LuaSetListenerPosition);
+  lua_setfield(state_, -2, "set_listener_position");
 
   lua_pushcfunction(state_, LuaSaveInt);
   lua_setfield(state_, -2, "save_int");
