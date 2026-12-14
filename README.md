@@ -65,7 +65,7 @@ make format
 make clean
 ```
 
-See [demos/README.md](demos/README.md) for the three-tier demo catalog (4 Tech Demos, 4 Guided Tutorials, and 2 End-to-End Game Demos, all supporting `--frames N` for headless smoke testing) and [docs/tutorials/](docs/tutorials/README.md) for step-by-step tutorial walkthroughs.
+See [demos/README.md](demos/README.md) for the three-tier demo catalog (5 Tech Demos, 4 Guided Tutorials, and 2 End-to-End Game Demos, all supporting `--frames N` for headless smoke testing) and [docs/tutorials/](docs/tutorials/README.md) for step-by-step tutorial walkthroughs.
 
 ---
 
@@ -171,7 +171,7 @@ For full integration details, see the **[Submodule Consumer Guide](docs/guides/s
 │   ├── assets/            # Shared demo sprite sheets (hero_run.png, enemy_run.png)
 │   ├── common/demo_assets.h
 │   ├── editor_samples/    # Sample .scene and .lua files for editor / runtime testing
-│   ├── tech/              # 4 focused feature sandboxes (lighting, visuals_audio, ui_camera_physics, sprites_tilemaps)
+│   ├── tech/              # 5 focused feature sandboxes (lighting, visuals_audio, ui_camera_physics, sprites_tilemaps, gameplay_sandbox)
 │   ├── tutorials/         # 4 progressive multi-system tutorials (paired with docs/tutorials/)
 │   └── games/             # 2 modular C++ games (action_adventure, platformer)
 ├── tools/                 # Standalone authoring, CLI & runtime tools (ENGINE_BUILD_TOOLS)

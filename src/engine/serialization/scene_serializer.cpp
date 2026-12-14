@@ -364,6 +364,7 @@ bool SceneSerializer::Save(const std::string& path, engine::ecs::Registry& regis
       save.SetFloat(p + "cox", bc->offset.x);
       save.SetFloat(p + "coy", bc->offset.y);
       save.SetBool(p + "trig", bc->is_trigger);
+      save.SetBool(p + "oneway", bc->is_one_way);
       save.SetUint32(p + "clayer", bc->layer);
       save.SetUint32(p + "cmask", bc->mask);
     }
@@ -547,6 +548,7 @@ bool SceneSerializer::Load(const std::string& path, engine::ecs::Registry& regis
       bc.offset.x = save.GetFloat(p + "cox", 0.0f);
       bc.offset.y = save.GetFloat(p + "coy", 0.0f);
       bc.is_trigger = save.GetBool(p + "trig", false);
+      bc.is_one_way = save.GetBool(p + "oneway", false);
       bc.layer = save.GetUint32(p + "clayer", 0x00000001u);
       bc.mask = save.GetUint32(p + "cmask", 0xFFFFFFFFu);
     }

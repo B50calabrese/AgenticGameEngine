@@ -2,6 +2,7 @@
 #define ENGINE_CORE_APPLICATION_H_
 
 #include "engine/core/scene.h"
+#include "engine/core/timer.h"
 #include "engine/core/timestep.h"
 #include "engine/platform/window.h"
 #include "engine/renderer/color.h"
@@ -24,6 +25,8 @@ struct AppConfig {
   float max_frame_dt = 0.25f;         // Clamp frame dt to prevent spiral-of-death
   int max_fixed_steps_per_frame = 8;  // Cap catch-up steps per frame
   bool auto_update_scene_manager = true;
+  float time_scale = 1.0f;
+  bool start_paused = false;
 };
 
 /**
@@ -62,6 +65,28 @@ class Application {
   float GetFixedInterpolationAlpha() const {
     return fixed_accumulator_.GetAlpha();
   }
+
+  void SetTimeScale(float scale);
+  float GetTimeScale() const {
+    return time_scale_;
+  }
+  void SetPaused(bool paused) {
+    paused_ = paused;
+  }
+  bool IsPaused() const {
+    return paused_;
+  }
+  void TogglePaused() {
+    paused_ = !paused_;
+  }
+
+  TimerManager& GetTimers() {
+    return timers_;
+  }
+  const TimerManager& GetTimers() const {
+    return timers_;
+  }
+
   engine::platform::Window* GetWindow() const {
     return window_.get();
   }
@@ -75,6 +100,9 @@ class Application {
   FixedTimestepAccumulator fixed_accumulator_;
   std::unique_ptr<SceneManager> owned_scene_manager_;
   SceneManager* active_scene_manager_ = nullptr;
+  TimerManager timers_;
+  float time_scale_ = 1.0f;
+  bool paused_ = false;
 };
 
 }  // namespace engine::core

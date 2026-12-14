@@ -61,6 +61,7 @@ struct BoxCollider2DComponent {
   bool is_trigger = false;
   std::uint32_t layer = 0x00000001u;
   std::uint32_t mask = 0xFFFFFFFFu;
+  bool is_one_way = false;
 };
 
 struct HealthComponent {

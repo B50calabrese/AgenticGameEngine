@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <numeric>
 
 namespace engine::renderer {
@@ -156,9 +157,10 @@ void BakeGridColliders(const Tilemap& map, const std::vector<int>& grid,
 }
 
 void RenderTileGrid(const Tilemap& map, const std::vector<int>& grid,
-                    const engine::math::Vector2& origin) {
+                    const engine::math::Vector2& origin, const TileRange2D& range) {
   const std::size_t expected = static_cast<std::size_t>(map.width * map.height);
-  if (map.width <= 0 || map.height <= 0 || map.tile_size <= 0.0f || grid.size() < expected) {
+  if (map.width <= 0 || map.height <= 0 || map.tile_size <= 0.0f || grid.size() < expected ||
+      range.min_x >= range.max_x || range.min_y >= range.max_y) {
     return;
   }
 
@@ -174,8 +176,8 @@ void RenderTileGrid(const Tilemap& map, const std::vector<int>& grid,
   const float inv_cols = use_texture ? (1.0f / static_cast<float>(cols)) : 1.0f;
   const float inv_rows = use_texture ? (1.0f / static_cast<float>(rows)) : 1.0f;
 
-  for (int y = 0; y < map.height; ++y) {
-    for (int x = 0; x < map.width; ++x) {
+  for (int y = range.min_y; y < range.max_y; ++y) {
+    for (int x = range.min_x; x < range.max_x; ++x) {
       const int id = grid[static_cast<std::size_t>(y * map.width + x)];
       if (id < 0) {
         continue;
@@ -412,13 +414,38 @@ std::vector<TileColliderRect> BakeTilemapColliders(const Tilemap& map,
   return result;
 }
 
+TileRange2D ComputeVisibleTileRange(const Tilemap& map, const engine::math::Vector2& origin,
+                                    const engine::math::Vector2& view_min,
+                                    const engine::math::Vector2& view_max) {
+  if (map.width <= 0 || map.height <= 0 || map.tile_size <= 0.0f) {
+    return {};
+  }
+  const float lo_x = std::min(view_min.x, view_max.x);
+  const float hi_x = std::max(view_min.x, view_max.x);
+  const float lo_y = std::min(view_min.y, view_max.y);
+  const float hi_y = std::max(view_min.y, view_max.y);
+
+  const int raw_min_x = static_cast<int>(std::floor((lo_x - origin.x) / map.tile_size));
+  const int raw_max_x = static_cast<int>(std::ceil((hi_x - origin.x) / map.tile_size));
+  const int raw_min_y = static_cast<int>(std::floor((lo_y - origin.y) / map.tile_size));
+  const int raw_max_y = static_cast<int>(std::ceil((hi_y - origin.y) / map.tile_size));
+
+  TileRange2D range;
+  range.min_x = std::clamp(raw_min_x, 0, map.width);
+  range.max_x = std::clamp(raw_max_x, range.min_x, map.width);
+  range.min_y = std::clamp(raw_min_y, 0, map.height);
+  range.max_y = std::clamp(raw_max_y, range.min_y, map.height);
+  return range;
+}
+
 void RenderTilemap(const Tilemap& map, const engine::math::Vector2& origin) {
   if (map.width <= 0 || map.height <= 0 || map.tile_size <= 0.0f) {
     return;
   }
+  const TileRange2D full_range{0, map.width, 0, map.height};
 
   if (map.layers.empty()) {
-    RenderTileGrid(map, map.tiles, origin);
+    RenderTileGrid(map, map.tiles, origin, full_range);
     return;
   }
 
@@ -436,7 +463,7 @@ void RenderTilemap(const Tilemap& map, const engine::math::Vector2& origin) {
       if (!layer.visible) {
         continue;
       }
-      RenderTileGrid(map, layer.tiles, origin + layer.offset);
+      RenderTileGrid(map, layer.tiles, origin + layer.offset, full_range);
     }
     return;
   }
@@ -451,7 +478,56 @@ void RenderTilemap(const Tilemap& map, const engine::math::Vector2& origin) {
     if (!layer.visible) {
       continue;
     }
-    RenderTileGrid(map, layer.tiles, origin + layer.offset);
+    RenderTileGrid(map, layer.tiles, origin + layer.offset, full_range);
+  }
+}
+
+void RenderTilemap(const Tilemap& map, const engine::math::Vector2& origin,
+                   const engine::math::Vector2& view_min, const engine::math::Vector2& view_max) {
+  if (map.width <= 0 || map.height <= 0 || map.tile_size <= 0.0f) {
+    return;
+  }
+
+  if (map.layers.empty()) {
+    const TileRange2D range = ComputeVisibleTileRange(map, origin, view_min, view_max);
+    RenderTileGrid(map, map.tiles, origin, range);
+    return;
+  }
+
+  constexpr std::size_t kStackLayerLimit = 32;
+  if (map.layers.size() <= kStackLayerLimit) {
+    std::array<std::size_t, kStackLayerLimit> order{};
+    const std::size_t count = map.layers.size();
+    std::iota(order.begin(), order.begin() + static_cast<std::ptrdiff_t>(count), 0);
+    std::stable_sort(order.begin(), order.begin() + static_cast<std::ptrdiff_t>(count),
+                     [&](std::size_t a, std::size_t b) {
+                       return map.layers[a].z_order < map.layers[b].z_order;
+                     });
+    for (std::size_t i = 0; i < count; ++i) {
+      const TileLayer& layer = map.layers[order[i]];
+      if (!layer.visible) {
+        continue;
+      }
+      const engine::math::Vector2 layer_origin = origin + layer.offset;
+      const TileRange2D range = ComputeVisibleTileRange(map, layer_origin, view_min, view_max);
+      RenderTileGrid(map, layer.tiles, layer_origin, range);
+    }
+    return;
+  }
+
+  std::vector<std::size_t> order(map.layers.size());
+  std::iota(order.begin(), order.end(), 0);
+  std::stable_sort(order.begin(), order.end(), [&](std::size_t a, std::size_t b) {
+    return map.layers[a].z_order < map.layers[b].z_order;
+  });
+  for (const std::size_t idx : order) {
+    const TileLayer& layer = map.layers[idx];
+    if (!layer.visible) {
+      continue;
+    }
+    const engine::math::Vector2 layer_origin = origin + layer.offset;
+    const TileRange2D range = ComputeVisibleTileRange(map, layer_origin, view_min, view_max);
+    RenderTileGrid(map, layer.tiles, layer_origin, range);
   }
 }
 

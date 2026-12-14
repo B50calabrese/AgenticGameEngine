@@ -69,9 +69,14 @@ class LuaState {
   void ClearCurrentEntity();
 
   /**
-   * @brief Unsubscribes all Lua global and entity-scoped event listeners.
+   * @brief Unsubscribes all Lua global and entity-scoped event listeners and timers.
    */
   void ClearEventListeners();
+
+  /**
+   * @brief Advances active `engine.after` / `engine.every` Lua timers by `dt` seconds.
+   */
+  void UpdateTimers(float dt);
 
   void RegisterEngineBindings();
   void BindRegistry(engine::ecs::Registry* registry);
@@ -88,6 +93,9 @@ class LuaState {
  private:
   struct EventBridge;
   static int LuaOnEvent(lua_State* L);
+  static int LuaAfterTimer(lua_State* L);
+  static int LuaEveryTimer(lua_State* L);
+  static int LuaCancelTimer(lua_State* L);
   static int LuaOnSelfEvent(lua_State* L);
   static int LuaOnEntityEvent(lua_State* L);
   static int LuaEmitTo(lua_State* L);

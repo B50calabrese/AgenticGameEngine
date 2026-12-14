@@ -43,6 +43,11 @@ struct Camera2DComponent {
   }
 };
 
+struct CameraBounds2D {
+  engine::math::Vector2 min{0.0f, 0.0f};
+  engine::math::Vector2 max{0.0f, 0.0f};
+};
+
 /**
  * @brief Updates Camera2DComponent entities and computes view-projection
  * matrices and screen/world coordinate conversions.
@@ -67,6 +72,11 @@ class Camera2DSystem {
    */
   static engine::math::Vector2 WorldToScreen(const Camera2DComponent& cam,
                                              const engine::math::Vector2& world_pos);
+
+  /**
+   * @brief Computes the visible world-space AABB `[min, max]` accounting for zoom and shake.
+   */
+  static CameraBounds2D GetVisibleBounds(const Camera2DComponent& cam);
 };
 
 }  // namespace engine::renderer

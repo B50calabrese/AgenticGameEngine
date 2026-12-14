@@ -24,6 +24,11 @@ add_executable(tech_sprites_tilemaps
 )
 target_link_libraries(tech_sprites_tilemaps PRIVATE engine::engine)
 
+add_executable(tech_gameplay_sandbox
+    tech/gameplay_sandbox/main.cpp
+)
+target_link_libraries(tech_gameplay_sandbox PRIVATE engine::engine)
+
 # -----------------------------------------------------------------------------
 # 2. Guided Tutorial Demos (Paired 1:1 with docs/tutorials/)
 # -----------------------------------------------------------------------------

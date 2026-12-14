@@ -7,6 +7,8 @@
 #include "engine/renderer/primitive_renderer.h"
 #include "engine/renderer/render_command.h"
 
+#include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <iostream>
 #include <utility>
@@ -38,6 +40,13 @@ void Application::AttachSceneManager(SceneManager* manager) {
   active_scene_manager_ = manager;
 }
 
+void Application::SetTimeScale(float scale) {
+  if (!std::isfinite(scale)) {
+    return;
+  }
+  time_scale_ = std::max(0.0f, scale);
+}
+
 int Application::Run() {
   engine::platform::WindowProps props;
   props.title = config_.title;
@@ -62,6 +71,11 @@ int Application::Run() {
   fixed_accumulator_.max_steps_per_frame = config_.max_fixed_steps_per_frame;
   fixed_accumulator_.Reset();
 
+  time_scale_ =
+      (std::isfinite(config_.time_scale) && config_.time_scale >= 0.0f) ? config_.time_scale : 1.0f;
+  paused_ = config_.start_paused;
+  timers_.Clear();
+
   OnInit();
 
   Clock clock;
@@ -74,9 +88,10 @@ int Application::Run() {
     const float raw_dt = clock.Tick().GetSeconds();
     engine::input::Input::Update();
 
+    const float scaled_raw_dt = paused_ ? 0.0f : (raw_dt * time_scale_);
     float frame_dt = 0.0f;
     fixed_accumulator_.Advance(
-        raw_dt,
+        scaled_raw_dt,
         [&](float step_dt) {
           if (active_scene_manager_ != nullptr && config_.auto_update_scene_manager) {
             active_scene_manager_->FixedUpdate(Timestep(step_dt));
@@ -85,6 +100,7 @@ int Application::Run() {
         },
         &frame_dt);
 
+    timers_.Update(frame_dt);
     if (active_scene_manager_ != nullptr && config_.auto_update_scene_manager) {
       active_scene_manager_->Update(Timestep(frame_dt));
     }
@@ -106,6 +122,7 @@ int Application::Run() {
   }
 
   OnShutdown();
+  timers_.Clear();
   if (owned_scene_manager_ != nullptr) {
     owned_scene_manager_->Shutdown();
     owned_scene_manager_.reset();

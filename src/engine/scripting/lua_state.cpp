@@ -9,6 +9,7 @@ extern "C" {
 #include "engine/audio/audio_engine.h"
 #include "engine/core/event_bus.h"
 #include "engine/core/log.h"
+#include "engine/core/timer.h"
 #include "engine/ecs/animation_system.h"
 #include "engine/ecs/components.h"
 #include "engine/ecs/entity_events.h"
@@ -39,12 +40,20 @@ struct LuaState::EventBridge {
     int lua_ref = LUA_NOREF;
   };
 
+  struct LuaTimerEntry {
+    int lua_ref = LUA_NOREF;
+    engine::ecs::EntityId owner = engine::ecs::kNullEntity;
+    bool repeating = false;
+  };
+
   lua_State* state = nullptr;
   std::shared_ptr<engine::ecs::Registry*> registry_life;
   engine::ecs::EntityId current_entity = engine::ecs::kNullEntity;
   std::unordered_map<std::uint32_t, int> entity_envs;
   std::vector<GlobalListenerEntry> global_listeners;
   std::vector<EntityListenerEntry> entity_listeners;
+  engine::core::TimerManager timers;
+  std::unordered_map<engine::core::TimerHandle, LuaTimerEntry> timer_entries;
 
   engine::ecs::Registry* ActiveRegistry() const {
     return (registry_life != nullptr) ? *registry_life : nullptr;
@@ -74,6 +83,18 @@ struct LuaState::EventBridge {
                                             return true;
                                           }),
                            entity_listeners.end());
+
+    for (auto it = timer_entries.begin(); it != timer_entries.end();) {
+      if (it->second.owner == entity) {
+        timers.Cancel(it->first);
+        if (state != nullptr && it->second.lua_ref != LUA_NOREF) {
+          luaL_unref(state, LUA_REGISTRYINDEX, it->second.lua_ref);
+        }
+        it = timer_entries.erase(it);
+      } else {
+        ++it;
+      }
+    }
   }
 
   void ClearListeners() {
@@ -95,6 +116,15 @@ struct LuaState::EventBridge {
       }
     }
     entity_listeners.clear();
+
+    timers.Clear();
+    for (const auto& [handle, entry] : timer_entries) {
+      (void)handle;
+      if (state != nullptr && entry.lua_ref != LUA_NOREF) {
+        luaL_unref(state, LUA_REGISTRYINDEX, entry.lua_ref);
+      }
+    }
+    timer_entries.clear();
   }
 
   void ClearAll() {
@@ -450,6 +480,109 @@ int LuaState::LuaOnEvent(lua_State* L) {
   return 0;
 }
 
+int LuaState::LuaAfterTimer(lua_State* L) {
+  auto* bridge = static_cast<LuaState::EventBridge*>(lua_touserdata(L, lua_upvalueindex(1)));
+  if (bridge == nullptr) {
+    lua_pushinteger(L, 0);
+    return 1;
+  }
+  const float delay = static_cast<float>(luaL_checknumber(L, 1));
+  luaL_checktype(L, 2, LUA_TFUNCTION);
+
+  lua_pushvalue(L, 2);
+  const int fn_ref = luaL_ref(L, LUA_REGISTRYINDEX);
+  const engine::ecs::EntityId owner = bridge->current_entity;
+  auto handle_slot = std::make_shared<engine::core::TimerHandle>(engine::core::kInvalidTimer);
+
+  const auto handle = bridge->timers.After(delay, [bridge, L, fn_ref, owner, handle_slot]() {
+    if (bridge->state == nullptr) {
+      return;
+    }
+    bridge->timer_entries.erase(*handle_slot);
+    lua_rawgeti(L, LUA_REGISTRYINDEX, fn_ref);
+    luaL_unref(L, LUA_REGISTRYINDEX, fn_ref);
+
+    const auto prev_entity = bridge->current_entity;
+    bridge->current_entity = owner;
+    if (lua_pcall(L, 0, 0, 0) != LUA_OK) {
+      const char* err = lua_tostring(L, -1);
+      ENGINE_LOG_ERROR(std::string("[Lua Timer] ") + (err ? err : "unknown error"));
+      lua_pop(L, 1);
+    }
+    bridge->current_entity = prev_entity;
+  });
+
+  if (handle == engine::core::kInvalidTimer) {
+    luaL_unref(L, LUA_REGISTRYINDEX, fn_ref);
+    lua_pushinteger(L, 0);
+    return 1;
+  }
+
+  *handle_slot = handle;
+  bridge->timer_entries[handle] = {fn_ref, owner, false};
+  lua_pushinteger(L, static_cast<lua_Integer>(handle));
+  return 1;
+}
+
+int LuaState::LuaEveryTimer(lua_State* L) {
+  auto* bridge = static_cast<LuaState::EventBridge*>(
+      lua_upvalueindex(1) ? lua_touserdata(L, lua_upvalueindex(1)) : nullptr);
+  if (bridge == nullptr) {
+    lua_pushinteger(L, 0);
+    return 1;
+  }
+  const float interval = static_cast<float>(luaL_checknumber(L, 1));
+  luaL_checktype(L, 2, LUA_TFUNCTION);
+
+  lua_pushvalue(L, 2);
+  const int fn_ref = luaL_ref(L, LUA_REGISTRYINDEX);
+  const engine::ecs::EntityId owner = bridge->current_entity;
+
+  const auto handle = bridge->timers.Every(interval, [bridge, L, fn_ref, owner]() {
+    if (bridge->state == nullptr) {
+      return;
+    }
+    const auto prev_entity = bridge->current_entity;
+    bridge->current_entity = owner;
+    lua_rawgeti(L, LUA_REGISTRYINDEX, fn_ref);
+    if (lua_pcall(L, 0, 0, 0) != LUA_OK) {
+      const char* err = lua_tostring(L, -1);
+      ENGINE_LOG_ERROR(std::string("[Lua Timer] ") + (err ? err : "unknown error"));
+      lua_pop(L, 1);
+    }
+    bridge->current_entity = prev_entity;
+  });
+
+  if (handle == engine::core::kInvalidTimer) {
+    luaL_unref(L, LUA_REGISTRYINDEX, fn_ref);
+    lua_pushinteger(L, 0);
+    return 1;
+  }
+
+  bridge->timer_entries[handle] = {fn_ref, owner, true};
+  lua_pushinteger(L, static_cast<lua_Integer>(handle));
+  return 1;
+}
+
+int LuaState::LuaCancelTimer(lua_State* L) {
+  auto* bridge = static_cast<LuaState::EventBridge*>(lua_touserdata(L, lua_upvalueindex(1)));
+  if (bridge == nullptr) {
+    lua_pushboolean(L, 0);
+    return 1;
+  }
+  const auto handle = static_cast<engine::core::TimerHandle>(luaL_checkinteger(L, 1));
+  const bool cancelled = bridge->timers.Cancel(handle);
+  auto it = bridge->timer_entries.find(handle);
+  if (it != bridge->timer_entries.end()) {
+    if (bridge->state != nullptr && it->second.lua_ref != LUA_NOREF) {
+      luaL_unref(L, LUA_REGISTRYINDEX, it->second.lua_ref);
+    }
+    bridge->timer_entries.erase(it);
+  }
+  lua_pushboolean(L, cancelled ? 1 : 0);
+  return 1;
+}
+
 int LuaState::LuaOnSelfEvent(lua_State* L) {
   auto* bridge = static_cast<LuaState::EventBridge*>(lua_touserdata(L, lua_upvalueindex(1)));
   if (bridge == nullptr || bridge->current_entity == engine::ecs::kNullEntity) {
@@ -720,6 +853,12 @@ void LuaState::ClearCurrentEntity() {
 void LuaState::ClearEventListeners() {
   if (event_bridge_) {
     event_bridge_->ClearListeners();
+  }
+}
+
+void LuaState::UpdateTimers(float dt) {
+  if (event_bridge_) {
+    event_bridge_->timers.Update(dt);
   }
 }
 
@@ -1029,6 +1168,9 @@ void LuaState::RegisterEngineBindings() {
   };
 
   bind_bridge_fn("on", LuaOnEvent);
+  bind_bridge_fn("after", LuaAfterTimer);
+  bind_bridge_fn("every", LuaEveryTimer);
+  bind_bridge_fn("cancel_timer", LuaCancelTimer);
   bind_bridge_fn("on_self", LuaOnSelfEvent);
   bind_bridge_fn("on_entity", LuaOnEntityEvent);
   bind_bridge_fn("emit_to", LuaEmitTo);

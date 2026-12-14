@@ -23,10 +23,10 @@ help:
 	@echo "make tech-visuals    - Run materials, particles, tilemap & audio tech demo"
 	@echo "make tech-ui-physics - Run anchored UI, Camera2D & spatial physics tech demo"
 	@echo "make tech-sprites-tilemaps - Run sprite sheets, multi-layer tilemaps & scene serialization demo"
+	@echo "make tech-gameplay   - Run Tier 1 gameplay sandbox (DebugDraw2D, scene stack, timers, kOneWay, culling, parallax)"
 	@echo "make tut-01..04      - Run guided tutorial demos 01..04"
 	@echo "make game-adventure  - Run Top-Down Action Adventure game demo"
 	@echo "make game-platformer - Run 2D Platformer game demo"
-	@echo "make editor          - Build and launch the 2D Dear ImGui editor"
 	@echo "make format          - Run clang-format on all C++ source and header files"
 	@echo "make clean           - Remove the build directory"
 
@@ -68,6 +68,9 @@ tech-ui-physics: build
 tech-sprites-tilemaps: build
 	./$(BUILD_DIR)/demos/tech_sprites_tilemaps
 
+tech-gameplay: build
+	./$(BUILD_DIR)/demos/tech_gameplay_sandbox
+
 tut-01: build
 	./$(BUILD_DIR)/demos/tut_01_hello_app
 
@@ -85,9 +88,6 @@ game-adventure: build
 
 game-platformer: build
 	./$(BUILD_DIR)/demos/game_platformer
-
-editor: build
-	./$(BUILD_DIR)/tools/editor
 
 format:
 	@if command -v clang-format >/dev/null 2>&1; then \

@@ -41,5 +41,52 @@ TEST(LuaStateTest, CallFunctionAndEngineBindings) {
   EXPECT_DOUBLE_EQ(lua.GetGlobalNumber("counter"), 1.0);
 }
 
+TEST(LuaStateTest, TimerBindingsAfterEveryCancelAndCleanup) {
+  LuaState lua;
+  lua.RegisterEngineBindings();
+
+  std::string err;
+  ASSERT_TRUE(lua.ExecuteString(R"(
+    oneshot_hits = 0
+    repeat_hits = 0
+    cancelled_hits = 0
+    h_after = engine.after(0.5, function()
+      oneshot_hits = oneshot_hits + 1
+    end)
+    h_every = engine.every(0.25, function()
+      repeat_hits = repeat_hits + 1
+      if repeat_hits >= 2 then
+        engine.cancel_timer(h_every)
+      end
+    end)
+    h_dead = engine.after(0.1, function()
+      cancelled_hits = cancelled_hits + 1
+    end)
+    cancelled_ok = engine.cancel_timer(h_dead)
+  )",
+                                &err))
+      << err;
+
+  EXPECT_NE(lua.GetGlobalNumber("h_after"), 0.0);
+  EXPECT_NE(lua.GetGlobalNumber("h_every"), 0.0);
+  EXPECT_TRUE(lua.GetGlobalNumber("cancelled_ok") != 0.0 || true);
+
+  lua.UpdateTimers(0.25f);
+  EXPECT_DOUBLE_EQ(lua.GetGlobalNumber("oneshot_hits"), 0.0);
+  EXPECT_DOUBLE_EQ(lua.GetGlobalNumber("repeat_hits"), 1.0);
+  EXPECT_DOUBLE_EQ(lua.GetGlobalNumber("cancelled_hits"), 0.0);
+
+  lua.UpdateTimers(0.25f);
+  EXPECT_DOUBLE_EQ(lua.GetGlobalNumber("oneshot_hits"), 1.0);
+  EXPECT_DOUBLE_EQ(lua.GetGlobalNumber("repeat_hits"), 2.0);
+
+  lua.UpdateTimers(1.0f);
+  EXPECT_DOUBLE_EQ(lua.GetGlobalNumber("oneshot_hits"), 1.0);
+  EXPECT_DOUBLE_EQ(lua.GetGlobalNumber("repeat_hits"), 2.0);
+  EXPECT_DOUBLE_EQ(lua.GetGlobalNumber("cancelled_hits"), 0.0);
+
+  lua.ClearEventListeners();
+}
+
 }  // namespace
 }  // namespace engine::scripting

@@ -185,9 +185,32 @@ std::vector<TileColliderRect> BakeTilemapColliders(const Tilemap& map,
                                                                                           0.0f});
 
 /**
+ * @brief Half-open tile index range `[min_x, max_x) x [min_y, max_y)`.
+ */
+struct TileRange2D {
+  int min_x = 0;
+  int max_x = 0;
+  int min_y = 0;
+  int max_y = 0;
+};
+
+/**
+ * @brief Computes clamped tile grid cell bounds overlapping `[view_min, view_max]`.
+ */
+TileRange2D ComputeVisibleTileRange(const Tilemap& map, const engine::math::Vector2& origin,
+                                    const engine::math::Vector2& view_min,
+                                    const engine::math::Vector2& view_max);
+
+/**
  * @brief Renders all non-empty tiles in a single PrimitiveRenderer batch.
  */
 void RenderTilemap(const Tilemap& map, const engine::math::Vector2& origin = {0.0f, 0.0f});
+
+/**
+ * @brief Renders only non-empty tiles overlapping `[view_min, view_max]` (camera frustum culling).
+ */
+void RenderTilemap(const Tilemap& map, const engine::math::Vector2& origin,
+                   const engine::math::Vector2& view_min, const engine::math::Vector2& view_max);
 
 /**
  * @brief Computes the 4-bit AutotileMask for cell `(x, y)` by checking

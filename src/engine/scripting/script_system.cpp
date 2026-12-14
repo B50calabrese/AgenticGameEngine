@@ -41,6 +41,8 @@ void ScriptSystem::Update(engine::ecs::Registry& registry, LuaState& lua, float 
         lua.CallEntityFunction(entity, "on_update", static_cast<double>(dt));
         lua.ClearCurrentEntity();
       });
+
+  lua.UpdateTimers(dt);
 }
 
 }  // namespace engine::scripting

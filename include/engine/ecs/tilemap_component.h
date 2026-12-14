@@ -40,6 +40,12 @@ class TilemapSystem {
   static void Render(Registry& registry);
 
   /**
+   * @brief Renders visible TilemapComponent entities culled to `[view_min, view_max]`.
+   */
+  static void Render(Registry& registry, const engine::math::Vector2& view_min,
+                     const engine::math::Vector2& view_max);
+
+  /**
    * @brief Destroys any previously baked collider entities for `tilemap_entity`
    * and spawns fresh static BoxCollider2DComponent entities from
    * BakeTilemapColliders().
