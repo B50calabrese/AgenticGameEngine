@@ -73,6 +73,7 @@ add_library(engine STATIC
     src/engine/core/clock.cpp
     src/engine/core/log.cpp
     src/engine/core/scene_manager.cpp
+    src/engine/core/timer.cpp
     src/engine/core/version.cpp
     src/engine/debug/debug_draw_2d.cpp
     src/engine/debug/dev_console.cpp

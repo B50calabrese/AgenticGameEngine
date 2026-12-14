@@ -1,5 +1,6 @@
 #include "engine/math/math_utils.h"
 #include "engine/math/matrix4.h"
+#include "engine/math/random.h"
 #include "engine/math/transform.h"
 #include "engine/math/vector2.h"
 #include "engine/math/vector3.h"
@@ -262,6 +263,41 @@ TEST(TransformTest, 2DConvenienceMethods) {
 
   EXPECT_NEAR(restored.x, point.x, 1e-4f);
   EXPECT_NEAR(restored.y, point.y, 1e-4f);
+}
+
+TEST(RandomTest, DeterministicSeededSequenceAndBounds) {
+  engine::math::Random a(123456ULL);
+  engine::math::Random b(123456ULL);
+  engine::math::Random c(654321ULL);
+
+  bool differs_from_other_seed = false;
+  for (int i = 0; i < 64; ++i) {
+    const std::uint32_t ua = a.NextUint32();
+    const std::uint32_t ub = b.NextUint32();
+    const std::uint32_t uc = c.NextUint32();
+    EXPECT_EQ(ua, ub);
+    if (ua != uc) {
+      differs_from_other_seed = true;
+    }
+
+    const float nf = a.NextFloat();
+    b.NextFloat();
+    EXPECT_GE(nf, 0.0f);
+    EXPECT_LT(nf, 1.0f);
+
+    const int ri = a.RangeInt(-3, 7);
+    b.RangeInt(-3, 7);
+    EXPECT_GE(ri, -3);
+    EXPECT_LE(ri, 7);
+
+    const float rf = a.RangeFloat(2.5f, 5.5f);
+    b.RangeFloat(2.5f, 5.5f);
+    EXPECT_GE(rf, 2.5f);
+    EXPECT_LT(rf, 5.5f);
+  }
+  EXPECT_TRUE(differs_from_other_seed);
+  EXPECT_FALSE(a.Chance(0.0f));
+  EXPECT_TRUE(a.Chance(1.0f));
 }
 
 }  // namespace

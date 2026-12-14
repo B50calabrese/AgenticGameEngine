@@ -1,6 +1,7 @@
 #include "engine/core/clock.h"
 #include "engine/core/easing.h"
 #include "engine/core/scene.h"
+#include "engine/core/timer.h"
 #include "engine/core/timestep.h"
 
 #include <limits>
@@ -18,6 +19,12 @@ class MockScene : public Scene {
   void OnExit() override {
     ++exit_count;
   }
+  void OnPause() override {
+    ++pause_count;
+  }
+  void OnResume() override {
+    ++resume_count;
+  }
   void OnFixedUpdate(Timestep fixed_dt) override {
     ++fixed_count;
     total_fixed_dt += fixed_dt.GetSeconds();
@@ -31,6 +38,8 @@ class MockScene : public Scene {
 
   int enter_count = 0;
   int exit_count = 0;
+  int pause_count = 0;
+  int resume_count = 0;
   int fixed_count = 0;
   int render_count = 0;
   float total_fixed_dt = 0.0f;
@@ -169,6 +178,91 @@ TEST(FixedTimestepAccumulatorTest, DisabledWhenFixedDtNonPositive) {
   Clock clock;
   EXPECT_GE(clock.Tick().GetSeconds(), 0.0f);
   EXPECT_GE(clock.GetTotalElapsedSeconds(), 0.0f);
+}
+
+TEST(SceneManagerTest, PushPopOverlayPauseResumeAndSwitchToClearsStack) {
+  SceneManager manager;
+  auto base = std::make_unique<MockScene>();
+  auto pause_overlay = std::make_unique<MockScene>();
+  auto modal = std::make_unique<MockScene>();
+  MockScene* base_ptr = base.get();
+  MockScene* pause_ptr = pause_overlay.get();
+  MockScene* modal_ptr = modal.get();
+
+  manager.RegisterScene("base", std::move(base));
+  manager.RegisterScene("pause", std::move(pause_overlay));
+  manager.RegisterScene("modal", std::move(modal));
+
+  ASSERT_TRUE(manager.PushScene("base"));
+  EXPECT_EQ(manager.GetStackDepth(), 1u);
+  EXPECT_EQ(base_ptr->enter_count, 1);
+
+  // Pushing duplicate active scene fails safely.
+  EXPECT_FALSE(manager.PushScene("base"));
+
+  ASSERT_TRUE(manager.PushScene("pause", {/*render_below=*/true, /*update_below=*/false}));
+  EXPECT_EQ(manager.GetStackDepth(), 2u);
+  EXPECT_EQ(base_ptr->pause_count, 1);
+  EXPECT_EQ(pause_ptr->enter_count, 1);
+  EXPECT_EQ(manager.GetCurrentSceneName(), "pause");
+
+  manager.Update(Timestep(0.25f));
+  manager.Render();
+  EXPECT_FLOAT_EQ(base_ptr->total_dt, 0.0f);
+  EXPECT_FLOAT_EQ(pause_ptr->total_dt, 0.25f);
+  EXPECT_EQ(base_ptr->render_count, 1);
+  EXPECT_EQ(pause_ptr->render_count, 1);
+
+  ASSERT_TRUE(manager.PopScene());
+  EXPECT_EQ(manager.GetStackDepth(), 1u);
+  EXPECT_EQ(pause_ptr->exit_count, 1);
+  EXPECT_EQ(base_ptr->resume_count, 1);
+  EXPECT_EQ(manager.GetCurrentSceneName(), "base");
+
+  // Push two scenes and SwitchTo clears the entire stack top-to-bottom.
+  ASSERT_TRUE(manager.PushScene("pause"));
+  EXPECT_TRUE(manager.SwitchTo("modal"));
+  EXPECT_EQ(manager.GetStackDepth(), 1u);
+  EXPECT_EQ(pause_ptr->exit_count, 2);
+  EXPECT_EQ(base_ptr->exit_count, 1);
+  EXPECT_EQ(modal_ptr->enter_count, 1);
+  EXPECT_EQ(manager.GetCurrentSceneName(), "modal");
+}
+
+TEST(TimerManagerTest, OneShotRepeatingCancelAndReentrancy) {
+  TimerManager timers;
+  int one_shot_count = 0;
+  int repeat_count = 0;
+  TimerHandle dynamic_h = kInvalidTimer;
+  int dynamic_fired = 0;
+
+  const TimerHandle h_after = timers.After(0.5f, [&]() {
+    ++one_shot_count;
+    dynamic_h = timers.After(0.25f, [&]() { ++dynamic_fired; });
+  });
+  EXPECT_NE(h_after, kInvalidTimer);
+  EXPECT_TRUE(timers.IsActive(h_after));
+
+  const TimerHandle h_every = timers.Every(0.3f, [&]() { ++repeat_count; });
+  const TimerHandle h_cancel = timers.Every(0.2f, [&]() { FAIL() << "Cancelled timer fired"; });
+  EXPECT_TRUE(timers.Cancel(h_cancel));
+  EXPECT_FALSE(timers.IsActive(h_cancel));
+
+  // Invalid repeating interval rejected safely.
+  EXPECT_EQ(timers.Every(0.0f, [&]() {}), kInvalidTimer);
+
+  timers.Update(0.5f);
+  EXPECT_EQ(one_shot_count, 1);
+  EXPECT_FALSE(timers.IsActive(h_after));
+  EXPECT_EQ(repeat_count, 1);
+  EXPECT_TRUE(timers.IsActive(dynamic_h));
+
+  timers.Update(0.25f);
+  EXPECT_EQ(dynamic_fired, 1);
+  EXPECT_EQ(repeat_count, 2);
+
+  EXPECT_TRUE(timers.Cancel(h_every));
+  EXPECT_EQ(timers.GetActiveCount(), 0u);
 }
 
 }  // namespace

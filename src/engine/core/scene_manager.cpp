@@ -1,5 +1,8 @@
 #include "engine/core/scene.h"
 
+#include <array>
+#include <vector>
+
 namespace engine::core {
 
 void SceneManager::RegisterScene(const std::string& name, std::unique_ptr<Scene> scene) {
@@ -8,46 +11,179 @@ void SceneManager::RegisterScene(const std::string& name, std::unique_ptr<Scene>
 
 bool SceneManager::SwitchTo(const std::string& name) {
   auto it = scenes_.find(name);
-  if (it == scenes_.end()) {
+  if (it == scenes_.end() || it->second == nullptr) {
     return false;
   }
 
-  if (current_scene_ != nullptr) {
-    current_scene_->OnExit();
+  while (!stack_.empty()) {
+    Scene* top = stack_.back().scene;
+    stack_.pop_back();
+    if (top != nullptr) {
+      top->OnExit();
+    }
   }
 
   current_name_ = name;
-  current_scene_ = it->second.get();
+  stack_.push_back({name, it->second.get(), {}});
+  stack_.back().scene->OnEnter();
+  return true;
+}
 
-  if (current_scene_ != nullptr) {
-    current_scene_->OnEnter();
+bool SceneManager::PushScene(const std::string& name, ScenePushOptions options) {
+  auto it = scenes_.find(name);
+  if (it == scenes_.end() || it->second == nullptr) {
+    return false;
+  }
+  Scene* target = it->second.get();
+  for (const auto& entry : stack_) {
+    if (entry.scene == target) {
+      return false;
+    }
+  }
+
+  if (!stack_.empty() && stack_.back().scene != nullptr) {
+    stack_.back().scene->OnPause();
+  }
+
+  current_name_ = name;
+  stack_.push_back({name, target, options});
+  target->OnEnter();
+  return true;
+}
+
+bool SceneManager::PopScene() {
+  if (stack_.empty()) {
+    return false;
+  }
+  Scene* popped = stack_.back().scene;
+  stack_.pop_back();
+  current_name_ = stack_.empty() ? std::string{} : stack_.back().name;
+
+  if (popped != nullptr) {
+    popped->OnExit();
+  }
+  if (!stack_.empty() && stack_.back().scene != nullptr) {
+    stack_.back().scene->OnResume();
   }
   return true;
 }
 
 void SceneManager::FixedUpdate(Timestep fixed_dt) {
-  if (current_scene_ != nullptr) {
-    current_scene_->OnFixedUpdate(fixed_dt);
+  if (stack_.empty()) {
+    return;
+  }
+  std::size_t start_idx = stack_.size() - 1;
+  while (start_idx > 0 && stack_[start_idx].options.update_below) {
+    --start_idx;
+  }
+
+  constexpr std::size_t kStackCap = 16;
+  const std::size_t count = stack_.size() - start_idx;
+  if (count <= kStackCap) {
+    std::array<Scene*, kStackCap> targets{};
+    for (std::size_t i = 0; i < count; ++i) {
+      targets[i] = stack_[start_idx + i].scene;
+    }
+    for (std::size_t i = 0; i < count; ++i) {
+      if (targets[i] != nullptr) {
+        targets[i]->OnFixedUpdate(fixed_dt);
+      }
+    }
+    return;
+  }
+
+  std::vector<Scene*> targets;
+  targets.reserve(count);
+  for (std::size_t i = start_idx; i < stack_.size(); ++i) {
+    targets.push_back(stack_[i].scene);
+  }
+  for (Scene* scene : targets) {
+    if (scene != nullptr) {
+      scene->OnFixedUpdate(fixed_dt);
+    }
   }
 }
 
 void SceneManager::Update(Timestep dt) {
-  if (current_scene_ != nullptr) {
-    current_scene_->OnUpdate(dt);
+  if (stack_.empty()) {
+    return;
+  }
+  std::size_t start_idx = stack_.size() - 1;
+  while (start_idx > 0 && stack_[start_idx].options.update_below) {
+    --start_idx;
+  }
+
+  constexpr std::size_t kStackCap = 16;
+  const std::size_t count = stack_.size() - start_idx;
+  if (count <= kStackCap) {
+    std::array<Scene*, kStackCap> targets{};
+    for (std::size_t i = 0; i < count; ++i) {
+      targets[i] = stack_[start_idx + i].scene;
+    }
+    for (std::size_t i = 0; i < count; ++i) {
+      if (targets[i] != nullptr) {
+        targets[i]->OnUpdate(dt);
+      }
+    }
+    return;
+  }
+
+  std::vector<Scene*> targets;
+  targets.reserve(count);
+  for (std::size_t i = start_idx; i < stack_.size(); ++i) {
+    targets.push_back(stack_[i].scene);
+  }
+  for (Scene* scene : targets) {
+    if (scene != nullptr) {
+      scene->OnUpdate(dt);
+    }
   }
 }
 
 void SceneManager::Render() {
-  if (current_scene_ != nullptr) {
-    current_scene_->OnRender();
+  if (stack_.empty()) {
+    return;
+  }
+  std::size_t start_idx = stack_.size() - 1;
+  while (start_idx > 0 && stack_[start_idx].options.render_below) {
+    --start_idx;
+  }
+
+  constexpr std::size_t kStackCap = 16;
+  const std::size_t count = stack_.size() - start_idx;
+  if (count <= kStackCap) {
+    std::array<Scene*, kStackCap> targets{};
+    for (std::size_t i = 0; i < count; ++i) {
+      targets[i] = stack_[start_idx + i].scene;
+    }
+    for (std::size_t i = 0; i < count; ++i) {
+      if (targets[i] != nullptr) {
+        targets[i]->OnRender();
+      }
+    }
+    return;
+  }
+
+  std::vector<Scene*> targets;
+  targets.reserve(count);
+  for (std::size_t i = start_idx; i < stack_.size(); ++i) {
+    targets.push_back(stack_[i].scene);
+  }
+  for (Scene* scene : targets) {
+    if (scene != nullptr) {
+      scene->OnRender();
+    }
   }
 }
 
 void SceneManager::Shutdown() {
-  if (current_scene_ != nullptr) {
-    current_scene_->OnExit();
+  while (!stack_.empty()) {
+    Scene* top = stack_.back().scene;
+    stack_.pop_back();
+    if (top != nullptr) {
+      top->OnExit();
+    }
   }
-  current_scene_ = nullptr;
   current_name_.clear();
   scenes_.clear();
 }
