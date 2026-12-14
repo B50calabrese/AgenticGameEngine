@@ -19,8 +19,8 @@ Uses opaque `SoundHandle` identifiers (`handle.IsValid()` checks `id != 0`):
 | Method | Signature | Description |
 | :--- | :--- | :--- |
 | `Initialize` / `Shutdown` / `IsInitialized` | `bool Initialize()`, `void Shutdown()`, `bool IsInitialized()` | Initializes or tears down the `miniaudio` engine and device (handled automatically by `engine::core::Application` when `AppConfig::enable_audio = true`). |
-| `LoadSound` | `SoundHandle LoadSound(const std::string& path)` | Loads/registers an audio asset path and returns a `SoundHandle`. |
-| `PlaySfx` | `void PlaySfx(SoundHandle handle, float volume = 1.0f, float pitch = 1.0f)` | Plays a polyphonic sound effect voice with per-play `volume` and `pitch` multiplier. |
+| `LoadSound` | `SoundHandle LoadSound(const std::string& path)` | Resolves `path` (or generates a synthetic WAV fallback on miss), pre-decodes the asset into memory once (`MA_SOUND_FLAG_DECODE`), and pre-allocates a pooled `ma_sound` ring so `PlaySfx()` performs zero file I/O. |
+| `PlaySfx` | `void PlaySfx(SoundHandle handle, float volume = 1.0f, float pitch = 1.0f)` | Reuses/restarts a pooled `ma_sound` voice from `handle` (restarting the oldest voice when saturated), clamping `volume` to `[0.0f, 2.0f]` and `pitch` to `[0.25f, 4.0f]`. |
 | `PlayMusic` | `bool PlayMusic(const std::string& path, bool loop = true, float volume = 1.0f)` | Streams background music with optional looping and initial volume. |
 | `StopMusic` / `IsMusicPlaying` | `void StopMusic()`, `bool IsMusicPlaying()` | Stops or queries active background music playback. |
 | `SetMusicVolume` | `void SetMusicVolume(float volume)` | Adjusts background music volume live without restarting playback. |
@@ -49,8 +49,8 @@ When no hardware audio device is available (such as headless Linux CI containers
 
 Defined in `include/engine/serialization/save_state.h`, `SaveState` is a lightweight key-value container backed by `std::unordered_map<std::string, std::string>` for persisting game progress, settings, and metadata:
 
-- **Typed Writers**: `SetInt`, `SetFloat`, `SetBool`, `SetString`
-- **Typed Readers**: `GetInt`, `GetFloat`, `GetBool`, `GetString` (all accept fallback default values)
+- **Typed Writers**: `SetInt`, `SetUint32`, `SetFloat`, `SetBool`, `SetString` (`SetString` sanitizes `\r`/`\n` to spaces)
+- **Typed Readers**: `GetInt`, `GetUint32`, `GetFloat`, `GetBool`, `GetString` (all accept fallback default values)
 - **Inspection & Reset**: `HasKey(const std::string& key) const`, `Clear()`
 - **String & File I/O**: `SerializeToString()`, `DeserializeFromString(const std::string& data)`, `SaveToFile(const std::string& path) const`, `LoadFromFile(const std::string& path)`
 
@@ -113,13 +113,13 @@ Defined in `include/engine/serialization/scene_serializer.h`, `SceneSerializer` 
 ### Public API
 | Method | Signature | Description |
 | :--- | :--- | :--- |
-| `Save` | `static bool Save(const std::string& path, engine::ecs::Registry& registry)` | Saves entities (`TagComponent`, `TilemapComponent`, `HierarchyComponent`) and their components to `path`, excluding auto-generated `TilemapComponent::baked_collider_entities` and storing deterministic parent indices. |
-| `Load` | `static bool Load(const std::string& path, engine::ecs::Registry& registry, engine::ecs::EntityId* out_first_entity = nullptr)` | Loads `.scene` entities into `registry`, restores parent links via `Hierarchy::SetParent` + `TransformHierarchySystem::Update`, regenerates tilemap colliders via `TilemapSystem::SyncAllDirtyColliders`, and optionally writes the first loaded `EntityId` to `out_first_entity`. |
+| `Save` | `static bool Save(const std::string& path, engine::ecs::Registry& registry)` | Saves entities (`TagComponent`, `TilemapComponent`, `HierarchyComponent`, `Camera2DComponent`) in deterministic hierarchy root-to-child sibling order (`Hierarchy::VisitSubtree`), excluding auto-generated `TilemapComponent::baked_collider_entities` and remapping parent/camera-target indices. |
+| `Load` | `static bool Load(const std::string& path, engine::ecs::Registry& registry, engine::ecs::EntityId* out_first_entity = nullptr)` | Loads `.scene` entities into `registry`, restores hierarchy links via `Hierarchy::SetParent` + `TransformHierarchySystem::Update`, remaps `Camera2DComponent::target`, marks loaded tilemaps `colliders_dirty = true` (deferred until the caller invokes `TilemapSystem::SyncAllDirtyColliders(registry)`), and optionally writes the first loaded `EntityId` to `out_first_entity`. |
 
 ### Serialized Components
 `SceneSerializer` persists the following component set on each saved entity (with backward-compatible defaults when loading legacy `.scene` files):
 - `TagComponent`
-- `HierarchyComponent` (remapped parent-child links)
+- `HierarchyComponent` (remapped parent-child links & sibling order)
 - `Transform2DComponent` (`position`, `scale`, `rotation_radians`)
 - `SpriteComponent` (`size`, `color`, `texture` via `AssetManager::GetTexture`, `flip_x`/`flip_y`, `pivot`, `current_clip`, `animation`, and full `clips` map including `SpriteFrame` UVs/durations/events)
 - `ScriptComponent` (`script_path`)
@@ -127,6 +127,7 @@ Defined in `include/engine/serialization/scene_serializer.h`, `SceneSerializer` 
 - `RigidBody2DComponent` (`velocity`, `gravity_scale`, `drag`, `is_kinematic`)
 - `BoxCollider2DComponent` (`size`, `offset`, `is_trigger`, `layer`, `mask`)
 - `HealthComponent` (`hp`, `max_hp`)
+- `Camera2DComponent` (`position`, `zoom`, viewport size, remapped `target`, smoothing, deadzone, bounds, trauma decay/max offset)
 - `TilemapComponent` (`offset`, `visible`, `collider_layer`/`mask`, `tile_size`, atlas dims/texture, `solid_tiles`, `tile_flags`, `tile_colors`, base `tiles`, and ordered `layers`)
 
 ### Usage Example (`SceneSerializer`)

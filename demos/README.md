@@ -45,4 +45,5 @@ Full playable games showcasing the engine end-to-end from title/gameplay to win/
 
 * `demos/assets/`: Shared sprite sheets (`hero_run.png`, `enemy_run.png`) and `demos/common/demo_assets.h`.
 * `demos/editor_samples/`: Sample `.scene` and `.lua` files for testing the editor (`make editor`) and `age_runtime`.
+* `tools/age_cli/` (`python3 tools/age_cli/age_tool.py`, `make age-tool-test`): offline CLI for sprite atlas conversion, tilemap/collider inspection, Lua script scaffolding, and `.age`/`.scene` validation ([tools/age_cli/README.md](../tools/age_cli/README.md)).
 * `tools/editor/` (`make editor`, `./build/tools/editor`) and `tools/runtime/` (`./build/tools/age_runtime`).

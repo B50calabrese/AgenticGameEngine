@@ -21,22 +21,26 @@ docs/
 │   ├── 01_hello_app.md            # Application, AssetManager, Input Actions & RenderQueue
 │   ├── 02_ecs_physics_camera.md   # ECS Registry, Physics2D Triggers & Camera2D
 │   ├── 03_lua_hierarchy_events.md # Hierarchy trees, Lua _ENV & EntityEvents
-│   └── 04_tilemap_and_lighting.md # TilemapComponent, Greedy Colliders & LightRenderer2D
+│   ├── 04_tilemap_and_lighting.md # TilemapComponent, Greedy Colliders & LightRenderer2D
+│   └── 05_end_to_end_systems.md   # Production Multi-System Architecture & CLI Workflow
 ├── subsystems/                    # Living documentation for each subsystem
-│   ├── core.md                    # Application, AssetManager, EventBus, SceneManager, Tween, Clock, Log
+│   ├── core.md                    # Application (fixed timestep), AssetManager, EventBus, SceneManager, Tween, Clock, Log
 │   ├── input.md                   # Keyboard/mouse/gamepad polling, GetMousePositionBottomLeft & actions
 │   ├── math.md                    # Linear algebra, Vector2/3/4, Matrix4, Transform, math_utils
 │   ├── platform.md                # Abstract Window interface & GLFW backend lifecycle
 │   ├── renderer.md                # HAL, BlendMode, Framebuffer, PrimitiveRenderer, Camera2D, Material2D, LightRenderer2D, PostProcessor, Particles, Tilemap, Tileset/TilesetLoader, Font
 │   ├── ui.md                      # Immediate-mode 2D UI, ComputeAnchoredRect, 9-Slice, Widgets & Focus Nav
 │   ├── ecs.md                     # SparseSet ECS, Generational EntityId, Hierarchy, EntityEvents, TilemapComponent & AnimationSystem
-│   ├── audio_serialization.md     # miniaudio AudioEngine, SceneSerializer, SaveState & ProjectManifest
+│   ├── audio_serialization.md     # miniaudio AudioEngine (SFX pool), SceneSerializer (incl. Camera2D), SaveState & ProjectManifest
 │   ├── debug.md                   # DevConsole & StatsOverlay
 │   ├── physics.md                 # 2D Physics, layer/mask contacts, Raycast2D, OverlapCircle & OverlapBox
 │   └── scripting.md               # Lua 5.4 integration, isolated _ENV, on_update(dt) & Hot-Reload
 ├── guides/                        # Practical guides for consumers & developers
 │   ├── submodule_guide.md         # Embedding the engine via git submodule & Application quick-start
-│   └── lua_scripting_reference.md # Complete Lua engine.* API & script lifecycle reference
+│   ├── coordinates_and_patterns.md# Coordinate spaces, OpenGL UVs, and Standalone vs. ECS patterns
+│   ├── visuals_audio_physics_guide.md # Material2D, Particles, Spatial Physics, Audio & Gamepad Input
+│   ├── ui_debug_and_tools_guide.md# UIContext HUDs, DevConsole/StatsOverlay, ProjectManifest & Tools
+│   └── lua_scripting_reference.md # Complete Lua engine.* API, events & script lifecycle reference
 ├── standards/                     # Pointers to canonical skills & REVIEW.md
 │   ├── cpp_guidelines.md          # Pointer to google-cpp-style & code-optimization skills
 │   └── wiki_maintenance.md        # Pointer to engine-documentation skill
@@ -67,9 +71,13 @@ docs/
 ## 🗺️ Quick Links by Role
 
 ### 🎮 Downstream Game Creators (Submodule Consumers)
-* [Guided Tutorials](tutorials/README.md): Progressive hands-on walkthroughs paired 1:1 with `demos/tutorials/` (`make tut-01` .. `make tut-04`).
+* [Guided Tutorials](tutorials/README.md): Progressive hands-on walkthroughs paired with `demos/tutorials/` (`make tut-01` .. `make tut-04`) plus the [End-to-End Systems Guide](tutorials/05_end_to_end_systems.md).
 * [Submodule Consumer Guide](guides/submodule_guide.md): How to embed the engine via `git submodule`, CMake, and `engine::core::Application`.
-* [Lua Scripting Reference](guides/lua_scripting_reference.md): Script lifecycle (`on_create()`, `on_update(dt)`) and full `engine.*` API table.
+* [Coordinates & Usage Patterns](guides/coordinates_and_patterns.md): Bottom-left vs. top-left coordinate spaces, `stbi_set_flip_vertically_on_load(1)` UV math, `Camera2D` transforms, and Standalone vs. ECS APIs.
+* [Visuals, Audio, Input & Spatial Physics](guides/visuals_audio_physics_guide.md): `Material2D` presets/hot-reload, `ParticleSystem`, `Raycast2D`/`OverlapCircle`/`OverlapBox`, `AudioEngine`, and gamepad actions.
+* [UI, Debug Overlays & Authoring Tools](guides/ui_debug_and_tools_guide.md): `UIContext` widgets & focus navigation, `DevConsole`, `StatsOverlay`, `ProjectManifest`, Editor, `age_runtime`, and `age_cli`.
+* [Lua Scripting Reference](guides/lua_scripting_reference.md): Script lifecycle (`on_create()`, `on_update(dt)`), built-in events, and full `engine.*` API table.
+* [Developer CLI Tooling (`age_cli`)](../tools/age_cli/README.md): Offline sprite atlas conversion, tilemap collider inspection, Lua scaffolding, and `.age`/`.scene` validation.
 * [Architecture Overview](architecture/overview.md): High-level layers and subsystem boundaries.
 * [Core Subsystem](subsystems/core.md): `Application`, `AssetManager`, `SceneManager`, `EventBus`, logging, and versioning.
 

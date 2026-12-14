@@ -84,6 +84,23 @@ All functions live in the global `engine` table populated by `LuaState::Register
 
 ---
 
+## 2a. Built-In Engine Events Emitted to Entity Listeners
+
+Systems emit the following events on `Registry::Events()` (receivable in Lua via `engine.on_self(event_name, function(payload, target) ... end)`):
+
+| Event Name | Emitter | `payload` | Notes |
+| :--- | :--- | :--- | :--- |
+| `"anim_frame"` | `ecs::AnimationSystem::Update` | `SpriteFrame::event_name` (or frame index string if `emit_unnamed_frame_events == true`) | Emitted directly to the entity via `EmitTo`. |
+| `"anim_finished"` | `ecs::AnimationSystem::Update` | Finished clip name | Emitted directly on non-looping clip completion (after `next_clip` transition). |
+| `"collision_enter"` | `physics::StepPhysics2D` | Other `EntityId` as string | Emitted on solid contact start between matching layer/mask pairs. |
+| `"collision_exit"` | `physics::StepPhysics2D` | Other `EntityId` as string | Emitted when a previously active solid contact separates. |
+| `"trigger_enter"` | `physics::StepPhysics2D` | Other `EntityId` as string | Emitted when overlap starts with `is_trigger == true`. |
+| `"trigger_exit"` | `physics::StepPhysics2D` | Other `EntityId` as string | Emitted when overlap ends with `is_trigger == true`. |
+
+> **CLI Scaffolding**: Run `python3 tools/age_cli/age_tool.py scaffold-lua --name Hero --preset actor` (or `hierarchy-node`, `trigger`) to generate grounded script skeletons (see [`tools/age_cli/README.md`](../../tools/age_cli/README.md)).
+
+---
+
 ## 3. Copy-Pasteable Example (`enemy.lua`)
 
 ```lua
