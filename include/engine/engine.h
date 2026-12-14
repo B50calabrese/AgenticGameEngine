@@ -29,6 +29,7 @@
 #include "engine/input/input.h"
 #include "engine/input/key_codes.h"
 #include "engine/input/mouse_button_codes.h"
+#include "engine/math/astar_2d.h"
 #include "engine/math/math_utils.h"
 #include "engine/math/matrix4.h"
 #include "engine/math/random.h"

@@ -36,6 +36,12 @@ void StepPhysics2D(engine::ecs::Registry& registry, float dt);
 void ResetPhysicsContacts(const engine::ecs::Registry& registry);
 
 /**
+ * @brief Sets the uniform spatial-hash broadphase cell size (in world units).
+ */
+void SetPhysicsBroadphaseCellSize(float cell_size);
+float GetPhysicsBroadphaseCellSize();
+
+/**
  * @brief Casts a 2D ray against all BoxCollider2DComponents matching `mask`.
  */
 RaycastHit2D Raycast2D(const engine::ecs::Registry& registry, const engine::math::Vector2& origin,

@@ -311,6 +311,32 @@ TEST(SerializationTest, SceneSerializerRoundTripsTilemapMultiClipSpritesAndHiera
   EXPECT_EQ(dst_bc.layer, 0x8u);
   EXPECT_EQ(dst_bc.mask, 0x6u);
 
+  // Round-trip CircleCollider2DComponent as well
+  engine::ecs::Registry circle_src;
+  auto ball = circle_src.CreateEntity();
+  circle_src.AddComponent<engine::ecs::TagComponent>(ball, "Ball");
+  auto& src_cc = circle_src.AddComponent<engine::ecs::CircleCollider2DComponent>(ball);
+  src_cc.radius = 24.5f;
+  src_cc.offset = {2.0f, -3.0f};
+  src_cc.is_trigger = true;
+  src_cc.layer = 0x10u;
+  src_cc.mask = 0x20u;
+  const auto cc_path =
+      (std::filesystem::temp_directory_path() / "age_circle_roundtrip.scene").string();
+  ASSERT_TRUE(engine::serialization::SceneSerializer::Save(cc_path, circle_src));
+  engine::ecs::Registry circle_dst;
+  engine::ecs::EntityId ball_dst = engine::ecs::kNullEntity;
+  ASSERT_TRUE(engine::serialization::SceneSerializer::Load(cc_path, circle_dst, &ball_dst));
+  ASSERT_TRUE(circle_dst.HasComponent<engine::ecs::CircleCollider2DComponent>(ball_dst));
+  const auto& dst_cc = circle_dst.GetComponent<engine::ecs::CircleCollider2DComponent>(ball_dst);
+  EXPECT_FLOAT_EQ(dst_cc.radius, 24.5f);
+  EXPECT_FLOAT_EQ(dst_cc.offset.x, 2.0f);
+  EXPECT_FLOAT_EQ(dst_cc.offset.y, -3.0f);
+  EXPECT_TRUE(dst_cc.is_trigger);
+  EXPECT_EQ(dst_cc.layer, 0x10u);
+  EXPECT_EQ(dst_cc.mask, 0x20u);
+  std::filesystem::remove(cc_path);
+
   const auto& dst_tm = dst.GetComponent<engine::ecs::TilemapComponent>(dst_map);
   EXPECT_FLOAT_EQ(dst_tm.offset.x, 4.0f);
   EXPECT_EQ(dst_tm.collider_layer, 0x4u);

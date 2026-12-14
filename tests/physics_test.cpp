@@ -337,5 +337,61 @@ TEST(Physics2DTest, OneWayPlatformPassesFromBelowAndLandsFromAbove) {
   EXPECT_FLOAT_EQ(registry.GetComponent<RigidBody2DComponent>(jumper).velocity.y, 0.0f);
 }
 
+TEST(Physics2DTest, CircleCollidersAndQueriesHandleCircleVsCircleAndCircleVsBox) {
+  Registry registry;
+
+  const EntityId ball_a = registry.CreateEntity();
+  registry.AddComponent<Transform2DComponent>(ball_a).position = {0.0f, 0.0f};
+  registry.AddComponent<RigidBody2DComponent>(ball_a).velocity = {0.0f, 0.0f};
+  auto& cc_a = registry.AddComponent<engine::ecs::CircleCollider2DComponent>(ball_a);
+  cc_a.radius = 20.0f;
+
+  const EntityId ball_b = registry.CreateEntity();
+  registry.AddComponent<Transform2DComponent>(ball_b).position = {30.0f, 0.0f};
+  auto& cc_b = registry.AddComponent<engine::ecs::CircleCollider2DComponent>(ball_b);
+  cc_b.radius = 20.0f;
+
+  // Overlap = 10 along X -> ball_a pushed left by 10 to x = -10
+  StepPhysics2D(registry, 0.0f);
+  EXPECT_NEAR(registry.GetComponent<Transform2DComponent>(ball_a).position.x, -10.0f, 1e-4f);
+
+  // Circle vs Box push-out & queries
+  const EntityId wall = CreateStaticBox(&registry, {40.0f, -20.0f}, {20.0f, 40.0f});
+  registry.GetComponent<Transform2DComponent>(ball_a).position = {25.0f, 0.0f};
+  StepPhysics2D(registry, 0.0f);
+  EXPECT_LE(registry.GetComponent<Transform2DComponent>(ball_a).position.x, 20.0f + 1e-3f);
+
+  const auto hit = Raycast2D(registry, {0.0f, 0.0f}, {1.0f, 0.0f}, 200.0f, 0xFFFFFFFFu, ball_b);
+  ASSERT_TRUE(hit.hit);
+  EXPECT_EQ(hit.entity, ball_a);
+  EXPECT_NEAR(hit.distance, 0.0f, 1e-3f);
+  (void)wall;
+
+  const auto circle_hits = OverlapCircle(registry, {28.0f, 0.0f}, 5.0f);
+  EXPECT_FALSE(circle_hits.empty());
+  const auto box_hits = OverlapBox(registry, {-5.0f, -5.0f}, {5.0f, 5.0f});
+  EXPECT_FALSE(box_hits.empty());
+}
+
+TEST(Physics2DTest, SpatialHashBroadphaseDetectsMultiCellAndLargeSetCollisions) {
+  Registry registry;
+  SetPhysicsBroadphaseCellSize(32.0f);
+  EXPECT_FLOAT_EQ(GetPhysicsBroadphaseCellSize(), 32.0f);
+
+  // Large floor spanning many hash cells + 120 small bodies across wide world coordinates
+  CreateStaticBox(&registry, {-500.0f, 0.0f}, {2000.0f, 16.0f});
+  std::vector<EntityId> bodies;
+  for (int i = 0; i < 120; ++i) {
+    const float x = -400.0f + static_cast<float>(i) * 14.0f;
+    bodies.push_back(CreateDynamicBox(&registry, {x, 12.0f}, {10.0f, 10.0f}));
+  }
+
+  StepPhysics2D(registry, 0.0f);
+  for (const auto eid : bodies) {
+    EXPECT_FLOAT_EQ(registry.GetComponent<Transform2DComponent>(eid).position.y, 16.0f);
+  }
+  SetPhysicsBroadphaseCellSize(64.0f);
+}
+
 }  // namespace
 }  // namespace engine::physics

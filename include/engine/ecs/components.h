@@ -64,6 +64,14 @@ struct BoxCollider2DComponent {
   bool is_one_way = false;
 };
 
+struct CircleCollider2DComponent {
+  float radius = 16.0f;
+  engine::math::Vector2 offset{0.0f, 0.0f};
+  bool is_trigger = false;
+  std::uint32_t layer = 0x00000001u;
+  std::uint32_t mask = 0xFFFFFFFFu;
+};
+
 struct HealthComponent {
   float hp = 100.0f;
   float max_hp = 100.0f;
