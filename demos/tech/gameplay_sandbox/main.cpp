@@ -111,8 +111,9 @@ class PlayScene : public engine::core::Scene {
     registry_.AddComponent<engine::ecs::TagComponent>(player_, "Player");
     registry_.AddComponent<engine::ecs::Transform2DComponent>(player_).position = {140.0f, 100.0f};
     auto& rb = registry_.AddComponent<engine::ecs::RigidBody2DComponent>(player_);
-    rb.gravity_scale = 1.6f;
-    rb.drag = 4.5f;
+    rb.gravity_scale = 1.4f;
+    rb.drag = 2.2f;
+    jump_queued_ = false;
     auto& bc = registry_.AddComponent<engine::ecs::BoxCollider2DComponent>(player_);
     bc.size = {26.0f, 36.0f};
 
@@ -146,6 +147,12 @@ class PlayScene : public engine::core::Scene {
     timers_.Every(1.8f, [this]() { SpawnOrb(); });
   }
 
+  void OnUpdate(engine::core::Timestep) override {
+    if (engine::input::Input::IsActionJustPressed("jump")) {
+      jump_queued_ = true;
+    }
+  }
+
   void OnFixedUpdate(engine::core::Timestep fixed_dt) override {
     const float dt = fixed_dt.GetSeconds();
     if (dt <= 0.0f || !registry_.IsAlive(player_)) {
@@ -153,7 +160,7 @@ class PlayScene : public engine::core::Scene {
     }
 
     auto& rb = registry_.GetComponent<engine::ecs::RigidBody2DComponent>(player_);
-    const float accel = 1650.0f;
+    const float accel = 950.0f;
     if (engine::input::Input::IsActionPressed("left")) {
       rb.velocity.x -= accel * dt;
     }
@@ -161,8 +168,11 @@ class PlayScene : public engine::core::Scene {
       rb.velocity.x += accel * dt;
     }
 
-    if (engine::input::Input::IsActionJustPressed("jump") && std::fabs(rb.velocity.y) < 12.0f) {
-      rb.velocity.y = 430.0f;
+    if (jump_queued_) {
+      if (rb.velocity.y <= 5.0f && IsPlayerGrounded()) {
+        rb.velocity.y = 580.0f;
+      }
+      jump_queued_ = false;
     }
 
     engine::physics::StepPhysics2D(registry_, dt);
@@ -274,6 +284,32 @@ class PlayScene : public engine::core::Scene {
   }
 
  private:
+  bool IsPlayerGrounded() const {
+    const auto& tf = registry_.GetComponent<engine::ecs::Transform2DComponent>(player_);
+    const auto& bc = registry_.GetComponent<engine::ecs::BoxCollider2DComponent>(player_);
+    const auto under =
+        engine::physics::OverlapBox(registry_, {tf.position.x + 2.0f, tf.position.y - 3.0f},
+                                    {tf.position.x + bc.size.x - 2.0f, tf.position.y + 1.0f});
+    for (const auto eid : under) {
+      if (eid == player_) {
+        continue;
+      }
+      const auto* obc = registry_.TryGetComponent<engine::ecs::BoxCollider2DComponent>(eid);
+      if (obc == nullptr || obc->is_trigger) {
+        continue;
+      }
+      if (!obc->is_one_way) {
+        return true;
+      }
+      const auto& otf = registry_.GetComponent<engine::ecs::Transform2DComponent>(eid);
+      const float plat_top = otf.position.y + obc->offset.y + obc->size.y;
+      if (tf.position.y >= plat_top - 2.0f) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   void SpawnOrb() {
     if (orb_entities_.size() >= 20 || !registry_.IsAlive(player_)) {
       return;
@@ -303,6 +339,7 @@ class PlayScene : public engine::core::Scene {
   engine::debug::DebugDraw2D debug_draw_;
   engine::core::TimerManager timers_;
   engine::math::Random rng_{kDemoSeed};
+  bool jump_queued_ = false;
 };
 
 class PauseOverlayScene : public engine::core::Scene {
