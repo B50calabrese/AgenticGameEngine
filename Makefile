@@ -26,7 +26,6 @@ help:
 	@echo "make tut-01..04      - Run guided tutorial demos 01..04"
 	@echo "make game-adventure  - Run Top-Down Action Adventure game demo"
 	@echo "make game-platformer - Run 2D Platformer game demo"
-	@echo "make editor          - Build and launch the 2D Dear ImGui editor"
 	@echo "make format          - Run clang-format on all C++ source and header files"
 	@echo "make clean           - Remove the build directory"
 
@@ -85,9 +84,6 @@ game-adventure: build
 
 game-platformer: build
 	./$(BUILD_DIR)/demos/game_platformer
-
-editor: build
-	./$(BUILD_DIR)/tools/editor
 
 format:
 	@if command -v clang-format >/dev/null 2>&1; then \

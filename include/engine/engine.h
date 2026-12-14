@@ -13,6 +13,7 @@
 #include "engine/core/scene.h"
 #include "engine/core/timestep.h"
 #include "engine/core/version.h"
+#include "engine/debug/debug_draw_2d.h"
 #include "engine/debug/dev_console.h"
 #include "engine/debug/stats_overlay.h"
 #include "engine/ecs/animation_system.h"
