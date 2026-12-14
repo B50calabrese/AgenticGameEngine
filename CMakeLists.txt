@@ -83,6 +83,7 @@ add_library(engine STATIC
     src/engine/ecs/hierarchy.cpp
     src/engine/ecs/tilemap_component.cpp
     src/engine/input/input.cpp
+    src/engine/math/astar_2d.cpp
     src/engine/math/matrix4.cpp
     src/engine/math/transform.cpp
     src/engine/physics/physics_2d.cpp

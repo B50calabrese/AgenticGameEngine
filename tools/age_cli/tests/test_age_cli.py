@@ -340,5 +340,239 @@ class ValidateTests(unittest.TestCase):
             self.assertIn("TILEMAP_LAYER_MISMATCH", codes)
 
 
+class AsepriteAndMapImportTests(unittest.TestCase):
+    def test_aseprite_array_and_hash_export(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ase_array = root / "hero_array.json"
+            ase_array.write_text(
+                json.dumps(
+                    {
+                        "frames": [
+                            {"frame": {"x": 0, "y": 0, "w": 32, "h": 32}, "duration": 100},
+                            {"frame": {"x": 32, "y": 0, "w": 32, "h": 32}, "duration": 150},
+                            {"frame": {"x": 64, "y": 0, "w": 32, "h": 32}, "duration": 200},
+                        ],
+                        "meta": {
+                            "image": "sprites/hero.png",
+                            "size": {"w": 128, "h": 64},
+                            "frameTags": [
+                                {"name": "idle", "from": 0, "to": 1, "direction": "forward"},
+                                {"name": "swing", "from": 0, "to": 2, "direction": "pingpong"},
+                                {"name": "back", "from": 0, "to": 1, "direction": "reverse"},
+                            ],
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            scene_out = root / "hero.scene"
+            proc_scene = _run_cli(
+                "atlas-convert",
+                str(ase_array),
+                "--format",
+                "scene",
+                "--standalone",
+                "--tag",
+                "Hero",
+                "--out",
+                str(scene_out),
+            )
+            self.assertEqual(proc_scene.returncode, 0, proc_scene.stderr)
+            scene_text = scene_out.read_text(encoding="utf-8")
+            self.assertIn("e0.tex=sprites/hero.png", scene_text)
+            self.assertIn("e0.clip_count=3", scene_text)
+            # pingpong on frames 0..2 yields 0, 1, 2, 1 => 4 frames
+            self.assertIn("e0.c2.name=swing", scene_text)
+            self.assertIn("e0.c2.fcount=4", scene_text)
+            self.assertIn("e0.c2.f2.dur=0.2", scene_text)
+
+            proc_cpp = _run_cli("atlas-convert", str(ase_array), "--format", "cpp")
+            self.assertEqual(proc_cpp.returncode, 0, proc_cpp.stderr)
+            self.assertIn('sprite.current_clip = "idle";', proc_cpp.stdout)
+
+            # Hash format without frameTags -> single "default" clip
+            ase_hash = root / "fx_hash.json"
+            ase_hash.write_text(
+                json.dumps(
+                    {
+                        "frames": {
+                            "fx 0.aseprite": {
+                                "frame": {"x": 0, "y": 32, "w": 16, "h": 16},
+                                "duration": 80,
+                            },
+                            "fx 1.aseprite": {
+                                "frame": {"x": 16, "y": 32, "w": 16, "h": 16},
+                                "duration": 120,
+                            },
+                        },
+                        "meta": {
+                            "image": "sprites/fx.png",
+                            "size": {"w": 64, "h": 64},
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
+            proc_json = _run_cli("atlas-convert", str(ase_hash), "--format", "json")
+            self.assertEqual(proc_json.returncode, 0, proc_json.stderr)
+            parsed = json.loads(proc_json.stdout)
+            self.assertEqual(parsed["default_clip"], "default")
+            self.assertEqual(len(parsed["clips"]["default"]["frames"]), 2)
+            self.assertAlmostEqual(parsed["clips"]["default"]["frames"][0]["duration"], 0.08)
+
+    def test_import_tiled_tmj_and_validate(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tiles.png").write_bytes(b"PNG")
+            tmj_path = root / "level.tmj"
+            tmj_path.write_text(
+                json.dumps(
+                    {
+                        "width": 3,
+                        "height": 2,
+                        "tilewidth": 32,
+                        "tileheight": 32,
+                        "tilesets": [
+                            {
+                                "firstgid": 1,
+                                "columns": 4,
+                                "tilecount": 8,
+                                "image": "tiles.png",
+                                "tiles": [
+                                    {
+                                        "id": 0,
+                                        "properties": [{"name": "solid", "value": True}],
+                                    },
+                                    {
+                                        "id": 1,
+                                        "properties": [{"name": "one_way", "value": True}],
+                                    },
+                                ],
+                            }
+                        ],
+                        "layers": [
+                            {
+                                "type": "tilelayer",
+                                "name": "Ground",
+                                "width": 3,
+                                "height": 2,
+                                "visible": True,
+                                "data": [
+                                    0, 2, 0,
+                                    1, 1, 1,
+                                ],
+                            },
+                            {
+                                "type": "objectgroup",
+                                "name": "Spawns",
+                                "objects": [
+                                    {
+                                        "name": "PlayerSpawn",
+                                        "x": 16,
+                                        "y": 16,
+                                        "width": 32,
+                                        "height": 32,
+                                    }
+                                ],
+                            },
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            scene_out = root / "level_tmj.scene"
+            proc = _run_cli("import-map", str(tmj_path), "--out", str(scene_out))
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            scene_text = scene_out.read_text(encoding="utf-8")
+            self.assertIn("count=2", scene_text)
+            # Bottom row (Tiled row 1: 1,1,1 -> 0,0,0) comes first; top row (Tiled row 0: 0,2,0 -> -1,1,-1) second
+            self.assertIn("e0.tm.l0.tiles=0,0,0,-1,1,-1", scene_text)
+            self.assertIn("e0.tm.solid=0", scene_text)
+            self.assertIn("e0.tm.flags=0:1,1:2", scene_text)
+            self.assertIn("e1.tag=PlayerSpawn", scene_text)
+            # Map height = 64; y=16, h=32 => bottom-left y = 64 - 16 - 32 = 16
+            self.assertIn("e1.py=16", scene_text)
+
+            inspect_proc = _run_cli("tilemap-inspect", str(scene_out), "--json")
+            self.assertEqual(inspect_proc.returncode, 0, inspect_proc.stderr)
+            inspect_report = json.loads(inspect_proc.stdout)
+            self.assertEqual(len(inspect_report[0]["colliders"]), 2)
+
+            val_proc = _run_cli(
+                "validate", str(scene_out), "--asset-root", str(root), "--strict"
+            )
+            self.assertEqual(val_proc.returncode, 0, val_proc.stdout + val_proc.stderr)
+
+    def test_import_ldtk_level_and_validate(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ldtk_path = root / "world.ldtk"
+            ldtk_path.write_text(
+                json.dumps(
+                    {
+                        "defaultGridSize": 16,
+                        "levels": [
+                            {
+                                "identifier": "Stage_0",
+                                "pxWid": 48,
+                                "pxHei": 32,
+                                "layerInstances": [
+                                    {
+                                        "__identifier": "Entities",
+                                        "__type": "Entities",
+                                        "__cWid": 3,
+                                        "__cHei": 2,
+                                        "__gridSize": 16,
+                                        "entityInstances": [
+                                            {
+                                                "__identifier": "Hero",
+                                                "px": [8, 24],
+                                                "__pivot": [0.5, 0.5],
+                                                "width": 16,
+                                                "height": 16,
+                                            }
+                                        ],
+                                    },
+                                    {
+                                        "__identifier": "Collisions",
+                                        "__type": "IntGrid",
+                                        "__cWid": 3,
+                                        "__cHei": 2,
+                                        "__gridSize": 16,
+                                        "intGridCsv": [0, 0, 0, 1, 1, 1],
+                                    },
+                                ],
+                            }
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            scene_out = root / "stage0.scene"
+            proc = _run_cli(
+                "import-map",
+                str(ldtk_path),
+                "--level",
+                "Stage_0",
+                "--out",
+                str(scene_out),
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            scene_text = scene_out.read_text(encoding="utf-8")
+            self.assertIn("count=2", scene_text)
+            self.assertIn("e0.tm.l0.tiles=0,0,0,-1,-1,-1", scene_text)
+            self.assertIn("e0.tm.solid=0", scene_text)
+            self.assertIn("e1.tag=Hero", scene_text)
+            self.assertIn("e1.px=0", scene_text)
+            self.assertIn("e1.py=0", scene_text)
+
+            val_proc = _run_cli("validate", str(scene_out), "--strict")
+            self.assertEqual(val_proc.returncode, 0, val_proc.stdout + val_proc.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -368,6 +368,15 @@ bool SceneSerializer::Save(const std::string& path, engine::ecs::Registry& regis
       save.SetUint32(p + "clayer", bc->layer);
       save.SetUint32(p + "cmask", bc->mask);
     }
+    if (const auto* cc = registry.TryGetComponent<engine::ecs::CircleCollider2DComponent>(eid)) {
+      save.SetBool(p + "has_cc", true);
+      save.SetFloat(p + "crad", cc->radius);
+      save.SetFloat(p + "ccox", cc->offset.x);
+      save.SetFloat(p + "ccoy", cc->offset.y);
+      save.SetBool(p + "ctrig", cc->is_trigger);
+      save.SetUint32(p + "cclayer", cc->layer);
+      save.SetUint32(p + "ccmask", cc->mask);
+    }
     if (const auto* hp = registry.TryGetComponent<engine::ecs::HealthComponent>(eid)) {
       save.SetBool(p + "has_hp", true);
       save.SetFloat(p + "hp", hp->hp);
@@ -551,6 +560,15 @@ bool SceneSerializer::Load(const std::string& path, engine::ecs::Registry& regis
       bc.is_one_way = save.GetBool(p + "oneway", false);
       bc.layer = save.GetUint32(p + "clayer", 0x00000001u);
       bc.mask = save.GetUint32(p + "cmask", 0xFFFFFFFFu);
+    }
+    if (save.GetBool(p + "has_cc", false)) {
+      auto& cc = registry.AddComponent<engine::ecs::CircleCollider2DComponent>(eid);
+      cc.radius = save.GetFloat(p + "crad", 16.0f);
+      cc.offset.x = save.GetFloat(p + "ccox", 0.0f);
+      cc.offset.y = save.GetFloat(p + "ccoy", 0.0f);
+      cc.is_trigger = save.GetBool(p + "ctrig", false);
+      cc.layer = save.GetUint32(p + "cclayer", 0x00000001u);
+      cc.mask = save.GetUint32(p + "ccmask", 0xFFFFFFFFu);
     }
     if (save.GetBool(p + "has_hp", false)) {
       auto& hp = registry.AddComponent<engine::ecs::HealthComponent>(eid);

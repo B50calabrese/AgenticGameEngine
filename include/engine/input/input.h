@@ -90,6 +90,14 @@ class Input {
    */
   static engine::math::Vector2 GetMousePositionBottomLeft(float viewport_height);
 
+  /**
+   * @brief Remaps a raw top-left window mouse coordinate into bottom-left virtual
+   * coordinates inside a letterboxed/scaled viewport `(vp_x, vp_y, vp_w, vp_h)`.
+   */
+  static engine::math::Vector2 RemapMouseToVirtualBottomLeft(
+      const engine::math::Vector2& raw_mouse_top_left, float window_height, float vp_x, float vp_y,
+      float vp_w, float vp_h, float virtual_w, float virtual_h, bool clamp = true);
+
   static float GetMouseX();
   static float GetMouseY();
 

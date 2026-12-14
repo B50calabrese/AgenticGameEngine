@@ -1,6 +1,7 @@
 #ifndef ENGINE_RENDERER_TILEMAP_H_
 #define ENGINE_RENDERER_TILEMAP_H_
 
+#include "engine/math/astar_2d.h"
 #include "engine/math/vector2.h"
 #include "engine/renderer/color.h"
 #include "engine/renderer/texture.h"
@@ -225,6 +226,12 @@ std::uint8_t ComputeCardinalMask(const Tilemap& map, int x, int y, int match_til
  * @return Number of tile cells modified.
  */
 std::size_t ApplyAutotiling(Tilemap* map, const Tileset& tileset);
+
+/**
+ * @brief Populates an AStarGrid2D from `map`'s solid tiles (`solid_tiles` /
+ * `TileFlagBits::kSolid`).
+ */
+void BuildAStarGridFromTilemap(const Tilemap& map, engine::math::AStarGrid2D* out_grid);
 
 /**
  * @brief Compatibility wrapper around BakeTilemapColliders() and RenderTilemap().

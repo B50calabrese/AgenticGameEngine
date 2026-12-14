@@ -68,6 +68,18 @@ class RenderCommand {
   static void SetBlendMode(BlendMode mode);
 
   /**
+   * @brief Enables GL scissor clipping in bottom-left framebuffer pixel coordinates.
+   * Safe no-op when renderer is uninitialized.
+   */
+  static void SetScissor(std::uint32_t x, std::uint32_t y, std::uint32_t width,
+                         std::uint32_t height);
+
+  /**
+   * @brief Disables GL scissor clipping. Safe no-op when uninitialized.
+   */
+  static void DisableScissor();
+
+  /**
    * @brief Checks if the graphics context has been successfully initialized.
    */
   static bool IsInitialized();

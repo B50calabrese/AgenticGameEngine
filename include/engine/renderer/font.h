@@ -8,6 +8,7 @@
 #include <memory>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 // No third-party headers in public API!
 
@@ -54,6 +55,14 @@ class Font {
   void DrawString(const std::string& text, const engine::math::Vector2& position,
                   const Color& color, float rotation_radians = 0.0f) const;
 
+  engine::math::Vector2 MeasureText(const std::string& text) const;
+  std::vector<std::string> WrapText(const std::string& text, float max_width) const;
+  void DrawStringWrapped(const std::string& text, const engine::math::Vector2& top_left_baseline,
+                         float max_width, const Color& color, float line_spacing = 1.2f) const;
+
+  float GetPixelHeight() const {
+    return pixel_height_;
+  }
   const std::shared_ptr<Texture2D>& GetAtlasTexture() const {
     return atlas_texture_;
   }

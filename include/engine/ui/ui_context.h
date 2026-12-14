@@ -79,6 +79,16 @@ class UIContext {
   bool TextInput(const std::string& id, const Rect& bounds, std::string* buffer,
                  std::size_t max_len, const std::shared_ptr<engine::renderer::Font>& font);
 
+  // Clipping / scissor stack (flushes PrimitiveRenderer before state changes)
+  void PushClipRect(const Rect& bounds);
+  void PopClipRect();
+  std::size_t GetClipStackDepth() const {
+    return clip_stack_.size();
+  }
+  const Rect* GetActiveClipRect() const {
+    return clip_stack_.empty() ? nullptr : &clip_stack_.back();
+  }
+
   // Keyboard / gamepad focus navigation
   void FocusNext();
   void FocusPrev();
@@ -108,6 +118,7 @@ class UIContext {
   std::string frame_typed_chars_;
   std::vector<std::string> focus_order_;
   std::vector<std::string> prev_focus_order_;
+  std::vector<Rect> clip_stack_;
 };
 
 }  // namespace engine::ui

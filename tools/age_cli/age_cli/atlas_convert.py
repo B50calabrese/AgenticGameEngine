@@ -92,10 +92,145 @@ def pixel_rect_to_uv(
     return (u0, v0), (u1, v1)
 
 
+def _parse_aseprite_manifest(raw: Dict[str, Any], half_texel_inset: bool = False) -> AtlasSpec:
+    """Parses an Aseprite JSON export (Array or Hash frames + meta.frameTags)."""
+    meta = raw.get("meta")
+    if not isinstance(meta, dict):
+        raise ValueError("Aseprite manifest must contain a 'meta' object")
+
+    size = meta.get("size", {})
+    if not isinstance(size, dict):
+        raise ValueError("Aseprite 'meta.size' must be an object with 'w' and 'h'")
+    image_width = int(size.get("w", 0))
+    image_height = int(size.get("h", 0))
+    texture = str(meta.get("image", ""))
+
+    frames_raw = raw.get("frames")
+    if isinstance(frames_raw, list):
+        frame_items = frames_raw
+    elif isinstance(frames_raw, dict):
+        frame_items = list(frames_raw.values())
+    else:
+        raise ValueError("Aseprite 'frames' must be an array or object")
+
+    if not frame_items:
+        raise ValueError("Aseprite 'frames' must not be empty")
+
+    all_frames: List[FrameDef] = []
+    first_size: Optional[Tuple[float, float]] = None
+    for idx, item in enumerate(frame_items):
+        if not isinstance(item, dict):
+            raise ValueError(f"Aseprite frame[{idx}] must be an object")
+        rect = item.get("frame")
+        if not isinstance(rect, dict) or not all(k in rect for k in ("x", "y", "w", "h")):
+            raise ValueError(f"Aseprite frame[{idx}] requires 'frame' with (x, y, w, h)")
+        fw = float(rect["w"])
+        fh = float(rect["h"])
+        if first_size is None:
+            first_size = (fw, fh)
+        uv_min, uv_max = pixel_rect_to_uv(
+            float(rect["x"]),
+            float(rect["y"]),
+            fw,
+            fh,
+            image_width,
+            image_height,
+            origin="top-left",
+            half_texel_inset=half_texel_inset,
+        )
+        duration_ms = float(item.get("duration", 100.0))
+        duration_sec = max(0.0, duration_ms / 1000.0)
+        all_frames.append(
+            FrameDef(uv_min=uv_min, uv_max=uv_max, duration=duration_sec, event_name="")
+        )
+
+    sprite_size = first_size if first_size is not None else (32.0, 32.0)
+
+    clips: Dict[str, ClipDef] = {}
+    frame_tags = meta.get("frameTags", [])
+    if isinstance(frame_tags, list) and frame_tags:
+        default_clip = ""
+        for tag in frame_tags:
+            if not isinstance(tag, dict):
+                raise ValueError("Aseprite 'meta.frameTags' entries must be objects")
+            clip_name = str(tag.get("name", "")).strip()
+            if not clip_name:
+                raise ValueError("Aseprite frameTag entry must have a non-empty 'name'")
+            start = int(tag.get("from", 0))
+            end = int(tag.get("to", start))
+            if start < 0 or end < start or end >= len(all_frames):
+                raise ValueError(
+                    f"Aseprite frameTag '{clip_name}' range [{start}, {end}] out of bounds for {len(all_frames)} frames"
+                )
+            indices = list(range(start, end + 1))
+            direction = str(tag.get("direction", "forward")).lower()
+            if direction == "reverse":
+                indices.reverse()
+            elif direction == "pingpong":
+                if len(indices) > 2:
+                    indices = indices + list(reversed(indices[1:-1]))
+            elif direction != "forward":
+                raise ValueError(
+                    f"Unsupported Aseprite frameTag direction '{direction}' on '{clip_name}'"
+                )
+
+            clip_frames = [
+                FrameDef(
+                    uv_min=all_frames[i].uv_min,
+                    uv_max=all_frames[i].uv_max,
+                    duration=all_frames[i].duration,
+                    event_name=all_frames[i].event_name,
+                )
+                for i in indices
+            ]
+            avg_dur = sum(f.duration for f in clip_frames) / float(len(clip_frames))
+            fps = (1.0 / avg_dur) if avg_dur > 0.0 else 8.0
+            clips[clip_name] = ClipDef(
+                name=clip_name,
+                frame_count=len(clip_frames),
+                fps=fps,
+                loop=True,
+                row=0,
+                total_rows=1,
+                frames=clip_frames,
+            )
+            if not default_clip:
+                default_clip = clip_name
+    else:
+        avg_dur = sum(f.duration for f in all_frames) / float(len(all_frames))
+        fps = (1.0 / avg_dur) if avg_dur > 0.0 else 8.0
+        default_clip = "default"
+        clips["default"] = ClipDef(
+            name="default",
+            frame_count=len(all_frames),
+            fps=fps,
+            loop=True,
+            row=0,
+            total_rows=1,
+            frames=all_frames,
+        )
+
+    return AtlasSpec(
+        texture=texture,
+        image_width=image_width,
+        image_height=image_height,
+        origin="top-left",
+        sprite_size=sprite_size,
+        pivot=(0.5, 0.5),
+        flip_x=False,
+        flip_y=False,
+        default_clip=default_clip,
+        clips=clips,
+    )
+
+
 def parse_atlas_manifest(raw: Dict[str, Any], half_texel_inset: bool = False) -> AtlasSpec:
-    """Validates and normalizes an atlas JSON dictionary."""
+    """Validates and normalizes an atlas or Aseprite JSON dictionary."""
     if not isinstance(raw, dict):
         raise ValueError("Manifest root must be a JSON object")
+
+    if "clips" not in raw and "frames" in raw and "meta" in raw:
+        return _parse_aseprite_manifest(raw, half_texel_inset=half_texel_inset)
 
     clips_raw = raw.get("clips")
     if not isinstance(clips_raw, dict) or not clips_raw:

@@ -560,6 +560,49 @@ std::size_t ApplyAutotiling(Tilemap* map, const Tileset& tileset) {
   return modified;
 }
 
+void BuildAStarGridFromTilemap(const Tilemap& map, engine::math::AStarGrid2D* out_grid) {
+  if (out_grid == nullptr) {
+    return;
+  }
+  out_grid->Resize(map.width, map.height);
+  if (map.width <= 0 || map.height <= 0) {
+    return;
+  }
+
+  auto cell_is_solid = [&](int tile_id) -> bool {
+    if (tile_id < 0) {
+      return false;
+    }
+    return map.solid_tiles.find(tile_id) != map.solid_tiles.end() ||
+           (map.GetTileFlags(tile_id) & TileFlagBits::kSolid) != 0u;
+  };
+
+  if (map.layers.empty()) {
+    for (int y = 0; y < map.height; ++y) {
+      for (int x = 0; x < map.width; ++x) {
+        if (cell_is_solid(map.GetTile(x, y))) {
+          out_grid->SetSolid(x, y, true);
+        }
+      }
+    }
+    return;
+  }
+
+  for (const auto& layer : map.layers) {
+    if (!layer.collidable) {
+      continue;
+    }
+    for (int y = 0; y < map.height; ++y) {
+      for (int x = 0; x < map.width; ++x) {
+        const std::size_t idx = static_cast<std::size_t>(y * map.width + x);
+        if (idx < layer.tiles.size() && cell_is_solid(layer.tiles[idx])) {
+          out_grid->SetSolid(x, y, true);
+        }
+      }
+    }
+  }
+}
+
 std::vector<TileColliderRect> TilemapSystem::BakeMergedColliders(
     const Tilemap& map, const engine::math::Vector2& origin) {
   return BakeTilemapColliders(map, origin);

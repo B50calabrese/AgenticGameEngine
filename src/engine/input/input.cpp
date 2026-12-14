@@ -2,6 +2,7 @@
 
 #include "engine/platform/window.h"
 
+#include <algorithm>
 #include <cmath>
 #include <unordered_map>
 
@@ -238,6 +239,23 @@ std::string Input::ConsumeTypedChars() {
   std::string out;
   out.swap(g_typed_chars);
   return out;
+}
+
+engine::math::Vector2 Input::RemapMouseToVirtualBottomLeft(
+    const engine::math::Vector2& raw_mouse_top_left, float window_height, float vp_x, float vp_y,
+    float vp_w, float vp_h, float virtual_w, float virtual_h, bool clamp) {
+  const float bl_x = raw_mouse_top_left.x;
+  const float bl_y = window_height - raw_mouse_top_left.y;
+  if (vp_w <= 0.0f || vp_h <= 0.0f || virtual_w <= 0.0f || virtual_h <= 0.0f) {
+    return {bl_x, bl_y};
+  }
+  float nx = (bl_x - vp_x) / vp_w;
+  float ny = (bl_y - vp_y) / vp_h;
+  if (clamp) {
+    nx = std::clamp(nx, 0.0f, 1.0f);
+    ny = std::clamp(ny, 0.0f, 1.0f);
+  }
+  return {nx * virtual_w, ny * virtual_h};
 }
 
 }  // namespace engine::input

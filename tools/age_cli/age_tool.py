@@ -9,6 +9,7 @@ from typing import List, Optional
 
 from age_cli.atlas_convert import convert_atlas_file
 from age_cli.lua_scaffold import generate_lua_script
+from age_cli.map_import import import_map_file
 from age_cli.tilemap_inspect import format_inspection_text, inspect_tilemap_source
 from age_cli.validator import format_validation_text, run_validation
 
@@ -153,6 +154,24 @@ def build_parser() -> argparse.ArgumentParser:
         help="Print structured JSON validation diagnostics to stdout.",
     )
 
+    # 5. import-map
+    p_map = sub.add_parser(
+        "import-map",
+        help="Import a Tiled (.tmj) or LDtk (.ldtk) level into an AgenticGameEngine .scene file.",
+    )
+    p_map.add_argument("input", type=Path, help="Path to input .tmj or .ldtk JSON file.")
+    p_map.add_argument(
+        "--level",
+        default=None,
+        help="LDtk level identifier to import (defaults to the first level).",
+    )
+    p_map.add_argument(
+        "--tileset-tex",
+        default=None,
+        help="Override tileset texture path (sets e0.tm.tex).",
+    )
+    p_map.add_argument("--out", type=Path, default=None, help="Output .scene file path.")
+
     return parser
 
 
@@ -217,6 +236,19 @@ def main(argv: Optional[List[str]] = None) -> int:
             return 1
         if args.strict and report["warning_count"] > 0:
             return 1
+        return 0
+
+    if args.command == "import-map":
+        try:
+            scene_text = import_map_file(
+                args.input,
+                level_name=args.level,
+                tileset_tex_override=args.tileset_tex,
+            )
+        except Exception as exc:
+            sys.stderr.write(f"import-map error: {exc}\n")
+            return 1
+        _write_or_print(scene_text, args.out)
         return 0
 
     return 1

@@ -216,3 +216,23 @@ TEST(TilemapEcsWrapperTest, OneWayTileSyncsFlagAndFrustumCullingBoundsClamp) {
   EXPECT_EQ(range.min_y, 2);
   EXPECT_EQ(range.max_y, 4);
 }
+
+TEST(TilemapStandaloneTest, BuildAStarGridFromTilemapRespectsSolidFlags) {
+  engine::renderer::Tilemap map;
+  map.Resize(4, 3, -1);
+  map.solid_tiles.insert(1);
+  map.tile_flags[2] = engine::renderer::TileFlagBits::kOneWay;
+  map.SetTile(1, 0, 1);
+  map.SetTile(1, 1, 1);
+  map.SetTile(2, 1, 2);  // One-way is not full solid barrier for pathfinding
+
+  engine::math::AStarGrid2D nav;
+  engine::renderer::BuildAStarGridFromTilemap(map, &nav);
+  EXPECT_TRUE(nav.IsSolid(1, 0));
+  EXPECT_TRUE(nav.IsSolid(1, 1));
+  EXPECT_FALSE(nav.IsSolid(2, 1));
+
+  const auto path = nav.FindPath({0, 0}, {3, 0}, false);
+  ASSERT_FALSE(path.empty());
+  EXPECT_EQ(path.back(), (engine::math::GridCoord{3, 0}));
+}

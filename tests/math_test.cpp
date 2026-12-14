@@ -1,3 +1,4 @@
+#include "engine/math/astar_2d.h"
 #include "engine/math/math_utils.h"
 #include "engine/math/matrix4.h"
 #include "engine/math/random.h"
@@ -298,6 +299,59 @@ TEST(RandomTest, DeterministicSeededSequenceAndBounds) {
   EXPECT_TRUE(differs_from_other_seed);
   EXPECT_FALSE(a.Chance(0.0f));
   EXPECT_TRUE(a.Chance(1.0f));
+}
+
+TEST(AStarTest, Grid4Way8WayCornerCuttingWeightsAndUnreachable) {
+  engine::math::AStarGrid2D grid;
+  grid.Resize(5, 5);
+  grid.SetSolid(2, 1, true);
+  grid.SetSolid(2, 2, true);
+  grid.SetSolid(1, 2, true);
+
+  // 4-way must route around L-wall
+  const auto p4 = grid.FindPath({1, 1}, {2, 3}, /*allow_diagonal=*/false);
+  ASSERT_FALSE(p4.empty());
+  EXPECT_EQ(p4.front(), (engine::math::GridCoord{1, 1}));
+  EXPECT_EQ(p4.back(), (engine::math::GridCoord{2, 3}));
+
+  // 8-way without corner cutting cannot squeeze diagonally between (2,1) & (1,2)
+  const auto p8_no_cut = grid.FindPath({1, 1}, {2, 2}, /*allow_diagonal=*/true, false);
+  EXPECT_TRUE(p8_no_cut.empty());
+
+  grid.SetSolid(2, 2, false);
+  const auto p8_around = grid.FindPath({1, 1}, {2, 2}, true, false);
+  ASSERT_FALSE(p8_around.empty());
+  EXPECT_GT(p8_around.size(), 2u);
+
+  const auto p8_cut = grid.FindPath({1, 1}, {2, 2}, true, true);
+  ASSERT_EQ(p8_cut.size(), 2u);
+
+  // Weighted path prefers cheap detour over expensive direct cell
+  engine::math::AStarGrid2D weighted;
+  weighted.Resize(3, 2);
+  weighted.SetWeight(1, 0, 50.0f);
+  const auto pw = weighted.FindPath({0, 0}, {2, 0}, false);
+  ASSERT_EQ(pw.size(), 5u);
+  EXPECT_EQ(pw[2], (engine::math::GridCoord{1, 1}));
+}
+
+TEST(AStarTest, GraphAStarFindsShortestWeightedPathAndHandlesUnreachable) {
+  engine::math::AStar2D graph;
+  graph.AddNode(1, {0.0f, 0.0f});
+  graph.AddNode(2, {10.0f, 0.0f});
+  graph.AddNode(3, {5.0f, 5.0f});
+  graph.AddNode(4, {20.0f, 0.0f});
+  graph.AddEdge(1, 2, 100.0f);
+  graph.AddEdge(1, 3, 6.0f);
+  graph.AddEdge(3, 2, 6.0f);
+
+  const auto path = graph.FindPath(1, 2);
+  ASSERT_EQ(path.size(), 3u);
+  EXPECT_EQ(path[0], 1);
+  EXPECT_EQ(path[1], 3);
+  EXPECT_EQ(path[2], 2);
+
+  EXPECT_TRUE(graph.FindPath(1, 4).empty());
 }
 
 }  // namespace

@@ -3,6 +3,7 @@
 #include "engine/input/input.h"
 #include "engine/input/mouse_button_codes.h"
 #include "engine/renderer/primitive_renderer.h"
+#include "engine/renderer/render_command.h"
 
 #include <algorithm>
 #include <cmath>
@@ -27,10 +28,53 @@ void UIContext::BeginFrame(const engine::math::Vector2& mouse_pos, bool mouse_do
 }
 
 void UIContext::EndFrame() {
+  if (!clip_stack_.empty()) {
+    engine::renderer::PrimitiveRenderer::Flush();
+    clip_stack_.clear();
+    engine::renderer::RenderCommand::DisableScissor();
+  }
   if (!mouse_down_) {
     active_id_.clear();
   }
   activate_focused_ = false;
+}
+
+void UIContext::PushClipRect(const Rect& bounds) {
+  Rect clipped{bounds.x, bounds.y, std::max(0.0f, bounds.width), std::max(0.0f, bounds.height)};
+  if (!clip_stack_.empty()) {
+    const Rect& parent = clip_stack_.back();
+    const float nx0 = std::max(clipped.x, parent.x);
+    const float ny0 = std::max(clipped.y, parent.y);
+    const float nx1 = std::min(clipped.x + clipped.width, parent.x + parent.width);
+    const float ny1 = std::min(clipped.y + clipped.height, parent.y + parent.height);
+    clipped = {nx0, ny0, std::max(0.0f, nx1 - nx0), std::max(0.0f, ny1 - ny0)};
+  }
+
+  engine::renderer::PrimitiveRenderer::Flush();
+  clip_stack_.push_back(clipped);
+  const auto sx = static_cast<std::uint32_t>(std::max(0.0f, std::floor(clipped.x)));
+  const auto sy = static_cast<std::uint32_t>(std::max(0.0f, std::floor(clipped.y)));
+  const auto sw = static_cast<std::uint32_t>(std::max(0.0f, std::ceil(clipped.width)));
+  const auto sh = static_cast<std::uint32_t>(std::max(0.0f, std::ceil(clipped.height)));
+  engine::renderer::RenderCommand::SetScissor(sx, sy, sw, sh);
+}
+
+void UIContext::PopClipRect() {
+  if (clip_stack_.empty()) {
+    return;
+  }
+  engine::renderer::PrimitiveRenderer::Flush();
+  clip_stack_.pop_back();
+  if (clip_stack_.empty()) {
+    engine::renderer::RenderCommand::DisableScissor();
+    return;
+  }
+  const Rect& restored = clip_stack_.back();
+  const auto sx = static_cast<std::uint32_t>(std::max(0.0f, std::floor(restored.x)));
+  const auto sy = static_cast<std::uint32_t>(std::max(0.0f, std::floor(restored.y)));
+  const auto sw = static_cast<std::uint32_t>(std::max(0.0f, std::ceil(restored.width)));
+  const auto sh = static_cast<std::uint32_t>(std::max(0.0f, std::ceil(restored.height)));
+  engine::renderer::RenderCommand::SetScissor(sx, sy, sw, sh);
 }
 
 bool UIContext::IsHovered(const Rect& bounds) const {
@@ -189,7 +233,10 @@ bool UIContext::Button(const std::string& id, const Rect& bounds, const std::str
   const auto border = focused ? style.focus_border_color : style.border_color;
   Panel(bounds, fill, border, focused ? 2.5f : 1.5f, style.texture);
   if (font && !label.empty()) {
-    const engine::math::Vector2 text_pos(bounds.x + 12.0f, bounds.y + bounds.height * 0.35f);
+    const auto text_size = font->MeasureText(label);
+    const engine::math::Vector2 text_pos(
+        bounds.x + std::max(8.0f, (bounds.width - text_size.x) * 0.5f),
+        bounds.y + (bounds.height - text_size.y * 0.65f) * 0.5f);
     font->DrawString(label, text_pos, style.text_color);
   }
 

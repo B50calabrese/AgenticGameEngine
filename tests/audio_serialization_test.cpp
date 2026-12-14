@@ -76,6 +76,76 @@ TEST(AudioEngineTest, PreDecodedDeduplicationOverlappingPlaybackAndShutdown) {
   engine::audio::AudioEngine::PlaySfx(sfx1, 1.0f, 1.0f);
 }
 
+TEST(AudioEngineTest, BusesPauseResumeAndSpatialPanning) {
+  ASSERT_TRUE(engine::audio::AudioEngine::Initialize());
+
+  engine::audio::AudioEngine::SetSfxVolume(0.6f);
+  engine::audio::AudioEngine::SetMusicVolume(0.4f);
+  EXPECT_FLOAT_EQ(engine::audio::AudioEngine::GetSfxVolume(), 0.6f);
+  EXPECT_FLOAT_EQ(engine::audio::AudioEngine::GetMusicVolume(), 0.4f);
+
+  // Clamp bus volumes safely
+  engine::audio::AudioEngine::SetSfxVolume(5.0f);
+  engine::audio::AudioEngine::SetMusicVolume(-1.0f);
+  EXPECT_FLOAT_EQ(engine::audio::AudioEngine::GetSfxVolume(), 2.0f);
+  EXPECT_FLOAT_EQ(engine::audio::AudioEngine::GetMusicVolume(), 0.0f);
+
+  EXPECT_TRUE(engine::audio::AudioEngine::PlayMusic("music/bus_test.ogg", true, 0.5f));
+  EXPECT_TRUE(engine::audio::AudioEngine::IsMusicPlaying());
+  EXPECT_FALSE(engine::audio::AudioEngine::IsMusicPaused());
+
+  engine::audio::AudioEngine::PauseMusic();
+  EXPECT_FALSE(engine::audio::AudioEngine::IsMusicPlaying());
+  EXPECT_TRUE(engine::audio::AudioEngine::IsMusicPaused());
+
+  engine::audio::AudioEngine::ResumeMusic();
+  EXPECT_TRUE(engine::audio::AudioEngine::IsMusicPlaying());
+  EXPECT_FALSE(engine::audio::AudioEngine::IsMusicPaused());
+
+  // Spatial params & listener tracking
+  engine::audio::AudioEngine::SetListenerPosition(100.0f, 50.0f);
+  float lx = 0.0f;
+  float ly = 0.0f;
+  engine::audio::AudioEngine::GetListenerPosition(&lx, &ly);
+  EXPECT_FLOAT_EQ(lx, 100.0f);
+  EXPECT_FLOAT_EQ(ly, 50.0f);
+
+  const auto center =
+      engine::audio::AudioEngine::ComputeSpatialAudioParams(100.0f, 50.0f, lx, ly, 400.0f);
+  EXPECT_FLOAT_EQ(center.volume_scale, 1.0f);
+  EXPECT_FLOAT_EQ(center.pan, 0.0f);
+
+  const auto right =
+      engine::audio::AudioEngine::ComputeSpatialAudioParams(300.0f, 50.0f, lx, ly, 400.0f);
+  EXPECT_NEAR(right.volume_scale, 0.5f, 1e-4f);
+  EXPECT_NEAR(right.pan, 0.5f, 1e-4f);
+
+  const auto far_left =
+      engine::audio::AudioEngine::ComputeSpatialAudioParams(-500.0f, 50.0f, lx, ly, 400.0f);
+  EXPECT_FLOAT_EQ(far_left.volume_scale, 0.0f);
+  EXPECT_FLOAT_EQ(far_left.pan, -1.0f);
+
+  const auto sfx = engine::audio::AudioEngine::LoadSound("sfx/spatial_test.wav");
+  ASSERT_TRUE(sfx.IsValid());
+  // Out-of-range spatial sound is culled cleanly without consuming active voices
+  engine::audio::AudioEngine::PlaySfxAt(sfx, 900.0f, 50.0f, 400.0f);
+  EXPECT_EQ(engine::audio::AudioEngine::GetActiveVoiceCount(), 0u);
+
+  // In-range spatial sound activates a voice, PauseAll stops & ResumeAll resumes
+  engine::audio::AudioEngine::PlaySfxAt(sfx, 150.0f, 50.0f, 400.0f, 1.0f, 1.0f);
+  EXPECT_GE(engine::audio::AudioEngine::GetActiveVoiceCount(), 1u);
+
+  engine::audio::AudioEngine::PauseAll();
+  EXPECT_FALSE(engine::audio::AudioEngine::IsMusicPlaying());
+  EXPECT_EQ(engine::audio::AudioEngine::GetActiveVoiceCount(), 0u);
+
+  engine::audio::AudioEngine::ResumeAll();
+  EXPECT_TRUE(engine::audio::AudioEngine::IsMusicPlaying());
+  EXPECT_GE(engine::audio::AudioEngine::GetActiveVoiceCount(), 1u);
+
+  engine::audio::AudioEngine::Shutdown();
+}
+
 TEST(SaveStateTest, RoundTripStringSerialization) {
   engine::serialization::SaveState save;
   save.SetInt("gold", 250);
@@ -310,6 +380,32 @@ TEST(SerializationTest, SceneSerializerRoundTripsTilemapMultiClipSpritesAndHiera
   const auto& dst_bc = dst.GetComponent<engine::ecs::BoxCollider2DComponent>(dst_hero);
   EXPECT_EQ(dst_bc.layer, 0x8u);
   EXPECT_EQ(dst_bc.mask, 0x6u);
+
+  // Round-trip CircleCollider2DComponent as well
+  engine::ecs::Registry circle_src;
+  auto ball = circle_src.CreateEntity();
+  circle_src.AddComponent<engine::ecs::TagComponent>(ball, "Ball");
+  auto& src_cc = circle_src.AddComponent<engine::ecs::CircleCollider2DComponent>(ball);
+  src_cc.radius = 24.5f;
+  src_cc.offset = {2.0f, -3.0f};
+  src_cc.is_trigger = true;
+  src_cc.layer = 0x10u;
+  src_cc.mask = 0x20u;
+  const auto cc_path =
+      (std::filesystem::temp_directory_path() / "age_circle_roundtrip.scene").string();
+  ASSERT_TRUE(engine::serialization::SceneSerializer::Save(cc_path, circle_src));
+  engine::ecs::Registry circle_dst;
+  engine::ecs::EntityId ball_dst = engine::ecs::kNullEntity;
+  ASSERT_TRUE(engine::serialization::SceneSerializer::Load(cc_path, circle_dst, &ball_dst));
+  ASSERT_TRUE(circle_dst.HasComponent<engine::ecs::CircleCollider2DComponent>(ball_dst));
+  const auto& dst_cc = circle_dst.GetComponent<engine::ecs::CircleCollider2DComponent>(ball_dst);
+  EXPECT_FLOAT_EQ(dst_cc.radius, 24.5f);
+  EXPECT_FLOAT_EQ(dst_cc.offset.x, 2.0f);
+  EXPECT_FLOAT_EQ(dst_cc.offset.y, -3.0f);
+  EXPECT_TRUE(dst_cc.is_trigger);
+  EXPECT_EQ(dst_cc.layer, 0x10u);
+  EXPECT_EQ(dst_cc.mask, 0x20u);
+  std::filesystem::remove(cc_path);
 
   const auto& dst_tm = dst.GetComponent<engine::ecs::TilemapComponent>(dst_map);
   EXPECT_FLOAT_EQ(dst_tm.offset.x, 4.0f);

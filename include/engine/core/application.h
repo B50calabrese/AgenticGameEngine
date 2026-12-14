@@ -4,6 +4,7 @@
 #include "engine/core/scene.h"
 #include "engine/core/timer.h"
 #include "engine/core/timestep.h"
+#include "engine/math/vector2.h"
 #include "engine/platform/window.h"
 #include "engine/renderer/color.h"
 
@@ -12,6 +13,19 @@
 #include <string>
 
 namespace engine::core {
+
+enum class ScaleMode {
+  kNone = 0,
+  kFitAspect,
+  kIntegerScale,
+};
+
+struct ViewportRect {
+  std::uint32_t x = 0;
+  std::uint32_t y = 0;
+  std::uint32_t width = 0;
+  std::uint32_t height = 0;
+};
 
 struct AppConfig {
   std::string title = "Agentic Game Engine";
@@ -27,6 +41,10 @@ struct AppConfig {
   bool auto_update_scene_manager = true;
   float time_scale = 1.0f;
   bool start_paused = false;
+  std::uint32_t virtual_width = 0;
+  std::uint32_t virtual_height = 0;
+  ScaleMode scale_mode = ScaleMode::kNone;
+  engine::renderer::Color letterbox_color{0.0f, 0.0f, 0.0f, 1.0f};
 };
 
 /**
@@ -40,6 +58,9 @@ class Application {
   virtual ~Application() = default;
 
   static int ParseMaxFrames(int argc, char** argv);
+  static ViewportRect ComputeViewportRect(std::uint32_t window_w, std::uint32_t window_h,
+                                          std::uint32_t virtual_w, std::uint32_t virtual_h,
+                                          ScaleMode mode);
   int Run();
 
  protected:
@@ -87,6 +108,11 @@ class Application {
     return timers_;
   }
 
+  ViewportRect GetActiveViewport() const {
+    return active_viewport_;
+  }
+  engine::math::Vector2 GetVirtualMousePosition(bool clamp = true) const;
+
   engine::platform::Window* GetWindow() const {
     return window_.get();
   }
@@ -103,6 +129,7 @@ class Application {
   TimerManager timers_;
   float time_scale_ = 1.0f;
   bool paused_ = false;
+  ViewportRect active_viewport_;
 };
 
 }  // namespace engine::core

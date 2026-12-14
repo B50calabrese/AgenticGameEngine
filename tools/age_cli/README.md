@@ -5,11 +5,19 @@ Standalone Python 3 standard-library CLI (`tools/age_cli/age_tool.py`) for strea
 ## Subcommands
 
 ### 1. `atlas-convert`
-Converts a sprite-sheet or atlas JSON manifest into a `SceneSerializer`-compatible `.scene` snippet (`--format scene`), a C++17 `engine::ecs::SpriteComponent` snippet (`--format cpp`), or normalized bottom-left OpenGL UVs (`--format json`).
+Converts a sprite-sheet/atlas JSON manifest **or Aseprite JSON export** (Array or Hash `frames` + `meta.frameTags`) into a `SceneSerializer`-compatible `.scene` snippet (`--format scene`), a C++17 `engine::ecs::SpriteComponent` snippet (`--format cpp`), or normalized bottom-left OpenGL UVs (`--format json`).
 
 ```bash
 python3 tools/age_cli/age_tool.py atlas-convert atlas.json --format scene --standalone --tag Hero --out hero.scene
-python3 tools/age_cli/age_tool.py atlas-convert atlas.json --format cpp --half-texel-inset
+python3 tools/age_cli/age_tool.py atlas-convert aseprite_hero.json --format cpp --half-texel-inset
+```
+
+### 2. `import-map`
+Imports a Tiled (`.tmj`) or LDtk (`.ldtk`) level into a `SceneSerializer`-compatible `.scene` file (flipping Y coordinates to bottom-left world space, translating tile properties/IntGrid layers into `TileFlagBits`, and importing Tiled objects / LDtk entities).
+
+```bash
+python3 tools/age_cli/age_tool.py import-map level.tmj --tileset-tex assets/tiles.png --out scenes/level.scene
+python3 tools/age_cli/age_tool.py import-map world.ldtk --level Level_0 --out scenes/level0.scene
 ```
 
 ### 2. `tilemap-inspect`
