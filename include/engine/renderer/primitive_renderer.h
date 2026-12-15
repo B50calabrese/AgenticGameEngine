@@ -4,10 +4,13 @@
 #include "engine/math/vector2.h"
 #include "engine/renderer/color.h"
 #include "engine/renderer/material.h"
+#include "engine/renderer/render_command.h"
 #include "engine/renderer/texture.h"
+#include "engine/renderer/texture_atlas.h"
 
 #include <cstdint>
 #include <memory>
+#include <string>
 #include <vector>
 
 namespace engine::math {
@@ -44,6 +47,7 @@ class PrimitiveRenderer {
     std::uint32_t quad_count = 0;
     std::uint32_t triangle_count = 0;
     std::uint32_t line_count = 0;
+    std::uint32_t culled_quad_count = 0;
 
     std::uint32_t GetTotalVertexCount() const {
       return (quad_count * 4) + (triangle_count * 3) + (line_count * 2);
@@ -102,6 +106,23 @@ class PrimitiveRenderer {
    * @brief Restores the default PrimitiveRenderer shader.
    */
   static void ResetMaterial();
+
+  /**
+   * @brief Switches the active blend mode, flushing the batch only when mode
+   * differs from the current active blend mode. Reset to BlendMode::kAlpha on
+   * EndBatch().
+   */
+  static void SetBlendMode(BlendMode mode);
+  static BlendMode GetBlendMode();
+
+  /**
+   * @brief Enables opt-in world-space viewport AABB culling for DrawQuad and
+   * DrawTexturedQuad / DrawRegion calls.
+   */
+  static void SetCullBounds(const engine::math::Vector2& min_pt,
+                            const engine::math::Vector2& max_pt);
+  static void ClearCullBounds();
+  static bool HasCullBounds();
 
   // --- Geometric Drawing Methods ---
 
@@ -192,6 +213,14 @@ class PrimitiveRenderer {
                                const engine::math::Vector2& size,
                                const std::shared_ptr<Texture2D>& texture,
                                const SpriteDrawParams& params);
+
+  /**
+   * @brief Draws a named region from a TextureAtlas. Missing regions or unloaded
+   * atlas textures are safe no-ops.
+   */
+  static void DrawRegion(const engine::math::Vector2& position, const engine::math::Vector2& size,
+                         const TextureAtlas& atlas, const std::string& region_name,
+                         const SpriteDrawParams& params = {});
 
   // --- Statistics ---
   static const Statistics& GetStats();

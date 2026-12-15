@@ -104,6 +104,7 @@ add_library(engine STATIC
     src/engine/renderer/font.cpp
     src/engine/renderer/stb_image.cpp
     src/engine/renderer/stb_truetype.cpp
+    src/engine/renderer/texture_atlas.cpp
     src/engine/renderer/tilemap.cpp
     src/engine/renderer/tileset.cpp
     src/engine/renderer/tileset_loader.cpp
