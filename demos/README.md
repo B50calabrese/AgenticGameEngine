@@ -15,6 +15,7 @@ Focused, interactive sandboxes demonstrating specific high-impact engine subsyst
 | `tech_ui_camera_physics` | `make tech-ui-physics` | `demos/tech/ui_camera_physics/` | `AnchorRect`, `NineSlicePanel`, widgets & focus nav, `Camera2D` deadzone/shake, `Raycast2D` & `OverlapCircle` |
 | `tech_sprites_tilemaps` | `make tech-sprites-tilemaps` | `demos/tech/sprites_tilemaps/` | `TextureFilter::kNearest`, `SpriteDrawParams` (`flip_x`/`flip_y`/`pivot`), non-uniform `SpriteFrame` + `"anim_frame"`, multi-layer `TileLayer` + `TileFlagBits`, `SceneSerializer` round-trip |
 | `tech_gameplay_sandbox` | `make tech-gameplay` | `demos/tech/gameplay_sandbox/` | `DebugDraw2D`, `SceneManager` overlay stack (`PushScene`/`PopScene`), `time_scale`, `TimerManager`, seeded `Random`, `kOneWay` platforms & `drag`, frustum-culled tilemap, parallax & Y-sort |
+| `tech_world_rendering` | — | `demos/tech/world_rendering/` | `TextureAtlas`, `Hash2D`/`ValueNoise2D`, `SetCullBounds`, `BlendMode::kAdditive`, `Material2D::SetAuxTexture` (`WorldSpaceModulate`, `UVScroll`, `FoliageSway`), layered `(layer, z_index)` `RenderQueue` |
 
 ---
 
@@ -44,7 +45,7 @@ Full playable games showcasing the engine end-to-end from title/gameplay to win/
 
 ## 4. Shared Assets & Authoring Tools
 
-* `demos/assets/`: Shared sprite sheets (`hero_run.png`, `enemy_run.png`) and `demos/common/demo_assets.h`.
+* `demos/assets/`: Shared sprite sheets (`hero_run.png`, `enemy_run.png`), world atlas/surface textures (`world_atlas.png`, `water_tile.jpeg`, `macro_noise.jpeg`, `canopy_shadow.jpeg`, `glow.png`), and `demos/common/demo_assets.h`.
 * `demos/editor_samples/`: Sample `.scene` and `.lua` files for testing the editor (`make editor`) and `age_runtime`.
 * `tools/age_cli/` (`python3 tools/age_cli/age_tool.py`, `make age-tool-test`): offline CLI for sprite atlas conversion, tilemap/collider inspection, Lua script scaffolding, and `.age`/`.scene` validation ([tools/age_cli/README.md](../tools/age_cli/README.md)).
 * `tools/editor/` (`make editor`, `./build/tools/editor`) and `tools/runtime/` (`./build/tools/age_runtime`).

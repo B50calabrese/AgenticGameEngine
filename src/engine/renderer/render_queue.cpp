@@ -3,25 +3,33 @@
 #include "engine/renderer/primitive_renderer.h"
 
 #include <algorithm>
+#include <tuple>
+#include <utility>
 
 namespace engine::renderer {
 
 void RenderQueue::SubmitQuad(const engine::math::Vector2& position,
                              const engine::math::Vector2& size, const Color& color, float z_index,
-                             float rotation_radians) {
+                             float rotation_radians, std::uint16_t layer, BlendMode blend_mode,
+                             const std::shared_ptr<Material2D>& material) {
   RenderCommandItem item;
   item.position = position;
   item.size = size;
   item.color = color;
   item.z_index = z_index;
   item.rotation_radians = rotation_radians;
+  item.layer = layer;
+  item.blend_mode = blend_mode;
+  item.material = material;
   commands_.push_back(std::move(item));
 }
 
 void RenderQueue::SubmitTexturedQuad(const engine::math::Vector2& position,
                                      const engine::math::Vector2& size,
                                      const std::shared_ptr<Texture2D>& texture, const Color& tint,
-                                     float z_index, float rotation_radians) {
+                                     float z_index, float rotation_radians, std::uint16_t layer,
+                                     BlendMode blend_mode,
+                                     const std::shared_ptr<Material2D>& material) {
   RenderCommandItem item;
   item.position = position;
   item.size = size;
@@ -29,13 +37,18 @@ void RenderQueue::SubmitTexturedQuad(const engine::math::Vector2& position,
   item.texture = texture;
   item.z_index = z_index;
   item.rotation_radians = rotation_radians;
+  item.layer = layer;
+  item.blend_mode = blend_mode;
+  item.material = material;
   commands_.push_back(std::move(item));
 }
 
 void RenderQueue::SubmitTexturedQuad(const engine::math::Vector2& position,
                                      const engine::math::Vector2& size,
                                      const std::shared_ptr<Texture2D>& texture,
-                                     const SpriteDrawParams& params, float z_index) {
+                                     const SpriteDrawParams& params, float z_index,
+                                     std::uint16_t layer, BlendMode blend_mode,
+                                     const std::shared_ptr<Material2D>& material) {
   RenderCommandItem item;
   item.position = position;
   item.size = size;
@@ -45,7 +58,33 @@ void RenderQueue::SubmitTexturedQuad(const engine::math::Vector2& position,
   item.rotation_radians = params.rotation_radians;
   item.has_sprite_params = true;
   item.sprite_params = params;
+  item.layer = layer;
+  item.blend_mode = blend_mode;
+  item.material = material;
   commands_.push_back(std::move(item));
+}
+
+void RenderQueue::SubmitRegion(const engine::math::Vector2& position,
+                               const engine::math::Vector2& size, const TextureAtlas& atlas,
+                               const std::string& region_name, const SpriteDrawParams& params,
+                               float z_index, std::uint16_t layer, BlendMode blend_mode,
+                               const std::shared_ptr<Material2D>& material) {
+  const SpriteRegion* region = atlas.GetRegion(region_name);
+  const auto& tex = atlas.GetTexture();
+  if (region == nullptr || !tex) {
+    return;
+  }
+  SpriteDrawParams resolved = params;
+  resolved.uv_min = region->uv_min;
+  resolved.uv_max = region->uv_max;
+  SubmitTexturedQuad(position, size, tex, resolved, z_index, layer, blend_mode, material);
+}
+
+void RenderQueue::Sort() {
+  std::stable_sort(commands_.begin(), commands_.end(),
+                   [](const RenderCommandItem& a, const RenderCommandItem& b) {
+                     return std::tie(a.layer, a.z_index) < std::tie(b.layer, b.z_index);
+                   });
 }
 
 void RenderQueue::Flush(const engine::math::Matrix4& view_projection) {
@@ -53,13 +92,23 @@ void RenderQueue::Flush(const engine::math::Matrix4& view_projection) {
     return;
   }
 
-  std::stable_sort(
-      commands_.begin(), commands_.end(),
-      [](const RenderCommandItem& a, const RenderCommandItem& b) { return a.z_index < b.z_index; });
+  Sort();
 
   PrimitiveRenderer::BeginBatch(view_projection);
 
+  const Material2D* active_material = nullptr;
+  BlendMode active_blend = PrimitiveRenderer::GetBlendMode();
+
   for (const auto& cmd : commands_) {
+    if (cmd.material.get() != active_material) {
+      PrimitiveRenderer::SetMaterial(cmd.material);
+      active_material = cmd.material.get();
+    }
+    if (cmd.blend_mode != active_blend) {
+      PrimitiveRenderer::SetBlendMode(cmd.blend_mode);
+      active_blend = cmd.blend_mode;
+    }
+
     if (cmd.texture && cmd.has_sprite_params) {
       PrimitiveRenderer::DrawTexturedQuad(cmd.position, cmd.size, cmd.texture, cmd.sprite_params);
     } else if (cmd.texture) {
@@ -70,6 +119,13 @@ void RenderQueue::Flush(const engine::math::Matrix4& view_projection) {
     } else {
       PrimitiveRenderer::DrawQuad(cmd.position, cmd.size, cmd.color);
     }
+  }
+
+  if (active_material != nullptr) {
+    PrimitiveRenderer::ResetMaterial();
+  }
+  if (active_blend != BlendMode::kAlpha) {
+    PrimitiveRenderer::SetBlendMode(BlendMode::kAlpha);
   }
 
   PrimitiveRenderer::EndBatch();

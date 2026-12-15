@@ -4,7 +4,9 @@
 #include "engine/math/vector2.h"
 #include "engine/renderer/color.h"
 #include "engine/renderer/shader.h"
+#include "engine/renderer/texture.h"
 
+#include <array>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -18,11 +20,14 @@ namespace engine::renderer {
  */
 enum class MaterialPreset {
   Default = 0,
-  HitFlash,    // u_FlashAmount [0..1], u_FlashColor (vec4)
-  Outline,     // u_OutlineColor (vec4), u_OutlineThickness (float)
-  Grayscale,   // u_Intensity [0..1]
-  Dissolve,    // u_Threshold [0..1], u_EdgeColor (vec4)
-  WaveDistort  // u_Time (float), u_Amplitude (float), u_Frequency (float)
+  HitFlash,            // u_FlashAmount [0..1], u_FlashColor (vec4)
+  Outline,             // u_OutlineColor (vec4), u_OutlineThickness (float)
+  Grayscale,           // u_Intensity [0..1]
+  Dissolve,            // u_Threshold [0..1], u_EdgeColor (vec4)
+  WaveDistort,         // u_Time (float), u_Amplitude (float), u_Frequency (float)
+  WorldSpaceModulate,  // u_AuxTexture0/1, u_NoiseScale/Strength, u_ShadowScale/Strength
+  UVScroll,            // u_Time, u_ScrollSpeed (vec2), u_ShimmerAmount (float)
+  FoliageSway          // u_Time, u_SwaySpeed (float), u_SwayAmount (float)
 };
 
 /**
@@ -31,12 +36,23 @@ enum class MaterialPreset {
  */
 class Material2D {
  public:
+  static constexpr std::uint32_t kMaxAuxTextures = 2;
+  static constexpr std::uint32_t kAuxTextureSlotBase = 14;
+
   explicit Material2D(std::shared_ptr<Shader> shader, std::string name = "CustomMaterial");
 
   void SetFloat(const std::string& name, float value);
   void SetFloat2(const std::string& name, const engine::math::Vector2& value);
   void SetColor(const std::string& name, const Color& value);
   void SetInt(const std::string& name, int value);
+
+  /**
+   * @brief Binds an auxiliary texture for aux_slot in {0, 1}, mapped to GPU
+   * texture units 14 (u_AuxTexture0) and 15 (u_AuxTexture1).
+   */
+  void SetAuxTexture(std::uint32_t aux_slot, std::shared_ptr<Texture2D> texture);
+  std::shared_ptr<Texture2D> GetAuxTexture(std::uint32_t aux_slot) const;
+  bool HasAuxTextures() const;
 
   float GetFloat(const std::string& name, float default_val = 0.0f) const;
   int GetInt(const std::string& name, int default_val = 0) const;
@@ -83,6 +99,7 @@ class Material2D {
   std::unordered_map<std::string, engine::math::Vector2> vec2_uniforms_;
   std::unordered_map<std::string, Color> color_uniforms_;
   std::unordered_map<std::string, int> int_uniforms_;
+  std::array<std::shared_ptr<Texture2D>, kMaxAuxTextures> aux_textures_{};
 };
 
 }  // namespace engine::renderer

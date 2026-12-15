@@ -20,6 +20,7 @@ Architecture Decision Records capture important technical and design decisions, 
 * [0014 - Responsive UI Widgets, Physics Layers & Spatial Queries, and Camera2D](0014-responsive-ui-physics-queries-and-camera2d.md)
 * [0015 - Public Header Naming Taxonomy & ECS Wrapper Boundaries](0015-header-naming-and-ecs-wrapper-boundaries.md)
 * [0016 - Tileset Utilities & Sandboxed Lua Data Loader](0016-tileset-utilities-and-lua-data-loader.md)
+* [0017 - Texture Atlas, Layered Render Queue, and World-Space Materials](0017-texture-atlas-layered-queue-and-world-space-materials.md)
 
 ## ADR Workflow
 
