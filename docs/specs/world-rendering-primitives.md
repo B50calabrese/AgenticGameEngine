@@ -4,6 +4,10 @@ status: APPROVED
 owner: orchestrator
 allowed_paths:
   - CMakeLists.txt
+  - demos/CMakeLists.txt
+  - demos/README.md
+  - demos/assets/
+  - demos/tech/world_rendering/
   - include/engine/engine.h
   - include/engine/math/spatial_hash.h
   - include/engine/renderer/material.h
@@ -101,10 +105,12 @@ allowed_paths:
   * `src/engine/renderer/material.cpp` — `v_WorldPos`, `SetAuxTexture` on units `14..15`, headless `RenderCommand::IsInitialized()` guard in `CreatePreset`/`CreateFromFragmentFile`, and `WorldSpaceModulate` / `UVScroll` / `FoliageSway` presets.
   * `src/engine/renderer/render_queue.cpp` — `SubmitRegion`, `(layer, z_index)` `std::stable_sort`, and `(material, blend_mode)` batch switching + reset on `Flush()`.
   * `tests/world_rendering_test.cpp` — Headless unit tests (`SpatialHashTest`, `TextureAtlasTest`, `PrimitiveRendererWorldTest`, `MaterialWorldTest`, `RenderQueueLayeredTest`) plus GL shader compilation & flush integration test (`Z_WorldRenderingGpuTest`).
+  * `demos/tech/world_rendering/main.cpp`, `demos/CMakeLists.txt`, `demos/README.md`, `demos/assets/` — Interactive `tech_world_rendering` demo showcasing `TextureAtlas`, `ValueNoise2D`, `WorldSpaceModulate` (`macro_noise` + `canopy_shadow`), `UVScroll` (`water_tile`), `FoliageSway`, `BlendMode::kAdditive` (`glow.png`), layered `RenderQueue`, and `Camera2D` viewport culling (`SetCullBounds`).
 * **Verification Outputs**:
   * `make format` & `clang-format --dry-run --Werror`: **PASS**
   * `make build`: **PASS** (zero warnings)
-  * `make test`: **100% tests passed, 0 tests failed out of 151** (`1.32 sec`)
+  * `make test`: **100% tests passed, 0 tests failed out of 151** (`0.94 sec`)
+  * `./build/demos/tech_world_rendering --frames 10`: **PASS** (`Regions=27 Props=167`, zero warnings)
   * `make docs-check`: **PASS** (`67 markdown files checked, 24 headers verified`)
   * Header hygiene grep check (`include/engine/`): **PASS** (`0` vendor includes or `using namespace`)
 

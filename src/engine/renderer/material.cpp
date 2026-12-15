@@ -270,16 +270,18 @@ void Material2D::Apply(const float* view_projection) const {
   for (int i = 0; i < kMaterialTextureSlots; ++i) {
     shader_->SetInt("u_Textures[" + std::to_string(i) + "]", i);
   }
-  for (std::uint32_t slot = 0; slot < kMaxAuxTextures; ++slot) {
-    const std::uint32_t gpu_unit = kAuxTextureSlotBase + slot;
-    const std::string suffix = std::to_string(slot);
-    shader_->SetInt("u_AuxTexture" + suffix, static_cast<int>(gpu_unit));
-    const auto& aux_tex = aux_textures_[slot];
-    if (aux_tex && aux_tex->IsLoaded()) {
-      aux_tex->Bind(gpu_unit);
-      shader_->SetInt("u_HasAuxTexture" + suffix, 1);
-    } else {
-      shader_->SetInt("u_HasAuxTexture" + suffix, 0);
+  if (HasAuxTextures()) {
+    for (std::uint32_t slot = 0; slot < kMaxAuxTextures; ++slot) {
+      const std::uint32_t gpu_unit = kAuxTextureSlotBase + slot;
+      const std::string suffix = std::to_string(slot);
+      shader_->SetInt("u_AuxTexture" + suffix, static_cast<int>(gpu_unit));
+      const auto& aux_tex = aux_textures_[slot];
+      if (aux_tex && aux_tex->IsLoaded()) {
+        aux_tex->Bind(gpu_unit);
+        shader_->SetInt("u_HasAuxTexture" + suffix, 1);
+      } else {
+        shader_->SetInt("u_HasAuxTexture" + suffix, 0);
+      }
     }
   }
   for (const auto& [uname, val] : int_uniforms_) {
