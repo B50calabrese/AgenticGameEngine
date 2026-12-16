@@ -74,3 +74,15 @@ add_executable(game_platformer
     games/platformer/renderer.cpp
 )
 target_link_libraries(game_platformer PRIVATE engine::engine)
+
+add_executable(game_emberkeep
+    games/emberkeep/main.cpp
+    games/emberkeep/emberkeep_app.cpp
+    games/emberkeep/emberkeep_assets.cpp
+    games/emberkeep/room_builder.cpp
+    games/emberkeep/scenes/title_scene.cpp
+    games/emberkeep/scenes/dungeon_scene.cpp
+    games/emberkeep/scenes/result_scene.cpp
+)
+target_include_directories(game_emberkeep PRIVATE games/emberkeep)
+target_link_libraries(game_emberkeep PRIVATE engine::engine)
