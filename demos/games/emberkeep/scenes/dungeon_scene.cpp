@@ -201,6 +201,7 @@ void DungeonScene::LoadRoom(int room_index) {
 
   app_->Session().current_room = room_index;
   room_ = LoadEmberkeepRoom(room_index, app_->Assets(), app_->Session(), registry_.get());
+  engine::ecs::TransformHierarchySystem::Update(*registry_);
 
   WireHierarchyAndRoomEvents();
 
@@ -699,9 +700,10 @@ void DungeonScene::UpdateHeroControls(float dt) {
     if (auto* light =
             registry_->TryGetComponent<engine::renderer::PointLight2DComponent>(room_.lantern)) {
       const float oil_ratio = lc->oil / std::max(1.0f, lc->max_oil);
-      const float base_r = lc->bright_mode ? 245.0f : 140.0f;
+      const float base_r = lc->bright_mode ? 290.0f : 185.0f;
       light->radius = base_r * (0.45f + 0.55f * oil_ratio);
-      light->intensity = (lc->bright_mode ? 1.40f : 0.85f) * (lc->oil > 0.0f ? 1.0f : 0.35f);
+      light->intensity = (lc->bright_mode ? 1.55f : 1.05f) * (lc->oil > 0.0f ? 1.0f : 0.45f);
+      light->falloff = 1.35f;
     }
   }
 

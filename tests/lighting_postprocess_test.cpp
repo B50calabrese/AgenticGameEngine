@@ -1,4 +1,5 @@
 #include "engine/ecs/components.h"
+#include "engine/ecs/hierarchy.h"
 #include "engine/ecs/registry.h"
 #include "engine/renderer/lighting_2d.h"
 #include "engine/renderer/post_processor.h"
@@ -105,6 +106,34 @@ TEST(LightingPostProcessTest, CollectLightsExtractsEnabledAndReusesBuffer) {
 
   // Null out-pointer is safe
   CollectLights(reg, nullptr);
+}
+
+TEST(LightingPostProcessTest, CollectLightsUsesWorldTransformForChildEntities) {
+  using engine::ecs::Hierarchy;
+  using engine::ecs::Transform2DComponent;
+  using engine::ecs::TransformHierarchySystem;
+  using engine::math::Vector2;
+  using engine::renderer::CollectLights;
+  using engine::renderer::PointLight2D;
+  using engine::renderer::PointLight2DComponent;
+
+  engine::ecs::Registry reg;
+  const auto parent = reg.CreateEntity();
+  reg.AddComponent<Transform2DComponent>(parent, Vector2(400.0f, 300.0f));
+
+  const auto child = reg.CreateEntity();
+  reg.AddComponent<Transform2DComponent>(child, Vector2(24.0f, 18.0f));
+  auto& light = reg.AddComponent<PointLight2DComponent>(child);
+  light.offset = {2.0f, 4.0f};
+  Hierarchy::SetParent(reg, child, parent, false);
+
+  TransformHierarchySystem::Update(reg);
+
+  std::vector<PointLight2D> out_lights;
+  CollectLights(reg, &out_lights);
+  ASSERT_EQ(out_lights.size(), 1u);
+  EXPECT_FLOAT_EQ(out_lights[0].position.x, 426.0f);
+  EXPECT_FLOAT_EQ(out_lights[0].position.y, 322.0f);
 }
 
 TEST(LightingPostProcessTest, PostProcessorPassManagementAndPresetDefaults) {

@@ -1,5 +1,6 @@
 #include "engine/renderer/lighting_2d.h"
 
+#include "engine/ecs/hierarchy.h"
 #include "engine/renderer/primitive_renderer.h"
 #include "engine/renderer/render_command.h"
 #include "engine/renderer/shader.h"
@@ -116,13 +117,16 @@ void CollectLights(engine::ecs::Registry& registry, std::vector<PointLight2D>* o
   }
   out_lights->clear();
   registry.GetView<engine::ecs::Transform2DComponent, PointLight2DComponent>().Each(
-      [&](engine::ecs::EntityId, const engine::ecs::Transform2DComponent& tf,
+      [&](engine::ecs::EntityId eid, const engine::ecs::Transform2DComponent& tf,
           const PointLight2DComponent& light) {
         if (!light.enabled) {
           return;
         }
+        const auto* world_tf =
+            registry.TryGetComponent<engine::ecs::WorldTransform2DComponent>(eid);
+        const engine::math::Vector2 base_pos = world_tf ? world_tf->position : tf.position;
         PointLight2D resolved;
-        resolved.position = tf.position + light.offset;
+        resolved.position = base_pos + light.offset;
         resolved.color = light.color;
         resolved.radius = light.radius;
         resolved.intensity = light.intensity;

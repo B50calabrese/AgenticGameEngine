@@ -30,12 +30,16 @@ void EmberkeepApp::OnInit() {
   const std::uint32_t h = GetConfig().height;
 
   light_renderer_.Initialize(w, h);
-  light_renderer_.SetAmbientColor(engine::renderer::Color(0.08f, 0.09f, 0.14f, 1.0f));
+  light_renderer_.SetAmbientColor(engine::renderer::Color(0.28f, 0.30f, 0.40f, 1.0f));
 
   post_processor_.Initialize(w, h);
   bloom_pass_ = post_processor_.AddPass(engine::renderer::PostProcessEffect::kBloom, "Bloom");
   vignette_pass_ =
       post_processor_.AddPass(engine::renderer::PostProcessEffect::kVignette, "Vignette");
+  if (auto* pass = post_processor_.GetPass(vignette_pass_); pass && pass->material) {
+    pass->material->SetFloat("u_Intensity", 0.28f);
+    pass->material->SetFloat("u_Smoothness", 0.45f);
+  }
   fade_pass_ =
       post_processor_.AddPass(engine::renderer::PostProcessEffect::kScreenFade, "ScreenFade");
   post_processor_.SetPassEnabled(fade_pass_, false);
