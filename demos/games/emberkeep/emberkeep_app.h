@@ -73,10 +73,11 @@ class EmberkeepApp : public engine::core::Application {
   void RequestQuit();
 
   float ViewportWidth() const {
-    return static_cast<float>(GetConfig().width);
+    return static_cast<float>(GetWindow() != nullptr ? GetWindow()->GetWidth() : GetConfig().width);
   }
   float ViewportHeight() const {
-    return static_cast<float>(GetConfig().height);
+    return static_cast<float>(GetWindow() != nullptr ? GetWindow()->GetHeight()
+                                                     : GetConfig().height);
   }
 
  protected:

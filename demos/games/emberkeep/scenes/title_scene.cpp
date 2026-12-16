@@ -45,7 +45,7 @@ void TitleScene::OnRender() {
   auto& prefs = app_->Prefs();
 
   engine::renderer::PrimitiveRenderer::BeginBatch(w, h, false);
-  ui.BeginFrame(w);
+  ui.BeginFrame(h);
 
   const engine::ui::Rect screen{0.0f, 0.0f, w, h};
   const engine::ui::Rect card =
@@ -97,10 +97,7 @@ void TitleScene::OnRender() {
   }
 
   const engine::ui::Rect btn_play{card.x + 80.0f, card.y + 72.0f, 360.0f, 44.0f};
-  if (ui.Button("btn_enter", btn_play, "Descend Into Emberkeep", assets.ui_font)) {
-    app_->SavePrefs();
-    app_->StartNewRun();
-  }
+  const bool start_run = ui.Button("btn_enter", btn_play, "Descend Into Emberkeep", assets.ui_font);
 
   ui.Label(
       "Controls: WASD Move | J Sword | K Sunbeam | L Orb | F Nova | Space Dash | Tab Flame | Q "
@@ -110,6 +107,11 @@ void TitleScene::OnRender() {
 
   ui.EndFrame();
   engine::renderer::PrimitiveRenderer::EndBatch();
+
+  if (start_run) {
+    app_->SavePrefs();
+    app_->StartNewRun();
+  }
 }
 
 }  // namespace emberkeep

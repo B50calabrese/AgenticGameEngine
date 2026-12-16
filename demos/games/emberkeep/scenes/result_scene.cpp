@@ -41,7 +41,7 @@ void ResultScene::OnRender() {
   const auto& run = app_->Session();
 
   engine::renderer::PrimitiveRenderer::BeginBatch(w, h, false);
-  ui.BeginFrame(w);
+  ui.BeginFrame(h);
 
   const engine::ui::Rect screen{0.0f, 0.0f, w, h};
   const engine::ui::Rect card =
@@ -68,15 +68,17 @@ void ResultScene::OnRender() {
 
   const engine::ui::Rect btn_retry{card.x + 48.0f, card.y + 84.0f, 168.0f, 42.0f};
   const engine::ui::Rect btn_title{card.x + 244.0f, card.y + 84.0f, 168.0f, 42.0f};
-  if (ui.Button("btn_retry", btn_retry, "Descend Again", assets.ui_font)) {
-    app_->StartNewRun();
-  }
-  if (ui.Button("btn_title", btn_title, "Main Menu", assets.ui_font)) {
-    app_->SwitchScene("title");
-  }
+  const bool retry_run = ui.Button("btn_retry", btn_retry, "Descend Again", assets.ui_font);
+  const bool to_title = ui.Button("btn_title", btn_title, "Main Menu", assets.ui_font);
 
   ui.EndFrame();
   engine::renderer::PrimitiveRenderer::EndBatch();
+
+  if (retry_run) {
+    app_->StartNewRun();
+  } else if (to_title) {
+    app_->SwitchScene("title");
+  }
 }
 
 }  // namespace emberkeep
