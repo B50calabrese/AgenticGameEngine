@@ -5,6 +5,7 @@
 #include "engine/core/scene.h"
 #include "engine/debug/debug_draw_2d.h"
 #include "engine/ecs/registry.h"
+#include "engine/math/astar_2d.h"
 #include "engine/renderer/material.h"
 #include "engine/renderer/primitive_renderer.h"
 #include "engine/renderer/texture.h"
@@ -37,6 +38,9 @@ class DungeonScene : public engine::core::Scene {
   void CleanupLuaAndRegistry();
   void WireHierarchyAndRoomEvents();
   void RegisterDevConsoleCommands();
+  void RebuildNavGrid();
+  void UpdateEnemyNavigation();
+  void UpdateEnemyFacing();
 
   void UpdateHeroControls(float dt);
   void PerformMeleeCleave();
@@ -65,6 +69,8 @@ class DungeonScene : public engine::core::Scene {
   std::unique_ptr<engine::scripting::LuaState> lua_;
   RoomHandles room_{};
   engine::debug::DebugDraw2D debug_draw_;
+  engine::math::AStarGrid2D nav_grid_;
+  bool nav_grid_dirty_ = true;
   engine::core::Tween<float> banner_tween_{0.0f, 1.0f, 0.75f, engine::core::easing::EaseOutCubic};
   std::vector<DrawEntry> draw_scratch_;
 

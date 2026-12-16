@@ -139,7 +139,7 @@ void DungeonScene::RegisterDevConsoleCommands() {
             app_->Assets().enemies_tex ? app_->Assets().enemies_tex : app_->Assets().fallback_tex;
         sp.clips = app_->Assets().enemy_clips;
         auto& rb = registry_->AddComponent<RigidBody2DComponent>(e);
-        rb.drag = 4.0f;
+        rb.drag = 2.0f;
         auto& cc = registry_->AddComponent<CircleCollider2DComponent>(e);
         cc.radius = 13.0f;
         cc.offset = {18.0f, 18.0f};
@@ -204,6 +204,7 @@ void DungeonScene::LoadRoom(int room_index) {
   engine::ecs::TransformHierarchySystem::Update(*registry_);
 
   WireHierarchyAndRoomEvents();
+  nav_grid_dirty_ = true;
 
   banner_tween_.Reset();
   banner_hold_timer_ = 2.4f;
@@ -378,6 +379,7 @@ void DungeonScene::WireHierarchyAndRoomEvents() {
         }
         tm->colliders_dirty = true;
         engine::ecs::TilemapSystem::SyncAllDirtyColliders(*registry_);
+        nav_grid_dirty_ = true;
       }
       engine::audio::AudioEngine::PlaySfx(app_->Assets().sfx_pickup, 0.85f, 0.85f);
     });
@@ -490,6 +492,7 @@ void DungeonScene::DetonateBarrel(engine::ecs::EntityId barrel) {
   }
 
   registry_->QueueDestroy(barrel);
+  nav_grid_dirty_ = true;
 }
 
 void DungeonScene::PerformMeleeCleave() {
@@ -996,7 +999,9 @@ void DungeonScene::OnUpdate(engine::core::Timestep dt) {
   }
 
   if (lua_) {
+    UpdateEnemyNavigation();
     engine::scripting::ScriptSystem::Update(*registry_, *lua_, raw_dt);
+    UpdateEnemyFacing();
   }
 
   engine::ecs::AnimationSystem::Update(*registry_, raw_dt);
@@ -1009,6 +1014,124 @@ void DungeonScene::OnUpdate(engine::core::Timestep dt) {
     engine::audio::AudioEngine::SetListenerPosition(htf->position.x, htf->position.y);
   }
   engine::renderer::Camera2DSystem::Update(*registry_, raw_dt);
+}
+
+void DungeonScene::RebuildNavGrid() {
+  if (!registry_) {
+    return;
+  }
+  const auto* tm = registry_->TryGetComponent<engine::ecs::TilemapComponent>(room_.tilemap_entity);
+  if (tm == nullptr) {
+    nav_grid_dirty_ = false;
+    return;
+  }
+  engine::renderer::BuildAStarGridFromTilemap(tm->map, &nav_grid_);
+
+  if (tm->map.layers.size() > 1) {
+    for (int y = 0; y < tm->map.height; ++y) {
+      for (int x = 0; x < tm->map.width; ++x) {
+        const int tid = tm->map.GetLayerTile(1, x, y);
+        if ((tm->map.GetTileFlags(tid) & engine::renderer::TileFlagBits::kHazard) != 0u) {
+          nav_grid_.SetWeight(x, y, 8.0f);
+        }
+      }
+    }
+  }
+
+  registry_->GetView<engine::ecs::Transform2DComponent, OilBarrelComponent>().Each(
+      [&](engine::ecs::EntityId, const engine::ecs::Transform2DComponent& tf,
+          const OilBarrelComponent& ob) {
+        if (ob.exploded) {
+          return;
+        }
+        int bx = 0;
+        int by = 0;
+        if (tm->map.WorldToTile(tf.position + engine::math::Vector2(14.0f, 14.0f), {0.0f, 0.0f},
+                                &bx, &by)) {
+          nav_grid_.SetSolid(bx, by, true);
+        }
+      });
+
+  nav_grid_dirty_ = false;
+}
+
+void DungeonScene::UpdateEnemyNavigation() {
+  if (!registry_ || !lua_ || !registry_->IsAlive(room_.hero)) {
+    return;
+  }
+  if (nav_grid_dirty_) {
+    RebuildNavGrid();
+  }
+  const auto* tm = registry_->TryGetComponent<engine::ecs::TilemapComponent>(room_.tilemap_entity);
+  const auto* htf = registry_->TryGetComponent<engine::ecs::Transform2DComponent>(room_.hero);
+  const auto* hsp = registry_->TryGetComponent<engine::ecs::SpriteComponent>(room_.hero);
+  if (tm == nullptr || htf == nullptr || hsp == nullptr) {
+    return;
+  }
+
+  const engine::math::Vector2 hero_center = htf->position + hsp->size * 0.5f;
+  int gx = 0;
+  int gy = 0;
+  const bool hero_in_grid = tm->map.WorldToTile(hero_center, {0.0f, 0.0f}, &gx, &gy);
+  const float ts = tm->map.tile_size;
+
+  registry_
+      ->GetView<EnemyComponent, engine::ecs::Transform2DComponent, engine::ecs::SpriteComponent,
+                engine::ecs::ScriptComponent>()
+      .Each([&](engine::ecs::EntityId eid, const EnemyComponent& ec,
+                const engine::ecs::Transform2DComponent& tf, const engine::ecs::SpriteComponent& sp,
+                const engine::ecs::ScriptComponent&) {
+        if (ec.dying) {
+          return;
+        }
+        const engine::math::Vector2 enemy_center = tf.position + sp.size * 0.5f;
+        const float hdx = hero_center.x - enemy_center.x;
+        const float hdy = hero_center.y - enemy_center.y;
+        const float hero_dist = std::sqrt(hdx * hdx + hdy * hdy);
+
+        engine::math::Vector2 target = hero_center;
+        bool has_path = false;
+        int sx = 0;
+        int sy = 0;
+        if (hero_in_grid && tm->map.WorldToTile(enemy_center, {0.0f, 0.0f}, &sx, &sy)) {
+          const auto path = nav_grid_.FindPath({sx, sy}, {gx, gy}, true, false);
+          if (path.size() >= 2) {
+            target = {(static_cast<float>(path[1].x) + 0.5f) * ts,
+                      (static_cast<float>(path[1].y) + 0.5f) * ts};
+            has_path = true;
+          }
+        }
+
+        const float dx = target.x - enemy_center.x;
+        const float dy = target.y - enemy_center.y;
+        const float len = std::sqrt(dx * dx + dy * dy);
+        const float nx = (len > 1e-4f) ? (dx / len) : 0.0f;
+        const float ny = (len > 1e-4f) ? (dy / len) : 0.0f;
+
+        lua_->SetEntityNumber(eid, "nav_dir_x", static_cast<double>(nx));
+        lua_->SetEntityNumber(eid, "nav_dir_y", static_cast<double>(ny));
+        lua_->SetEntityNumber(eid, "hero_dist", static_cast<double>(hero_dist));
+        lua_->SetEntityNumber(eid, "has_nav_path", has_path ? 1.0 : 0.0);
+      });
+}
+
+void DungeonScene::UpdateEnemyFacing() {
+  if (!registry_) {
+    return;
+  }
+  registry_
+      ->GetView<EnemyComponent, engine::ecs::RigidBody2DComponent, engine::ecs::SpriteComponent>()
+      .Each([&](engine::ecs::EntityId, const EnemyComponent& ec,
+                const engine::ecs::RigidBody2DComponent& rb, engine::ecs::SpriteComponent& sp) {
+        if (ec.dying) {
+          return;
+        }
+        if (rb.velocity.x < -6.0f) {
+          sp.flip_x = true;
+        } else if (rb.velocity.x > 6.0f) {
+          sp.flip_x = false;
+        }
+      });
 }
 
 void DungeonScene::RenderEntitiesYSorted() {

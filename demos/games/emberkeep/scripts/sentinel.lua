@@ -31,16 +31,17 @@ function on_update(dt)
   local hx, hy = engine.get_position(hero)
   local dx = hx - sx
   local dy = hy - sy
-  local dist = math.sqrt(dx * dx + dy * dy)
+  local raw_dist = math.sqrt(dx * dx + dy * dy)
+  local dist = hero_dist or raw_dist
   slam_cd = slam_cd - dt
 
-  if dist > 260.0 or dist < 1.0 then
+  if dist > 440.0 or raw_dist < 1.0 then
     engine.set_velocity(entity_id, 0.0, 0.0)
     return
   end
 
-  local nx = dx / dist
-  local ny = dy / dist
+  local nx = nav_dir_x or (dx / raw_dist)
+  local ny = nav_dir_y or (dy / raw_dist)
 
   if dist < 64.0 and slam_cd <= 0.0 then
     slam_cd = 1.9
@@ -49,6 +50,6 @@ function on_update(dt)
     engine.play_sfx("sfx/ember_hit.wav", 0.55)
   elseif slam_cd <= 1.2 then
     engine.play_anim(entity_id, "sentinel_walk", false)
-    engine.set_velocity(entity_id, nx * 58.0, ny * 58.0)
+    engine.set_velocity(entity_id, nx * 72.0, ny * 72.0)
   end
 end

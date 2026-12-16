@@ -183,7 +183,7 @@ void SpawnEnemyEntity(engine::ecs::Registry* reg, const EmberkeepAssets& assets,
   }
 
   auto& rb = reg->AddComponent<RigidBody2DComponent>(enemy);
-  rb.drag = 4.0f;
+  rb.drag = 2.0f;
 
   auto& cc = reg->AddComponent<CircleCollider2DComponent>(enemy);
   cc.radius = radius;
@@ -569,7 +569,7 @@ RoomHandles HydrateRoomEntities(int room_index, const EmberkeepAssets& assets,
         handles.warden = eid;
       }
       if (auto* rb = reg->TryGetComponent<RigidBody2DComponent>(eid)) {
-        rb->drag = 3.5f;
+        rb->drag = 2.0f;
       }
       if (auto* sp = reg->TryGetComponent<SpriteComponent>(eid)) {
         sp->texture = assets.enemies_tex ? assets.enemies_tex : assets.fallback_tex;

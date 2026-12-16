@@ -32,30 +32,31 @@ function on_update(dt)
   local hx, hy = engine.get_position(hero)
   local dx = hx - sx
   local dy = hy - sy
-  local dist = math.sqrt(dx * dx + dy * dy)
+  local raw_dist = math.sqrt(dx * dx + dy * dy)
+  local dist = hero_dist or raw_dist
   atk_cd = atk_cd - dt
 
-  if dist > 300.0 or dist < 1.0 then
+  if dist > 460.0 or raw_dist < 1.0 then
     engine.set_velocity(entity_id, 0.0, 0.0)
     return
   end
 
-  local nx = dx / dist
-  local ny = dy / dist
+  local nx = nav_dir_x or (dx / raw_dist)
+  local ny = nav_dir_y or (dy / raw_dist)
 
   if dist < 58.0 and atk_cd <= 0.0 then
     atk_cd = 1.15
     strafe_sign = -strafe_sign
     engine.play_anim(entity_id, "stalker_attack", true)
     engine.set_velocity(entity_id, nx * 185.0, ny * 185.0)
-  elseif dist < 120.0 then
+  elseif dist < 110.0 and has_nav_path ~= 1 then
     engine.play_anim(entity_id, "stalker_walk", false)
-    -- Flank laterally at mid range
-    local fx = (nx * 0.65 - ny * 0.55 * strafe_sign) * 125.0
-    local fy = (ny * 0.65 + nx * 0.55 * strafe_sign) * 125.0
+    -- Flank laterally at mid range when unobstructed
+    local fx = (nx * 0.65 - ny * 0.55 * strafe_sign) * 130.0
+    local fy = (ny * 0.65 + nx * 0.55 * strafe_sign) * 130.0
     engine.set_velocity(entity_id, fx, fy)
   else
     engine.play_anim(entity_id, "stalker_walk", false)
-    engine.set_velocity(entity_id, nx * 115.0, ny * 115.0)
+    engine.set_velocity(entity_id, nx * 125.0, ny * 125.0)
   end
 end

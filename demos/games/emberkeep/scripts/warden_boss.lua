@@ -53,15 +53,16 @@ function on_update(dt)
   local hx, hy = engine.get_position(hero)
   local dx = hx - sx
   local dy = hy - sy
-  local dist = math.sqrt(dx * dx + dy * dy)
+  local raw_dist = math.sqrt(dx * dx + dy * dy)
+  local dist = hero_dist or raw_dist
   attack_cd = attack_cd - dt
 
-  if dist < 1.0 then
+  if raw_dist < 1.0 then
     return
   end
 
-  local nx = dx / dist
-  local ny = dy / dist
+  local nx = nav_dir_x or (dx / raw_dist)
+  local ny = nav_dir_y or (dy / raw_dist)
   local move_speed = 64.0
   local cooldown_base = 1.65
   if phase == 2 then

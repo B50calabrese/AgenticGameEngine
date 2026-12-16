@@ -31,7 +31,11 @@ void ScriptSystem::Update(engine::ecs::Registry& registry, LuaState& lua, float 
         script.last_write_time = mod_time;
         lua.SetEntityNumber(entity, "entity_id", static_cast<double>(entity));
         lua.SetEntityNumber(entity, "dt", static_cast<double>(dt));
-        lua.CallEntityFunction(entity, "on_create");
+        std::string create_err;
+        if (!lua.CallEntityFunction(entity, "on_create", &create_err) &&
+            create_err.rfind("Entity function not found:", 0) != 0) {
+          ENGINE_LOG_ERROR(std::string("[ScriptSystem] ") + create_err);
+        }
         lua.ClearCurrentEntity();
       } else {
         lua.ClearCurrentEntity();
@@ -43,7 +47,11 @@ void ScriptSystem::Update(engine::ecs::Registry& registry, LuaState& lua, float 
     lua.SetCurrentEntity(entity);
     lua.SetEntityNumber(entity, "entity_id", static_cast<double>(entity));
     lua.SetEntityNumber(entity, "dt", static_cast<double>(dt));
-    lua.CallEntityFunction(entity, "on_update", static_cast<double>(dt));
+    std::string update_err;
+    if (!lua.CallEntityFunction(entity, "on_update", static_cast<double>(dt), &update_err) &&
+        update_err.rfind("Entity function not found:", 0) != 0) {
+      ENGINE_LOG_ERROR(std::string("[ScriptSystem] ") + update_err);
+    }
     lua.ClearCurrentEntity();
   });
 

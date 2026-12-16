@@ -318,3 +318,40 @@ TEST(LuaScriptSystemTest, ResolvesRelativeScriptPathViaAssetRoot) {
   std::error_code ec;
   std::filesystem::remove_all(root_dir, ec);
 }
+
+TEST(LuaScriptSystemTest, RuntimeErrorInOnUpdateDoesNotBreakOtherEntities) {
+  const auto root_dir = std::filesystem::temp_directory_path() / "age_script_error_isolation_test";
+  std::filesystem::create_directories(root_dir);
+  const auto bad_path = root_dir / "bad.lua";
+  const auto good_path = root_dir / "good.lua";
+  {
+    std::ofstream out(bad_path);
+    out << "function on_update(dt)\n"
+           "  error('boom')\n"
+           "end\n";
+  }
+  {
+    std::ofstream out(good_path);
+    out << "ticks = 0\n"
+           "function on_update(dt)\n"
+           "  ticks = ticks + 1\n"
+           "end\n";
+  }
+
+  engine::ecs::Registry reg;
+  const auto bad_ent = reg.CreateEntity();
+  reg.AddComponent<engine::ecs::ScriptComponent>(bad_ent, bad_path.string());
+  const auto good_ent = reg.CreateEntity();
+  reg.AddComponent<engine::ecs::ScriptComponent>(good_ent, good_path.string());
+
+  engine::scripting::LuaState lua;
+  ASSERT_TRUE(lua.IsValid());
+  lua.RegisterEngineBindings();
+  lua.BindRegistry(&reg);
+
+  engine::scripting::ScriptSystem::Update(reg, lua, 0.016f);
+  EXPECT_DOUBLE_EQ(lua.GetEntityNumber(good_ent, "ticks"), 1.0);
+
+  std::error_code ec;
+  std::filesystem::remove_all(root_dir, ec);
+}
