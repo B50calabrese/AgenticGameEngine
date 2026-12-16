@@ -568,6 +568,9 @@ RoomHandles HydrateRoomEntities(int room_index, const EmberkeepAssets& assets,
         ec.contact_damage = 26.0f;
         handles.warden = eid;
       }
+      if (auto* rb = reg->TryGetComponent<RigidBody2DComponent>(eid)) {
+        rb->drag = 3.5f;
+      }
       if (auto* sp = reg->TryGetComponent<SpriteComponent>(eid)) {
         sp->texture = assets.enemies_tex ? assets.enemies_tex : assets.fallback_tex;
         sp->clips = assets.enemy_clips;

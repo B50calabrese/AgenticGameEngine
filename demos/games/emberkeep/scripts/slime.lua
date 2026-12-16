@@ -38,7 +38,7 @@ function on_update(dt)
   hop_cooldown = hop_cooldown - dt
   attack_timer = attack_timer - dt
 
-  if dist_sq > 260.0 * 260.0 then
+  if dist_sq > 360.0 * 360.0 then
     engine.set_velocity(entity_id, 0.0, 0.0)
     return
   end
@@ -53,10 +53,10 @@ function on_update(dt)
   if dist < 52.0 and attack_timer <= 0.0 then
     attack_timer = 1.3
     engine.play_anim(entity_id, "slime_attack", true)
-    engine.set_velocity(entity_id, nx * 165.0, ny * 165.0)
+    engine.set_velocity(entity_id, nx * 185.0, ny * 185.0)
   elseif hop_cooldown <= 0.0 then
     hop_cooldown = 0.75
     engine.play_anim(entity_id, "slime_hop", false)
-    engine.set_velocity(entity_id, nx * 92.0, ny * 92.0)
+    engine.set_velocity(entity_id, nx * 155.0, ny * 155.0)
   end
 end

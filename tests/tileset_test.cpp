@@ -471,3 +471,34 @@ return {
   ASSERT_NE(map.GetLayer(ground), nullptr);
   EXPECT_EQ(map.GetLayer(ground)->tiles.size(), 18u);
 }
+
+TEST(TilesetTest, TopToBottomRowsFlipsUvVerticallyAndLoadsFromLua) {
+  engine::renderer::Tileset tileset;
+  tileset.columns = 4;
+  tileset.rows = 3;
+  tileset.tile_width = 16.0f;
+  tileset.tile_height = 16.0f;
+  tileset.top_to_bottom_rows = true;
+
+  engine::math::Vector2 uv_min;
+  engine::math::Vector2 uv_max;
+  ASSERT_TRUE(tileset.ComputeTileUV(1, 0, &uv_min, &uv_max));
+  EXPECT_FLOAT_EQ(uv_min.x, 1.0f / 4.0f);
+  EXPECT_FLOAT_EQ(uv_max.x, 2.0f / 4.0f);
+  EXPECT_FLOAT_EQ(uv_min.y, 2.0f / 3.0f);
+  EXPECT_FLOAT_EQ(uv_max.y, 1.0f);
+
+  ASSERT_TRUE(tileset.ComputeTileUV(1, 2, &uv_min, &uv_max));
+  EXPECT_FLOAT_EQ(uv_min.y, 0.0f);
+  EXPECT_FLOAT_EQ(uv_max.y, 1.0f / 3.0f);
+
+  engine::renderer::Tileset loaded;
+  std::string err;
+  engine::renderer::TilesetLoadOptions opts;
+  opts.load_texture = false;
+  ASSERT_TRUE(engine::renderer::TilesetLoader::LoadFromString(
+      "return { columns = 4, rows = 3, tile_size = 16, top_to_bottom_rows = true }", &loaded, &err,
+      opts))
+      << err;
+  EXPECT_TRUE(loaded.top_to_bottom_rows);
+}

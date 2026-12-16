@@ -284,3 +284,37 @@ TEST(LuaScriptSystemTest, OnUpdateReceivesDtAndEnvEntityId) {
 
   std::filesystem::remove(script_path);
 }
+
+TEST(LuaScriptSystemTest, ResolvesRelativeScriptPathViaAssetRoot) {
+  const auto root_dir = std::filesystem::temp_directory_path() / "age_script_asset_root_test";
+  const auto scripts_dir = root_dir / "scripts";
+  std::filesystem::create_directories(scripts_dir);
+  {
+    std::ofstream out(scripts_dir / "mover.lua");
+    out << "ran = 0\n"
+           "function on_create()\n"
+           "  ran = 1\n"
+           "end\n"
+           "function on_update(dt)\n"
+           "  ran = ran + dt\n"
+           "end\n";
+  }
+
+  engine::core::AssetManager::SetAssetRoot(root_dir.string());
+
+  engine::ecs::Registry reg;
+  const auto e = reg.CreateEntity();
+  reg.AddComponent<engine::ecs::ScriptComponent>(e, "scripts/mover.lua");
+
+  engine::scripting::LuaState lua;
+  ASSERT_TRUE(lua.IsValid());
+  lua.RegisterEngineBindings();
+  lua.BindRegistry(&reg);
+
+  engine::scripting::ScriptSystem::Update(reg, lua, 0.5f);
+  EXPECT_NEAR(lua.GetEntityNumber(e, "ran"), 1.5, 1e-5);
+
+  engine::core::AssetManager::SetAssetRoot("");
+  std::error_code ec;
+  std::filesystem::remove_all(root_dir, ec);
+}

@@ -11,6 +11,7 @@ return {
   margin = 0,
   spacing = 0,
   half_texel_inset = true,
+  top_to_bottom_rows = true,
 
   -- Base solid masonry tile IDs (Row 2: cols 0..7 -> ids 16..23, plus closed doors/gates 27, 29)
   solid_tiles = { 16, 17, 18, 19, 20, 21, 22, 23, 24, 27, 29 },

@@ -997,7 +997,6 @@ void DungeonScene::OnUpdate(engine::core::Timestep dt) {
 
   if (lua_) {
     engine::scripting::ScriptSystem::Update(*registry_, *lua_, raw_dt);
-    lua_->UpdateTimers(raw_dt);
   }
 
   engine::ecs::AnimationSystem::Update(*registry_, raw_dt);
