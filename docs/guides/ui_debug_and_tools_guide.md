@@ -85,3 +85,4 @@ console_.Render(width, height, font_);
 * **2D Editor (`tools/editor/`)**: Run `make editor` (`./build/tools/editor`) for ImGui docked Hierarchy, Inspector, Asset Browser, Sprite Editor, and FBO Scene/Game viewports.
 * **Standalone Runtime (`tools/runtime/`)**: Run `./build/tools/age_runtime <path/to/project.age|scene.scene>` to play a serialized project outside the editor.
 * **Offline Developer CLI (`tools/age_cli/`)**: Run `python3 tools/age_cli/age_tool.py` (`atlas-convert`, `tilemap-inspect`, `scaffold-lua`, `validate`); see [`tools/age_cli/README.md`](../../tools/age_cli/README.md).
+* **Composite Sprite Packing CLI (`tools/sprite_pipeline/`)**: Run `python3 tools/sprite_pipeline/sprite_pack.py` (`init-rig`, `preview`, `normalize`, `pack`, `equip`, `build`); see [Composite Sprites & Packing Guide](composite_sprites_and_packing.md).

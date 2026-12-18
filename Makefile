@@ -5,7 +5,7 @@ BUILD_DIR ?= build
 BUILD_TYPE ?= Release
 NUM_JOBS ?= $(shell nproc 2>/dev/null || echo 4)
 
-.PHONY: all build configure test age-tool-test docs-check docs demo format clean help
+.PHONY: all build configure test age-tool-test sprite-pipeline-test docs-check docs demo format clean help
 
 all: build
 
@@ -16,6 +16,7 @@ help:
 	@echo "make build           - Build engine, tests, tools, and demos"
 	@echo "make test            - Build and run unit tests"
 	@echo "make age-tool-test   - Run developer CLI tooling plugin tests"
+	@echo "make sprite-pipeline-test - Run sprite_pipeline normalization, socket & atlas tests"
 	@echo "make docs-check      - Validate Markdown links, stale tokens & header symbols"
 	@echo "make docs            - Generate HTML API docs via Doxygen (if installed)"
 	@echo "make demo            - Run Tutorial 01 (tut_01_hello_app)"
@@ -41,6 +42,9 @@ test: build
 
 age-tool-test:
 	python3 -m unittest discover -s tools/age_cli/tests -v
+
+sprite-pipeline-test:
+	python3 -m unittest discover -s tools/sprite_pipeline/tests -v
 
 docs-check:
 	python3 scripts/check_docs.py
