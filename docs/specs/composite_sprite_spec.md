@@ -15,6 +15,9 @@ allowed_paths:
   - tests/CMakeLists.txt
   - tests/composite_sprite_test.cpp
   - tools/sprite_pipeline/
+  - demos/CMakeLists.txt
+  - demos/README.md
+  - demos/tech/composite_sprites/
   - docs/README.md
   - docs/adr/
   - docs/guides/composite_sprites_and_packing.md

@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "visuals": [
+    {
+      "visual_id": "body_base",
+      "rig_id": "demo_knight",
+      "mode": "synced_sheet",
+      "layer": "body",
+      "region_id": "body_base",
+      "palette_id": 0,
+      "z_bias": 0
+    },
+    {
+      "visual_id": "steel_armor",
+      "rig_id": "demo_knight",
+      "mode": "synced_sheet",
+      "layer": "armor",
+      "region_id": "steel_armor",
+      "palette_id": 0,
+      "z_bias": 0
+    },
+    {
+      "visual_id": "crimson_cloak",
+      "rig_id": "demo_knight",
+      "mode": "synced_sheet",
+      "layer": "back_cloak",
+      "region_id": "crimson_cloak",
+      "palette_id": 0,
+      "z_bias": 0
+    },
+    {
+      "visual_id": "plumed_helm",
+      "rig_id": "demo_knight",
+      "mode": "socket_sprite",
+      "layer": "helm",
+      "region_id": "plumed_helm",
+      "palette_id": 0,
+      "z_bias": 0,
+      "socket": "helm_crest"
+    },
+    {
+      "visual_id": "iron_sword",
+      "rig_id": "demo_knight",
+      "mode": "socket_sprite",
+      "layer": "main_hand",
+      "region_id": "iron_sword",
+      "palette_id": 0,
+      "z_bias": 0,
+      "socket": "main_hand"
+    },
+    {
+      "visual_id": "battle_axe",
+      "rig_id": "demo_knight",
+      "mode": "socket_sprite",
+      "layer": "main_hand",
+      "region_id": "battle_axe",
+      "palette_id": 0,
+      "z_bias": 0,
+      "socket": "main_hand"
+    },
+    {
+      "visual_id": "kite_shield",
+      "rig_id": "demo_knight",
+      "mode": "socket_sprite",
+      "layer": "off_hand",
+      "region_id": "kite_shield",
+      "palette_id": 0,
+      "z_bias": 0,
+      "socket": "off_hand"
+    }
+  ]
+}

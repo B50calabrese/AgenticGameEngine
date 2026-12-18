@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "rig_id": "demo_knight",
+  "frame_size_px": [
+    48,
+    48
+  ],
+  "foot_pivot_px": [
+    24,
+    42
+  ],
+  "sheet_cols": 8,
+  "directions": [
+    "SE",
+    "SW",
+    "NW",
+    "NE"
+  ],
+  "layers": [
+    "back_cloak",
+    "body",
+    "armor",
+    "helm",
+    "off_hand",
+    "main_hand",
+    "front_fx"
+  ],
+  "sockets": {
+    "main_hand": {
+      "anchor_rgb": "#FF00FF",
+      "tip_rgb": "#00FFFF"
+    },
+    "off_hand": {
+      "anchor_rgb": "#00FF00",
+      "tip_rgb": "#FFFF00"
+    },
+    "helm_crest": {
+      "anchor_rgb": "#FF8000"
+    },
+    "muzzle_fx": {
+      "anchor_rgb": "#FF0000"
+    }
+  },
+  "draw_order": {
+    "SE": [
+      "back_cloak",
+      "body",
+      "armor",
+      "helm",
+      "off_hand",
+      "main_hand",
+      "front_fx"
+    ],
+    "SW": [
+      "back_cloak",
+      "body",
+      "armor",
+      "helm",
+      "off_hand",
+      "main_hand",
+      "front_fx"
+    ],
+    "NW": [
+      "main_hand",
+      "off_hand",
+      "body",
+      "armor",
+      "helm",
+      "back_cloak",
+      "front_fx"
+    ],
+    "NE": [
+      "off_hand",
+      "main_hand",
+      "body",
+      "armor",
+      "helm",
+      "back_cloak",
+      "front_fx"
+    ]
+  },
+  "clips": {
+    "idle": {
+      "start_col": 0,
+      "frame_count": 4,
+      "fps": 6.0,
+      "loop": true,
+      "events": []
+    },
+    "action": {
+      "start_col": 4,
+      "frame_count": 4,
+      "fps": 10.0,
+      "loop": false,
+      "events": [
+        {
+          "frame": 0,
+          "event": "action_start"
+        },
+        {
+          "frame": 2,
+          "event": "hit_window"
+        }
+      ]
+    }
+  },
+  "z_overrides": {}
+}

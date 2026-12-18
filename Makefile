@@ -5,7 +5,7 @@ BUILD_DIR ?= build
 BUILD_TYPE ?= Release
 NUM_JOBS ?= $(shell nproc 2>/dev/null || echo 4)
 
-.PHONY: all build configure test age-tool-test sprite-pipeline-test docs-check docs demo format clean help
+.PHONY: all build configure test age-tool-test sprite-pipeline-test docs-check docs demo tech-composite-sprites format clean help
 
 all: build
 
@@ -25,6 +25,7 @@ help:
 	@echo "make tech-ui-physics - Run anchored UI, Camera2D & spatial physics tech demo"
 	@echo "make tech-sprites-tilemaps - Run sprite sheets, multi-layer tilemaps & scene serialization demo"
 	@echo "make tech-gameplay   - Run Tier 1 gameplay sandbox (DebugDraw2D, scene stack, timers, kOneWay, culling, parallax)"
+	@echo "make tech-composite-sprites - Run ECS-agnostic composite sprite & socket pipeline tech demo"
 	@echo "make tut-01..04      - Run guided tutorial demos 01..04"
 	@echo "make game-adventure  - Run Top-Down Action Adventure game demo"
 	@echo "make game-platformer - Run 2D Platformer game demo"
@@ -74,6 +75,9 @@ tech-sprites-tilemaps: build
 
 tech-gameplay: build
 	./$(BUILD_DIR)/demos/tech_gameplay_sandbox
+
+tech-composite-sprites: build
+	./$(BUILD_DIR)/demos/tech_composite_sprites
 
 tut-01: build
 	./$(BUILD_DIR)/demos/tut_01_hello_app

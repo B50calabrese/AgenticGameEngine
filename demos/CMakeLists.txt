@@ -29,6 +29,11 @@ add_executable(tech_gameplay_sandbox
 )
 target_link_libraries(tech_gameplay_sandbox PRIVATE engine::engine)
 
+add_executable(tech_composite_sprites
+    tech/composite_sprites/main.cpp
+)
+target_link_libraries(tech_composite_sprites PRIVATE engine::engine)
+
 # -----------------------------------------------------------------------------
 # 2. Guided Tutorial Demos (Paired 1:1 with docs/tutorials/)
 # -----------------------------------------------------------------------------

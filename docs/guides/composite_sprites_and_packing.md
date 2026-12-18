@@ -116,3 +116,7 @@ engine::renderer::SubmitCompositeQuads(quads);
 ### Optional ECS Adapter
 
 If your game already uses `engine::ecs::Registry`, attach `engine::ecs::CompositeSpriteComponent` (`include/engine/ecs/composite_sprite_component.h`) and call `CompositeSpriteSystem::Update(registry, rigs, dt)` and `CompositeSpriteSystem::BuildDrawList(registry, rigs, catalog, &quads)`.
+
+### Runnable Reference Demo
+
+Run `make tech-composite-sprites` (`./build/demos/tech_composite_sprites`, source in [`demos/tech/composite_sprites/main.cpp`](../../demos/tech/composite_sprites/main.cpp)) to see a complete non-ECS interactive demo with procedural art packed via [`generate_demo_assets.py`](../../demos/tech/composite_sprites/generate_demo_assets.py) and `sprite_pack.py`, live equipment toggling, socket debug overlays, and atomic 64-bit depth sorting.
