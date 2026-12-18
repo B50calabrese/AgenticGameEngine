@@ -84,10 +84,11 @@ bool Tileset::ComputeTileUV(int col, int row, engine::math::Vector2* out_uv_min,
     return false;
   }
 
+  const int uv_row = top_to_bottom_rows ? (rows - 1 - row) : row;
   const float px_x = static_cast<float>(margin) +
                      static_cast<float>(col) * (tile_width + static_cast<float>(spacing));
   const float px_y = static_cast<float>(margin) +
-                     static_cast<float>(row) * (tile_height + static_cast<float>(spacing));
+                     static_cast<float>(uv_row) * (tile_height + static_cast<float>(spacing));
   const float inset = half_texel_inset ? 0.5f : 0.0f;
 
   const engine::math::Vector2 uv_min((px_x + inset) / atlas_w, (px_y + inset) / atlas_h);

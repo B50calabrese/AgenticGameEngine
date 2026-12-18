@@ -666,6 +666,8 @@ bool LoadFromBuffer(const std::string& lua_source, const std::string& chunk_name
       !ReadOptionalIntField(L, root_idx, "texture_width", 0, &tex_w, out_error) ||
       !ReadOptionalIntField(L, root_idx, "texture_height", 0, &tex_h, out_error) ||
       !ReadOptionalBoolField(L, root_idx, "half_texel_inset", &parsed.half_texel_inset,
+                             out_error) ||
+      !ReadOptionalBoolField(L, root_idx, "top_to_bottom_rows", &parsed.top_to_bottom_rows,
                              out_error)) {
     lua_pop(L, 1);
     return false;

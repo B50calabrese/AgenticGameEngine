@@ -1,0 +1,7 @@
+scene_1=assets/scenes/room_2.scene
+scene_3=assets/scenes/boss_arena.scene
+scene_2=assets/scenes/room_3.scene
+scene_0=assets/scenes/room_1.scene
+scene_count=4
+start_scene=assets/scenes/room_1.scene
+name=Emberkeep

@@ -40,6 +40,7 @@ Full playable games showcasing the engine end-to-end from title/gameplay to win/
 | :--- | :--- | :--- | :--- |
 | `game_action_adventure` | `make game-adventure` | `demos/games/action_adventure/` | 5-Room Top-Down Action Adventure (modular `ActionAdventureApp` + ECS systems) |
 | `game_platformer` | `make game-platformer` | `demos/games/platformer/` | 2D Platformer (modular `PlatformerApp`, moving platforms, AABB physics & coins) |
+| `game_emberkeep` | `make game-emberkeep` | `demos/games/emberkeep/` | Emberkeep 3-Room + Boss Lantern-Lit Action Roguelike (`LightRenderer2D`, `PostProcessor`, `TilesetLoader`, `Hierarchy`, `EntityEvents`, Lua 5.4 AI, `UIContext`, `SaveState`, `SceneSerializer`) |
 
 ---
 
