@@ -1,0 +1,1338 @@
+{
+  "schema_version": 1,
+  "rig_id": "demo_knight",
+  "frame_size_px": [
+    48,
+    48
+  ],
+  "foot_pivot_px": [
+    24,
+    42
+  ],
+  "sheet_cols": 8,
+  "sheet_rows": 4,
+  "directions": [
+    "SE",
+    "SW",
+    "NW",
+    "NE"
+  ],
+  "layers": [
+    "back_cloak",
+    "body",
+    "armor",
+    "helm",
+    "off_hand",
+    "main_hand",
+    "front_fx"
+  ],
+  "sockets": [
+    "main_hand",
+    "off_hand",
+    "helm_crest",
+    "muzzle_fx"
+  ],
+  "draw_order": {
+    "SE": [
+      "back_cloak",
+      "body",
+      "armor",
+      "helm",
+      "off_hand",
+      "main_hand",
+      "front_fx"
+    ],
+    "SW": [
+      "back_cloak",
+      "body",
+      "armor",
+      "helm",
+      "off_hand",
+      "main_hand",
+      "front_fx"
+    ],
+    "NW": [
+      "main_hand",
+      "off_hand",
+      "body",
+      "armor",
+      "helm",
+      "back_cloak",
+      "front_fx"
+    ],
+    "NE": [
+      "off_hand",
+      "main_hand",
+      "body",
+      "armor",
+      "helm",
+      "back_cloak",
+      "front_fx"
+    ]
+  },
+  "clips": [
+    {
+      "name": "idle",
+      "start_col": 0,
+      "frame_count": 4,
+      "fps": 6.0,
+      "loop": true,
+      "events": []
+    },
+    {
+      "name": "action",
+      "start_col": 4,
+      "frame_count": 4,
+      "fps": 10.0,
+      "loop": false,
+      "events": [
+        {
+          "frame": 0,
+          "event": "action_start"
+        },
+        {
+          "frame": 2,
+          "event": "hit_window"
+        }
+      ]
+    }
+  ],
+  "poses": {
+    "idle": {
+      "SE": {
+        "0": {
+          "main_hand": {
+            "pos": [
+              31.5,
+              27.5
+            ],
+            "rot": 32.005,
+            "z_bias": 0,
+            "visible": true
+          },
+          "off_hand": {
+            "pos": [
+              16.5,
+              27.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "helm_crest": {
+            "pos": [
+              24.5,
+              17.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "muzzle_fx": {
+            "pos": [
+              42.5,
+              20.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          }
+        },
+        "1": {
+          "main_hand": {
+            "pos": [
+              31.5,
+              27.5
+            ],
+            "rot": 36.87,
+            "z_bias": 0,
+            "visible": true
+          },
+          "off_hand": {
+            "pos": [
+              16.5,
+              26.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "helm_crest": {
+            "pos": [
+              24.5,
+              16.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "muzzle_fx": {
+            "pos": [
+              42.5,
+              19.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          }
+        },
+        "2": {
+          "main_hand": {
+            "pos": [
+              31.5,
+              27.5
+            ],
+            "rot": 36.87,
+            "z_bias": 0,
+            "visible": true
+          },
+          "off_hand": {
+            "pos": [
+              16.5,
+              26.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "helm_crest": {
+            "pos": [
+              24.5,
+              16.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "muzzle_fx": {
+            "pos": [
+              42.5,
+              19.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          }
+        },
+        "3": {
+          "main_hand": {
+            "pos": [
+              31.5,
+              27.5
+            ],
+            "rot": 32.005,
+            "z_bias": 0,
+            "visible": true
+          },
+          "off_hand": {
+            "pos": [
+              16.5,
+              27.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "helm_crest": {
+            "pos": [
+              24.5,
+              17.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "muzzle_fx": {
+            "pos": [
+              42.5,
+              20.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          }
+        }
+      },
+      "SW": {
+        "0": {
+          "main_hand": {
+            "pos": [
+              17.5,
+              27.5
+            ],
+            "rot": 147.995,
+            "z_bias": 0,
+            "visible": true
+          },
+          "off_hand": {
+            "pos": [
+              32.5,
+              27.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "helm_crest": {
+            "pos": [
+              24.5,
+              17.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "muzzle_fx": {
+            "pos": [
+              6.5,
+              20.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          }
+        },
+        "1": {
+          "main_hand": {
+            "pos": [
+              17.5,
+              27.5
+            ],
+            "rot": 143.13,
+            "z_bias": 0,
+            "visible": true
+          },
+          "off_hand": {
+            "pos": [
+              32.5,
+              26.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "helm_crest": {
+            "pos": [
+              24.5,
+              16.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "muzzle_fx": {
+            "pos": [
+              6.5,
+              19.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          }
+        },
+        "2": {
+          "main_hand": {
+            "pos": [
+              17.5,
+              27.5
+            ],
+            "rot": 143.13,
+            "z_bias": 0,
+            "visible": true
+          },
+          "off_hand": {
+            "pos": [
+              32.5,
+              26.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "helm_crest": {
+            "pos": [
+              24.5,
+              16.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "muzzle_fx": {
+            "pos": [
+              6.5,
+              19.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          }
+        },
+        "3": {
+          "main_hand": {
+            "pos": [
+              17.5,
+              27.5
+            ],
+            "rot": 147.995,
+            "z_bias": 0,
+            "visible": true
+          },
+          "off_hand": {
+            "pos": [
+              32.5,
+              27.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "helm_crest": {
+            "pos": [
+              24.5,
+              17.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "muzzle_fx": {
+            "pos": [
+              6.5,
+              20.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          }
+        }
+      },
+      "NW": {
+        "0": {
+          "main_hand": {
+            "pos": [
+              17.5,
+              27.5
+            ],
+            "rot": 147.995,
+            "z_bias": 0,
+            "visible": true
+          },
+          "off_hand": {
+            "pos": [
+              32.5,
+              27.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "helm_crest": {
+            "pos": [
+              24.5,
+              17.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "muzzle_fx": {
+            "pos": [
+              6.5,
+              20.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          }
+        },
+        "1": {
+          "main_hand": {
+            "pos": [
+              17.5,
+              27.5
+            ],
+            "rot": 143.13,
+            "z_bias": 0,
+            "visible": true
+          },
+          "off_hand": {
+            "pos": [
+              32.5,
+              26.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "helm_crest": {
+            "pos": [
+              24.5,
+              16.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "muzzle_fx": {
+            "pos": [
+              6.5,
+              19.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          }
+        },
+        "2": {
+          "main_hand": {
+            "pos": [
+              17.5,
+              27.5
+            ],
+            "rot": 143.13,
+            "z_bias": 0,
+            "visible": true
+          },
+          "off_hand": {
+            "pos": [
+              32.5,
+              26.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "helm_crest": {
+            "pos": [
+              24.5,
+              16.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "muzzle_fx": {
+            "pos": [
+              6.5,
+              19.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          }
+        },
+        "3": {
+          "main_hand": {
+            "pos": [
+              17.5,
+              27.5
+            ],
+            "rot": 147.995,
+            "z_bias": 0,
+            "visible": true
+          },
+          "off_hand": {
+            "pos": [
+              32.5,
+              27.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "helm_crest": {
+            "pos": [
+              24.5,
+              17.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "muzzle_fx": {
+            "pos": [
+              6.5,
+              20.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          }
+        }
+      },
+      "NE": {
+        "0": {
+          "main_hand": {
+            "pos": [
+              31.5,
+              27.5
+            ],
+            "rot": 32.005,
+            "z_bias": 0,
+            "visible": true
+          },
+          "off_hand": {
+            "pos": [
+              16.5,
+              27.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "helm_crest": {
+            "pos": [
+              24.5,
+              17.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "muzzle_fx": {
+            "pos": [
+              42.5,
+              20.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          }
+        },
+        "1": {
+          "main_hand": {
+            "pos": [
+              31.5,
+              27.5
+            ],
+            "rot": 36.87,
+            "z_bias": 0,
+            "visible": true
+          },
+          "off_hand": {
+            "pos": [
+              16.5,
+              26.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "helm_crest": {
+            "pos": [
+              24.5,
+              16.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "muzzle_fx": {
+            "pos": [
+              42.5,
+              19.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          }
+        },
+        "2": {
+          "main_hand": {
+            "pos": [
+              31.5,
+              27.5
+            ],
+            "rot": 36.87,
+            "z_bias": 0,
+            "visible": true
+          },
+          "off_hand": {
+            "pos": [
+              16.5,
+              26.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "helm_crest": {
+            "pos": [
+              24.5,
+              16.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "muzzle_fx": {
+            "pos": [
+              42.5,
+              19.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          }
+        },
+        "3": {
+          "main_hand": {
+            "pos": [
+              31.5,
+              27.5
+            ],
+            "rot": 32.005,
+            "z_bias": 0,
+            "visible": true
+          },
+          "off_hand": {
+            "pos": [
+              16.5,
+              27.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "helm_crest": {
+            "pos": [
+              24.5,
+              17.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "muzzle_fx": {
+            "pos": [
+              42.5,
+              20.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          }
+        }
+      }
+    },
+    "action": {
+      "SE": {
+        "0": {
+          "main_hand": {
+            "pos": [
+              30.5,
+              22.5
+            ],
+            "rot": 106.699,
+            "z_bias": 0,
+            "visible": true
+          },
+          "off_hand": {
+            "pos": [
+              15.5,
+              25.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "helm_crest": {
+            "pos": [
+              24.5,
+              17.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "muzzle_fx": {
+            "pos": [
+              26.5,
+              7.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          }
+        },
+        "1": {
+          "main_hand": {
+            "pos": [
+              34.5,
+              24.5
+            ],
+            "rot": 45.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "off_hand": {
+            "pos": [
+              17.5,
+              24.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "helm_crest": {
+            "pos": [
+              26.5,
+              16.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "muzzle_fx": {
+            "pos": [
+              45.5,
+              13.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          }
+        },
+        "2": {
+          "main_hand": {
+            "pos": [
+              37.5,
+              28.5
+            ],
+            "rot": -36.87,
+            "z_bias": 0,
+            "visible": true
+          },
+          "off_hand": {
+            "pos": [
+              18.5,
+              24.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "helm_crest": {
+            "pos": [
+              27.5,
+              16.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "muzzle_fx": {
+            "pos": [
+              47.5,
+              37.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          }
+        },
+        "3": {
+          "main_hand": {
+            "pos": [
+              32.5,
+              28.5
+            ],
+            "rot": -16.699,
+            "z_bias": 0,
+            "visible": true
+          },
+          "off_hand": {
+            "pos": [
+              16.5,
+              25.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "helm_crest": {
+            "pos": [
+              25.5,
+              17.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "muzzle_fx": {
+            "pos": [
+              47.5,
+              32.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          }
+        }
+      },
+      "SW": {
+        "0": {
+          "main_hand": {
+            "pos": [
+              18.5,
+              22.5
+            ],
+            "rot": 73.301,
+            "z_bias": 0,
+            "visible": true
+          },
+          "off_hand": {
+            "pos": [
+              33.5,
+              25.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "helm_crest": {
+            "pos": [
+              24.5,
+              17.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "muzzle_fx": {
+            "pos": [
+              22.5,
+              7.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          }
+        },
+        "1": {
+          "main_hand": {
+            "pos": [
+              14.5,
+              24.5
+            ],
+            "rot": 135.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "off_hand": {
+            "pos": [
+              31.5,
+              24.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "helm_crest": {
+            "pos": [
+              22.5,
+              16.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "muzzle_fx": {
+            "pos": [
+              3.5,
+              13.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          }
+        },
+        "2": {
+          "main_hand": {
+            "pos": [
+              11.5,
+              28.5
+            ],
+            "rot": -143.13,
+            "z_bias": 0,
+            "visible": true
+          },
+          "off_hand": {
+            "pos": [
+              30.5,
+              24.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "helm_crest": {
+            "pos": [
+              21.5,
+              16.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "muzzle_fx": {
+            "pos": [
+              0.5,
+              37.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          }
+        },
+        "3": {
+          "main_hand": {
+            "pos": [
+              16.5,
+              28.5
+            ],
+            "rot": -163.301,
+            "z_bias": 0,
+            "visible": true
+          },
+          "off_hand": {
+            "pos": [
+              32.5,
+              25.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "helm_crest": {
+            "pos": [
+              23.5,
+              17.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "muzzle_fx": {
+            "pos": [
+              1.5,
+              32.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          }
+        }
+      },
+      "NW": {
+        "0": {
+          "main_hand": {
+            "pos": [
+              18.5,
+              22.5
+            ],
+            "rot": 73.301,
+            "z_bias": 0,
+            "visible": true
+          },
+          "off_hand": {
+            "pos": [
+              33.5,
+              25.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "helm_crest": {
+            "pos": [
+              24.5,
+              17.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "muzzle_fx": {
+            "pos": [
+              22.5,
+              7.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          }
+        },
+        "1": {
+          "main_hand": {
+            "pos": [
+              14.5,
+              24.5
+            ],
+            "rot": 135.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "off_hand": {
+            "pos": [
+              31.5,
+              24.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "helm_crest": {
+            "pos": [
+              22.5,
+              16.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "muzzle_fx": {
+            "pos": [
+              3.5,
+              13.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          }
+        },
+        "2": {
+          "main_hand": {
+            "pos": [
+              11.5,
+              28.5
+            ],
+            "rot": -143.13,
+            "z_bias": 0,
+            "visible": true
+          },
+          "off_hand": {
+            "pos": [
+              30.5,
+              24.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "helm_crest": {
+            "pos": [
+              21.5,
+              16.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "muzzle_fx": {
+            "pos": [
+              0.5,
+              37.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          }
+        },
+        "3": {
+          "main_hand": {
+            "pos": [
+              16.5,
+              28.5
+            ],
+            "rot": -163.301,
+            "z_bias": 0,
+            "visible": true
+          },
+          "off_hand": {
+            "pos": [
+              32.5,
+              25.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "helm_crest": {
+            "pos": [
+              23.5,
+              17.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "muzzle_fx": {
+            "pos": [
+              1.5,
+              32.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          }
+        }
+      },
+      "NE": {
+        "0": {
+          "main_hand": {
+            "pos": [
+              30.5,
+              22.5
+            ],
+            "rot": 106.699,
+            "z_bias": 0,
+            "visible": true
+          },
+          "off_hand": {
+            "pos": [
+              15.5,
+              25.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "helm_crest": {
+            "pos": [
+              24.5,
+              17.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "muzzle_fx": {
+            "pos": [
+              26.5,
+              7.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          }
+        },
+        "1": {
+          "main_hand": {
+            "pos": [
+              34.5,
+              24.5
+            ],
+            "rot": 45.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "off_hand": {
+            "pos": [
+              17.5,
+              24.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "helm_crest": {
+            "pos": [
+              26.5,
+              16.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "muzzle_fx": {
+            "pos": [
+              45.5,
+              13.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          }
+        },
+        "2": {
+          "main_hand": {
+            "pos": [
+              37.5,
+              28.5
+            ],
+            "rot": -36.87,
+            "z_bias": 0,
+            "visible": true
+          },
+          "off_hand": {
+            "pos": [
+              18.5,
+              24.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "helm_crest": {
+            "pos": [
+              27.5,
+              16.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "muzzle_fx": {
+            "pos": [
+              47.5,
+              37.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          }
+        },
+        "3": {
+          "main_hand": {
+            "pos": [
+              32.5,
+              28.5
+            ],
+            "rot": -16.699,
+            "z_bias": 0,
+            "visible": true
+          },
+          "off_hand": {
+            "pos": [
+              16.5,
+              25.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "helm_crest": {
+            "pos": [
+              25.5,
+              17.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          },
+          "muzzle_fx": {
+            "pos": [
+              47.5,
+              32.5
+            ],
+            "rot": 0.0,
+            "z_bias": 0,
+            "visible": true
+          }
+        }
+      }
+    }
+  }
+}

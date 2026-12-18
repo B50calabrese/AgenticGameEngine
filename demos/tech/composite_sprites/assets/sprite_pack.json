@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "rig_config": "rig_config.json",
+  "sockets_img": "demo_knight_sockets_template.png",
+  "assets": [
+    {
+      "visual_id": "body_base",
+      "layer": "body",
+      "kind": "synced_sheet",
+      "source": "raw/sheets/body_sheet.png",
+      "mode": "grid",
+      "remove_bg": "none",
+      "palette_id": 0,
+      "z_bias": 0
+    },
+    {
+      "visual_id": "steel_armor",
+      "layer": "armor",
+      "kind": "synced_sheet",
+      "source": "raw/sheets/armor_sheet.png",
+      "mode": "grid",
+      "remove_bg": "none",
+      "palette_id": 0,
+      "z_bias": 0
+    },
+    {
+      "visual_id": "crimson_cloak",
+      "layer": "back_cloak",
+      "kind": "synced_sheet",
+      "source": "raw/sheets/cloak_sheet.png",
+      "mode": "grid",
+      "remove_bg": "none",
+      "palette_id": 0,
+      "z_bias": 0
+    },
+    {
+      "visual_id": "plumed_helm",
+      "layer": "helm",
+      "kind": "socket_sprite",
+      "source": "raw/sprites/helm.png",
+      "mode": "single",
+      "remove_bg": "none",
+      "palette_id": 0,
+      "z_bias": 0,
+      "socket": "helm_crest",
+      "grip_px": [
+        7,
+        12
+      ]
+    },
+    {
+      "visual_id": "iron_sword",
+      "layer": "main_hand",
+      "kind": "socket_sprite",
+      "source": "raw/sprites/sword.png",
+      "mode": "single",
+      "remove_bg": "none",
+      "palette_id": 0,
+      "z_bias": 0,
+      "socket": "main_hand",
+      "grip_px": [
+        5,
+        5
+      ]
+    },
+    {
+      "visual_id": "battle_axe",
+      "layer": "main_hand",
+      "kind": "socket_sprite",
+      "source": "raw/sprites/axe.png",
+      "mode": "single",
+      "remove_bg": "none",
+      "palette_id": 0,
+      "z_bias": 0,
+      "socket": "main_hand",
+      "grip_px": [
+        5,
+        7
+      ]
+    },
+    {
+      "visual_id": "kite_shield",
+      "layer": "off_hand",
+      "kind": "socket_sprite",
+      "source": "raw/sprites/shield.png",
+      "mode": "single",
+      "remove_bg": "none",
+      "palette_id": 0,
+      "z_bias": 0,
+      "socket": "off_hand",
+      "grip_px": [
+        7,
+        8
+      ]
+    }
+  ],
+  "output": {
+    "atlas_dir": "packed",
+    "atlas_name": "demo_knight_atlas",
+    "pad_px": 1,
+    "extrude_edge": false,
+    "flip_uv_y": true,
+    "sockets_out": "packed/demo_knight.sockets.json",
+    "atlas_out": "packed/demo_knight_atlas.atlas.json",
+    "catalog_out": "packed/visual_catalog.json",
+    "asset_ids_out": "packed/AssetIds.h"
+  }
+}

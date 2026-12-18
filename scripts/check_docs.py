@@ -101,6 +101,31 @@ HEADER_SYMBOL_CHECKS: Dict[str, List[str]] = {
         "SpriteFrame",
         "SpriteAnimation",
     ],
+    "include/engine/renderer/composite_sprite.h": [
+        "CompositeSprite",
+        "LayerSlot",
+        "SlotBindingMode",
+    ],
+    "include/engine/renderer/socket_rig.h": [
+        "SocketRig",
+        "RigRegistry",
+        "LoadSocketsFile",
+    ],
+    "include/engine/renderer/visual_catalog.h": [
+        "VisualCatalog",
+        "EquipVisual",
+        "EquipVisualByName",
+    ],
+    "include/engine/renderer/composite_sprite_renderer.h": [
+        "CompositeQuad",
+        "AdvanceCompositeAnimation",
+        "BuildCompositeDrawList",
+        "SubmitCompositeSprite",
+    ],
+    "include/engine/ecs/composite_sprite_component.h": [
+        "CompositeSpriteComponent",
+        "CompositeSpriteSystem",
+    ],
     "include/engine/renderer/tilemap.h": [
         "Tilemap",
         "TileLayer",

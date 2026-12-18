@@ -12,6 +12,7 @@ Lightweight C++17 / OpenGL 2D+ game engine with Lua 5.4 scripting, built for cle
 ## 2. Standard Commands
 * `make build` — Configure CMake and compile engine, tests, and demos.
 * `make test` — Build and run the Google Test suite via `ctest`.
+* `make sprite-pipeline-test` — Run Python 3 + Pillow unit tests for `tools/sprite_pipeline/sprite_pack.py`.
 * `make demo` — Build and launch the sandbox demo (demos support `--frames N` headless mode).
 * `make format` — Format `include/`, `src/`, `tests/`, `demos/`, and `tools/` with `clang-format`.
 
@@ -30,3 +31,7 @@ All non-trivial work flows through `docs/specs/<feature>.md`. **Stop-on-Mismatch
 * **Review & CI Gate Rules**: `REVIEW.md`, `scripts/check_spec_gate.sh`
 * **On-Demand Skills**: `.agents/skills/` (`google-cpp-style`, `code-optimization`, `task-breakdown`, `engine-documentation`, `session-tracking`)
 * **Active Backlog & Wiki**: `TASKS.md`, `docs/README.md`
+
+## 5. Composite Sprites & Packing Toolchain
+* **ECS-Agnostic Core Runtime (`include/engine/renderer/`)**: Use standalone `CompositeSprite`, `RigRegistry`, `VisualCatalog`, `EquipVisual` / `EquipVisualByName`, `AdvanceCompositeAnimation`, `BuildCompositeDrawList`, and `SubmitCompositeQuads` / `SubmitCompositeSprite` for layered sprites without requiring ECS (`include/engine/ecs/composite_sprite_component.h` provides an optional thin ECS adapter).
+* **Developer Sprite Packing CLI (`tools/sprite_pipeline/sprite_pack.py`)**: Guide downstream sprite workflows through `init-rig` -> `preview` -> `normalize` / `equip` -> `build` (`docs/guides/composite_sprites_and_packing.md`). Keep `tools/age_cli/` stdlib-only.

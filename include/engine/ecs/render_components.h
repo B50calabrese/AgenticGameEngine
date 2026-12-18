@@ -1,6 +1,7 @@
 #ifndef ENGINE_ECS_RENDER_COMPONENTS_H_
 #define ENGINE_ECS_RENDER_COMPONENTS_H_
 
+#include "engine/ecs/composite_sprite_component.h"
 #include "engine/ecs/tilemap_component.h"
 #include "engine/renderer/camera_2d.h"
 #include "engine/renderer/lighting_2d.h"

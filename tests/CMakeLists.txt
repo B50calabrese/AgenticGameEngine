@@ -196,6 +196,10 @@ target_link_libraries(sprite_sheet_test
         GTest::gtest_main
 )
 
+add_executable(composite_sprite_test
+    composite_sprite_test.cpp
+)
+target_link_libraries(composite_sprite_test
 add_executable(world_rendering_test
     world_rendering_test.cpp
 )
@@ -228,4 +232,5 @@ gtest_discover_tests(lighting_postprocess_test)
 gtest_discover_tests(tilemap_ecs_test)
 gtest_discover_tests(tileset_test)
 gtest_discover_tests(sprite_sheet_test)
+gtest_discover_tests(composite_sprite_test)
 gtest_discover_tests(world_rendering_test)

@@ -7,7 +7,7 @@ NUM_JOBS ?= $(shell nproc 2>/dev/null || echo 4)
 
 .PHONY: all build configure test age-tool-test docs-check docs demo format clean help \
 	tech-lighting tech-visuals tech-ui-physics tech-sprites-tilemaps tech-gameplay \
-	tut-01 tut-02 tut-03 tut-04 game-adventure game-platformer game-emberkeep
+	tut-01 tut-02 tut-03 tut-04 game-adventure game-platformer game-emberkeep sprite-pipeline-test
 
 all: build
 
@@ -18,6 +18,7 @@ help:
 	@echo "make build           - Build engine, tests, tools, and demos"
 	@echo "make test            - Build and run unit tests"
 	@echo "make age-tool-test   - Run developer CLI tooling plugin tests"
+	@echo "make sprite-pipeline-test - Run sprite_pipeline normalization, socket & atlas tests"
 	@echo "make docs-check      - Validate Markdown links, stale tokens & header symbols"
 	@echo "make docs            - Generate HTML API docs via Doxygen (if installed)"
 	@echo "make demo            - Run Tutorial 01 (tut_01_hello_app)"
@@ -26,6 +27,7 @@ help:
 	@echo "make tech-ui-physics - Run anchored UI, Camera2D & spatial physics tech demo"
 	@echo "make tech-sprites-tilemaps - Run sprite sheets, multi-layer tilemaps & scene serialization demo"
 	@echo "make tech-gameplay   - Run Tier 1 gameplay sandbox (DebugDraw2D, scene stack, timers, kOneWay, culling, parallax)"
+	@echo "make tech-composite-sprites - Run ECS-agnostic composite sprite & socket pipeline tech demo"
 	@echo "make tut-01..04      - Run guided tutorial demos 01..04"
 	@echo "make game-adventure  - Run Top-Down Action Adventure game demo"
 	@echo "make game-platformer - Run 2D Platformer game demo"
@@ -44,6 +46,9 @@ test: build
 
 age-tool-test:
 	python3 -m unittest discover -s tools/age_cli/tests -v
+
+sprite-pipeline-test:
+	python3 -m unittest discover -s tools/sprite_pipeline/tests -v
 
 docs-check:
 	python3 scripts/check_docs.py
@@ -73,6 +78,9 @@ tech-sprites-tilemaps: build
 
 tech-gameplay: build
 	./$(BUILD_DIR)/demos/tech_gameplay_sandbox
+
+tech-composite-sprites: build
+	./$(BUILD_DIR)/demos/tech_composite_sprites
 
 tut-01: build
 	./$(BUILD_DIR)/demos/tut_01_hello_app

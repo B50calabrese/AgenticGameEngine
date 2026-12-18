@@ -38,6 +38,7 @@ docs/
 ├── guides/                        # Practical guides for consumers & developers
 │   ├── submodule_guide.md         # Embedding the engine via git submodule & Application quick-start
 │   ├── coordinates_and_patterns.md# Coordinate spaces, OpenGL UVs, and Standalone vs. ECS patterns
+│   ├── composite_sprites_and_packing.md # ECS-agnostic CompositeSprite API & sprite_pack.py workflow
 │   ├── visuals_audio_physics_guide.md # Material2D, Particles, Spatial Physics, Audio & Gamepad Input
 │   ├── ui_debug_and_tools_guide.md# UIContext HUDs, DevConsole/StatsOverlay, ProjectManifest & Tools
 │   └── lua_scripting_reference.md # Complete Lua engine.* API, events & script lifecycle reference
@@ -63,7 +64,8 @@ docs/
     ├── 0013-materials-particles-tilemaps-and-miniaudio.md
     ├── 0014-responsive-ui-physics-queries-and-camera2d.md
     ├── 0015-header-naming-and-ecs-wrapper-boundaries.md
-    └── 0016-tileset-utilities-and-lua-data-loader.md
+    ├── 0016-tileset-utilities-and-lua-data-loader.md
+    └── 0017-ecs-agnostic-composite-sprites-and-packing-pipeline.md
 ```
 
 ---
@@ -74,6 +76,7 @@ docs/
 * [Guided Tutorials](tutorials/README.md): Progressive hands-on walkthroughs paired with `demos/tutorials/` (`make tut-01` .. `make tut-04`) plus the [End-to-End Systems Guide](tutorials/05_end_to_end_systems.md).
 * [Submodule Consumer Guide](guides/submodule_guide.md): How to embed the engine via `git submodule`, CMake, and `engine::core::Application`.
 * [Coordinates & Usage Patterns](guides/coordinates_and_patterns.md): Bottom-left vs. top-left coordinate spaces, `stbi_set_flip_vertically_on_load(1)` UV math, `Camera2D` transforms, and Standalone vs. ECS APIs.
+* [Composite Sprites & Packing Toolchain](guides/composite_sprites_and_packing.md): Standalone `CompositeSprite` / `RigRegistry` / `VisualCatalog` runtime API and `tools/sprite_pipeline/sprite_pack.py` (`init-rig`, `preview`, `equip`, `build`).
 * [Visuals, Audio, Input & Spatial Physics](guides/visuals_audio_physics_guide.md): `Material2D` presets/hot-reload, `ParticleSystem`, `Raycast2D`/`OverlapCircle`/`OverlapBox`, `AudioEngine`, and gamepad actions.
 * [UI, Debug Overlays & Authoring Tools](guides/ui_debug_and_tools_guide.md): `UIContext` widgets & focus navigation, `DevConsole`, `StatsOverlay`, `ProjectManifest`, Editor, `age_runtime`, and `age_cli`.
 * [Lua Scripting Reference](guides/lua_scripting_reference.md): Script lifecycle (`on_create()`, `on_update(dt)`), built-in events, and full `engine.*` API table.

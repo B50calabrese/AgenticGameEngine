@@ -89,8 +89,10 @@ add_library(engine STATIC
     src/engine/physics/physics_2d.cpp
     src/engine/platform/glfw_window.cpp
     src/engine/renderer/camera_2d.cpp
+    src/engine/renderer/composite_sprite_renderer.cpp
     src/engine/renderer/lighting_2d.cpp
     src/engine/renderer/material.cpp
+    src/engine/renderer/mini_json.cpp
     src/engine/renderer/opengl_buffer.cpp
     src/engine/renderer/opengl_framebuffer.cpp
     src/engine/renderer/opengl_shader.cpp
@@ -101,6 +103,7 @@ add_library(engine STATIC
     src/engine/renderer/primitive_renderer.cpp
     src/engine/renderer/render_command.cpp
     src/engine/renderer/render_queue.cpp
+    src/engine/renderer/socket_rig.cpp
     src/engine/renderer/font.cpp
     src/engine/renderer/stb_image.cpp
     src/engine/renderer/stb_truetype.cpp
@@ -108,6 +111,7 @@ add_library(engine STATIC
     src/engine/renderer/tilemap.cpp
     src/engine/renderer/tileset.cpp
     src/engine/renderer/tileset_loader.cpp
+    src/engine/renderer/visual_catalog.cpp
     src/engine/scripting/lua_state.cpp
     src/engine/scripting/script_system.cpp
     src/engine/serialization/project_manifest.cpp
