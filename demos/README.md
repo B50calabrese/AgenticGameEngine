@@ -16,6 +16,7 @@ Focused, interactive sandboxes demonstrating specific high-impact engine subsyst
 | `tech_sprites_tilemaps` | `make tech-sprites-tilemaps` | `demos/tech/sprites_tilemaps/` | `TextureFilter::kNearest`, `SpriteDrawParams` (`flip_x`/`flip_y`/`pivot`), non-uniform `SpriteFrame` + `"anim_frame"`, multi-layer `TileLayer` + `TileFlagBits`, `SceneSerializer` round-trip |
 | `tech_gameplay_sandbox` | `make tech-gameplay` | `demos/tech/gameplay_sandbox/` | `DebugDraw2D`, `SceneManager` overlay stack (`PushScene`/`PopScene`), `time_scale`, `TimerManager`, seeded `Random`, `kOneWay` platforms & `drag`, frustum-culled tilemap, parallax & Y-sort |
 | `tech_composite_sprites` | `make tech-composite-sprites` | `demos/tech/composite_sprites/` | ECS-agnostic `CompositeSprite`, `RigRegistry`, `VisualCatalog`, socket markers (`QuerySocketTransformByName`), `z_bias` layering, atomic 64-bit depth sorting, packed via `tools/sprite_pipeline/sprite_pack.py` |
+| `tech_world_rendering` | — | `demos/tech/world_rendering/` | `TextureAtlas`, `Hash2D`/`ValueNoise2D`, `SetCullBounds`, `BlendMode::kAdditive`, `Material2D::SetAuxTexture` (`WorldSpaceModulate`, `UVScroll`, `FoliageSway`), layered `(layer, z_index)` `RenderQueue` |
 
 ---
 
@@ -40,12 +41,13 @@ Full playable games showcasing the engine end-to-end from title/gameplay to win/
 | :--- | :--- | :--- | :--- |
 | `game_action_adventure` | `make game-adventure` | `demos/games/action_adventure/` | 5-Room Top-Down Action Adventure (modular `ActionAdventureApp` + ECS systems) |
 | `game_platformer` | `make game-platformer` | `demos/games/platformer/` | 2D Platformer (modular `PlatformerApp`, moving platforms, AABB physics & coins) |
+| `game_emberkeep` | `make game-emberkeep` | `demos/games/emberkeep/` | Emberkeep 3-Room + Boss Lantern-Lit Action Roguelike (`LightRenderer2D`, `PostProcessor`, `TilesetLoader`, `Hierarchy`, `EntityEvents`, Lua 5.4 AI, `UIContext`, `SaveState`, `SceneSerializer`) |
 
 ---
 
 ## 4. Shared Assets & Authoring Tools
 
-* `demos/assets/`: Shared sprite sheets (`hero_run.png`, `enemy_run.png`) and `demos/common/demo_assets.h`.
+* `demos/assets/`: Shared sprite sheets (`hero_run.png`, `enemy_run.png`), world atlas/surface textures (`world_atlas.png`, `water_tile.jpeg`, `macro_noise.jpeg`, `canopy_shadow.jpeg`, `glow.png`), and `demos/common/demo_assets.h`.
 * `demos/editor_samples/`: Sample `.scene` and `.lua` files for testing the editor (`make editor`) and `age_runtime`.
 * `tools/age_cli/` (`python3 tools/age_cli/age_tool.py`, `make age-tool-test`): offline CLI for sprite atlas conversion, tilemap/collider inspection, Lua script scaffolding, and `.age`/`.scene` validation ([tools/age_cli/README.md](../tools/age_cli/README.md)).
 * `tools/sprite_pipeline/` (`python3 tools/sprite_pipeline/sprite_pack.py`, `make sprite-pipeline-test`): Python 3 + Pillow CLI for composite rig scaffolding (`init-rig`), messy-sheet normalization (`preview`/`normalize`), socket extraction (`pack`), one-command `equip`, and declarative `sprite_pack.json` builds ([tools/sprite_pipeline/README.md](../tools/sprite_pipeline/README.md)).

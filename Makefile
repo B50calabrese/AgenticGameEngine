@@ -5,7 +5,9 @@ BUILD_DIR ?= build
 BUILD_TYPE ?= Release
 NUM_JOBS ?= $(shell nproc 2>/dev/null || echo 4)
 
-.PHONY: all build configure test age-tool-test sprite-pipeline-test docs-check docs demo tech-composite-sprites format clean help
+.PHONY: all build configure test age-tool-test docs-check docs demo format clean help \
+	tech-lighting tech-visuals tech-ui-physics tech-sprites-tilemaps tech-gameplay \
+	tut-01 tut-02 tut-03 tut-04 game-adventure game-platformer game-emberkeep sprite-pipeline-test
 
 all: build
 
@@ -29,6 +31,7 @@ help:
 	@echo "make tut-01..04      - Run guided tutorial demos 01..04"
 	@echo "make game-adventure  - Run Top-Down Action Adventure game demo"
 	@echo "make game-platformer - Run 2D Platformer game demo"
+	@echo "make game-emberkeep  - Run Emberkeep top-down lantern roguelike showcase"
 	@echo "make format          - Run clang-format on all C++ source and header files"
 	@echo "make clean           - Remove the build directory"
 
@@ -96,6 +99,9 @@ game-adventure: build
 
 game-platformer: build
 	./$(BUILD_DIR)/demos/game_platformer
+
+game-emberkeep: build
+	./$(BUILD_DIR)/demos/game_emberkeep
 
 format:
 	@if command -v clang-format >/dev/null 2>&1; then \

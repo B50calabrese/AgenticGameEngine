@@ -284,3 +284,74 @@ TEST(LuaScriptSystemTest, OnUpdateReceivesDtAndEnvEntityId) {
 
   std::filesystem::remove(script_path);
 }
+
+TEST(LuaScriptSystemTest, ResolvesRelativeScriptPathViaAssetRoot) {
+  const auto root_dir = std::filesystem::temp_directory_path() / "age_script_asset_root_test";
+  const auto scripts_dir = root_dir / "scripts";
+  std::filesystem::create_directories(scripts_dir);
+  {
+    std::ofstream out(scripts_dir / "mover.lua");
+    out << "ran = 0\n"
+           "function on_create()\n"
+           "  ran = 1\n"
+           "end\n"
+           "function on_update(dt)\n"
+           "  ran = ran + dt\n"
+           "end\n";
+  }
+
+  engine::core::AssetManager::SetAssetRoot(root_dir.string());
+
+  engine::ecs::Registry reg;
+  const auto e = reg.CreateEntity();
+  reg.AddComponent<engine::ecs::ScriptComponent>(e, "scripts/mover.lua");
+
+  engine::scripting::LuaState lua;
+  ASSERT_TRUE(lua.IsValid());
+  lua.RegisterEngineBindings();
+  lua.BindRegistry(&reg);
+
+  engine::scripting::ScriptSystem::Update(reg, lua, 0.5f);
+  EXPECT_NEAR(lua.GetEntityNumber(e, "ran"), 1.5, 1e-5);
+
+  engine::core::AssetManager::SetAssetRoot("");
+  std::error_code ec;
+  std::filesystem::remove_all(root_dir, ec);
+}
+
+TEST(LuaScriptSystemTest, RuntimeErrorInOnUpdateDoesNotBreakOtherEntities) {
+  const auto root_dir = std::filesystem::temp_directory_path() / "age_script_error_isolation_test";
+  std::filesystem::create_directories(root_dir);
+  const auto bad_path = root_dir / "bad.lua";
+  const auto good_path = root_dir / "good.lua";
+  {
+    std::ofstream out(bad_path);
+    out << "function on_update(dt)\n"
+           "  error('boom')\n"
+           "end\n";
+  }
+  {
+    std::ofstream out(good_path);
+    out << "ticks = 0\n"
+           "function on_update(dt)\n"
+           "  ticks = ticks + 1\n"
+           "end\n";
+  }
+
+  engine::ecs::Registry reg;
+  const auto bad_ent = reg.CreateEntity();
+  reg.AddComponent<engine::ecs::ScriptComponent>(bad_ent, bad_path.string());
+  const auto good_ent = reg.CreateEntity();
+  reg.AddComponent<engine::ecs::ScriptComponent>(good_ent, good_path.string());
+
+  engine::scripting::LuaState lua;
+  ASSERT_TRUE(lua.IsValid());
+  lua.RegisterEngineBindings();
+  lua.BindRegistry(&reg);
+
+  engine::scripting::ScriptSystem::Update(reg, lua, 0.016f);
+  EXPECT_DOUBLE_EQ(lua.GetEntityNumber(good_ent, "ticks"), 1.0);
+
+  std::error_code ec;
+  std::filesystem::remove_all(root_dir, ec);
+}

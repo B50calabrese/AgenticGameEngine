@@ -33,6 +33,10 @@ add_executable(tech_composite_sprites
     tech/composite_sprites/main.cpp
 )
 target_link_libraries(tech_composite_sprites PRIVATE engine::engine)
+add_executable(tech_world_rendering
+    tech/world_rendering/main.cpp
+)
+target_link_libraries(tech_world_rendering PRIVATE engine::engine)
 
 # -----------------------------------------------------------------------------
 # 2. Guided Tutorial Demos (Paired 1:1 with docs/tutorials/)
@@ -79,3 +83,15 @@ add_executable(game_platformer
     games/platformer/renderer.cpp
 )
 target_link_libraries(game_platformer PRIVATE engine::engine)
+
+add_executable(game_emberkeep
+    games/emberkeep/main.cpp
+    games/emberkeep/emberkeep_app.cpp
+    games/emberkeep/emberkeep_assets.cpp
+    games/emberkeep/room_builder.cpp
+    games/emberkeep/scenes/title_scene.cpp
+    games/emberkeep/scenes/dungeon_scene.cpp
+    games/emberkeep/scenes/result_scene.cpp
+)
+target_include_directories(game_emberkeep PRIVATE games/emberkeep)
+target_link_libraries(game_emberkeep PRIVATE engine::engine)

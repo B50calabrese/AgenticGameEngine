@@ -1,0 +1,179 @@
+{
+  "sheets": [
+    {
+      "name": "hero",
+      "input": "raw/hero.png",
+      "cols": 6,
+      "rows": 7,
+      "cell_w": 48,
+      "cell_h": 48,
+      "anchor": "bottom",
+      "floodfill_bg": true,
+      "bg_threshold": 242,
+      "out_png": "packed/hero_sheet.png",
+      "out_json": "packed/hero_sheet.json",
+      "texture_path": "assets/packed/hero_sheet.png",
+      "default_clip": "idle",
+      "clips": {
+        "idle": {
+          "row": 0,
+          "frame_count": 6,
+          "fps": 7.0,
+          "loop": true
+        },
+        "run": {
+          "row": 1,
+          "frame_count": 6,
+          "fps": 10.0,
+          "loop": true,
+          "events": {
+            "1": "footstep",
+            "4": "footstep"
+          }
+        },
+        "attack": {
+          "row": 2,
+          "frame_count": 6,
+          "fps": 14.0,
+          "loop": false,
+          "next_clip": "idle",
+          "events": {
+            "3": "hit_window"
+          }
+        },
+        "cast": {
+          "row": 3,
+          "frame_count": 6,
+          "fps": 12.0,
+          "loop": false,
+          "next_clip": "idle",
+          "events": {
+            "3": "cast_release"
+          }
+        },
+        "dash": {
+          "row": 4,
+          "frame_count": 4,
+          "fps": 14.0,
+          "loop": false,
+          "next_clip": "idle"
+        },
+        "block": {
+          "row": 5,
+          "frame_count": 4,
+          "fps": 8.0,
+          "loop": true
+        },
+        "death": {
+          "row": 6,
+          "frame_count": 6,
+          "fps": 8.0,
+          "loop": false
+        }
+      }
+    },
+    {
+      "name": "tiles",
+      "input": "raw/tiles.png",
+      "cols": 8,
+      "rows": 6,
+      "cell_w": 32,
+      "cell_h": 32,
+      "anchor": "center",
+      "floodfill_bg": true,
+      "bg_threshold": 242,
+      "out_png": "packed/dungeon_tiles.png",
+      "out_json": "packed/dungeon_tiles.json",
+      "texture_path": "assets/packed/dungeon_tiles.png",
+      "default_clip": "floor_row",
+      "clips": {
+        "floor_row": { "row": 0, "frame_count": 8, "fps": 1.0, "loop": false },
+        "hazard_row": { "row": 1, "frame_count": 8, "fps": 2.0, "loop": true },
+        "wall_row": { "row": 2, "frame_count": 8, "fps": 1.0, "loop": false },
+        "arch_door_row": { "row": 3, "frame_count": 8, "fps": 1.0, "loop": false },
+        "props_row": { "row": 4, "frame_count": 8, "fps": 1.0, "loop": false },
+        "canopy_row": { "row": 5, "frame_count": 8, "fps": 4.0, "loop": true }
+      }
+    },
+    {
+      "name": "enemies",
+      "input": "raw/enemies.png",
+      "cols": 6,
+      "rows": 8,
+      "cell_w": 48,
+      "cell_h": 48,
+      "anchor": "bottom",
+      "floodfill_bg": true,
+      "bg_threshold": 242,
+      "out_png": "packed/enemies_sheet.png",
+      "out_json": "packed/enemies_sheet.json",
+      "texture_path": "assets/packed/enemies_sheet.png",
+      "default_clip": "slime_hop",
+      "clips": {
+        "slime_hop": { "row": 0, "col": 0, "frame_count": 6, "fps": 8.0, "loop": true },
+        "slime_attack": { "row": 1, "col": 0, "frame_count": 3, "fps": 10.0, "loop": false, "next_clip": "slime_hop" },
+        "slime_death": { "row": 1, "col": 3, "frame_count": 3, "fps": 8.0, "loop": false },
+        "stalker_walk": { "row": 2, "col": 0, "frame_count": 6, "fps": 10.0, "loop": true },
+        "stalker_attack": { "row": 3, "col": 0, "frame_count": 4, "fps": 12.0, "loop": false, "next_clip": "stalker_walk" },
+        "stalker_death": { "row": 3, "col": 4, "frame_count": 2, "fps": 6.0, "loop": false },
+        "sentinel_walk": { "row": 4, "col": 0, "frame_count": 6, "fps": 7.0, "loop": true },
+        "sentinel_slam": {
+          "row": 5,
+          "col": 0,
+          "frame_count": 3,
+          "fps": 9.0,
+          "loop": false,
+          "next_clip": "sentinel_walk",
+          "events": { "2": "slam_hit" }
+        },
+        "sentinel_death": { "row": 5, "col": 3, "frame_count": 3, "fps": 7.0, "loop": false },
+        "warden_walk": { "row": 6, "col": 0, "frame_count": 6, "fps": 7.0, "loop": true },
+        "warden_sweep": {
+          "row": 7,
+          "col": 0,
+          "frame_count": 3,
+          "fps": 9.0,
+          "loop": false,
+          "next_clip": "warden_walk",
+          "events": { "2": "warden_sweep_hit" }
+        },
+        "warden_slam": {
+          "row": 7,
+          "col": 3,
+          "frame_count": 3,
+          "fps": 9.0,
+          "loop": false,
+          "next_clip": "warden_walk",
+          "events": { "2": "warden_slam_hit" }
+        }
+      }
+    },
+    {
+      "name": "vfx_ui",
+      "input": "raw/vfx_ui.png",
+      "cols": 6,
+      "rows": 6,
+      "cell_w": 32,
+      "cell_h": 32,
+      "anchor": "center",
+      "floodfill_bg": true,
+      "bg_threshold": 242,
+      "out_png": "packed/vfx_ui_sheet.png",
+      "out_json": "packed/vfx_ui_sheet.json",
+      "texture_path": "assets/packed/vfx_ui_sheet.png",
+      "default_clip": "brazier_lit",
+      "clips": {
+        "brazier_lit": { "row": 0, "col": 0, "frame_count": 3, "fps": 8.0, "loop": true },
+        "explosion": { "row": 0, "col": 3, "frame_count": 3, "fps": 12.0, "loop": false },
+        "sword_slash": { "row": 1, "col": 0, "frame_count": 3, "fps": 14.0, "loop": false },
+        "solar_nova": { "row": 1, "col": 3, "frame_count": 3, "fps": 12.0, "loop": false },
+        "cinder_orb": { "row": 2, "col": 0, "frame_count": 3, "fps": 10.0, "loop": true },
+        "sunbeam": { "row": 2, "col": 3, "frame_count": 3, "fps": 12.0, "loop": true },
+        "shadow_bolt": { "row": 3, "col": 0, "frame_count": 2, "fps": 10.0, "loop": true },
+        "dust": { "row": 3, "col": 4, "frame_count": 2, "fps": 8.0, "loop": false },
+        "items": { "row": 4, "col": 0, "frame_count": 6, "fps": 1.0, "loop": false },
+        "ui": { "row": 5, "col": 0, "frame_count": 6, "fps": 1.0, "loop": false }
+      }
+    }
+  ]
+}

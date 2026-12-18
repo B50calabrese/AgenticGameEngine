@@ -93,6 +93,7 @@ struct Tileset {
   std::uint32_t texture_width = 0;
   std::uint32_t texture_height = 0;
   bool half_texel_inset = false;
+  bool top_to_bottom_rows = false;
 
   std::unordered_map<int, TileMetadata> metadata;
   std::unordered_map<int, AutotileRule> autotile_rules;

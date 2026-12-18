@@ -1,0 +1,559 @@
+{
+  "texture": "assets/packed/hero_sheet.png",
+  "image_width": 288,
+  "image_height": 336,
+  "origin": "bottom-left",
+  "sprite_size": [
+    48,
+    48
+  ],
+  "pivot": [
+    0.5,
+    0.0
+  ],
+  "cols": 6,
+  "rows": 7,
+  "default_clip": "idle",
+  "clips": {
+    "idle": {
+      "frame_count": 6,
+      "fps": 7.0,
+      "loop": true,
+      "row": 0,
+      "total_rows": 7,
+      "next_clip": "",
+      "flip_x": false,
+      "flip_y": false,
+      "frames": [
+        {
+          "uv_min": [
+            0.0,
+            0.857143
+          ],
+          "uv_max": [
+            0.166667,
+            1.0
+          ],
+          "duration": 0.142857,
+          "event_name": ""
+        },
+        {
+          "uv_min": [
+            0.166667,
+            0.857143
+          ],
+          "uv_max": [
+            0.333333,
+            1.0
+          ],
+          "duration": 0.142857,
+          "event_name": ""
+        },
+        {
+          "uv_min": [
+            0.333333,
+            0.857143
+          ],
+          "uv_max": [
+            0.5,
+            1.0
+          ],
+          "duration": 0.142857,
+          "event_name": ""
+        },
+        {
+          "uv_min": [
+            0.5,
+            0.857143
+          ],
+          "uv_max": [
+            0.666667,
+            1.0
+          ],
+          "duration": 0.142857,
+          "event_name": ""
+        },
+        {
+          "uv_min": [
+            0.666667,
+            0.857143
+          ],
+          "uv_max": [
+            0.833333,
+            1.0
+          ],
+          "duration": 0.142857,
+          "event_name": ""
+        },
+        {
+          "uv_min": [
+            0.833333,
+            0.857143
+          ],
+          "uv_max": [
+            1.0,
+            1.0
+          ],
+          "duration": 0.142857,
+          "event_name": ""
+        }
+      ]
+    },
+    "run": {
+      "frame_count": 6,
+      "fps": 10.0,
+      "loop": true,
+      "row": 1,
+      "total_rows": 7,
+      "next_clip": "",
+      "flip_x": false,
+      "flip_y": false,
+      "frames": [
+        {
+          "uv_min": [
+            0.0,
+            0.714286
+          ],
+          "uv_max": [
+            0.166667,
+            0.857143
+          ],
+          "duration": 0.1,
+          "event_name": ""
+        },
+        {
+          "uv_min": [
+            0.166667,
+            0.714286
+          ],
+          "uv_max": [
+            0.333333,
+            0.857143
+          ],
+          "duration": 0.1,
+          "event_name": "footstep"
+        },
+        {
+          "uv_min": [
+            0.333333,
+            0.714286
+          ],
+          "uv_max": [
+            0.5,
+            0.857143
+          ],
+          "duration": 0.1,
+          "event_name": ""
+        },
+        {
+          "uv_min": [
+            0.5,
+            0.714286
+          ],
+          "uv_max": [
+            0.666667,
+            0.857143
+          ],
+          "duration": 0.1,
+          "event_name": ""
+        },
+        {
+          "uv_min": [
+            0.666667,
+            0.714286
+          ],
+          "uv_max": [
+            0.833333,
+            0.857143
+          ],
+          "duration": 0.1,
+          "event_name": "footstep"
+        },
+        {
+          "uv_min": [
+            0.833333,
+            0.714286
+          ],
+          "uv_max": [
+            1.0,
+            0.857143
+          ],
+          "duration": 0.1,
+          "event_name": ""
+        }
+      ]
+    },
+    "attack": {
+      "frame_count": 6,
+      "fps": 14.0,
+      "loop": false,
+      "row": 2,
+      "total_rows": 7,
+      "next_clip": "idle",
+      "flip_x": false,
+      "flip_y": false,
+      "frames": [
+        {
+          "uv_min": [
+            0.0,
+            0.571429
+          ],
+          "uv_max": [
+            0.166667,
+            0.714286
+          ],
+          "duration": 0.071429,
+          "event_name": ""
+        },
+        {
+          "uv_min": [
+            0.166667,
+            0.571429
+          ],
+          "uv_max": [
+            0.333333,
+            0.714286
+          ],
+          "duration": 0.071429,
+          "event_name": ""
+        },
+        {
+          "uv_min": [
+            0.333333,
+            0.571429
+          ],
+          "uv_max": [
+            0.5,
+            0.714286
+          ],
+          "duration": 0.071429,
+          "event_name": ""
+        },
+        {
+          "uv_min": [
+            0.5,
+            0.571429
+          ],
+          "uv_max": [
+            0.666667,
+            0.714286
+          ],
+          "duration": 0.071429,
+          "event_name": "hit_window"
+        },
+        {
+          "uv_min": [
+            0.666667,
+            0.571429
+          ],
+          "uv_max": [
+            0.833333,
+            0.714286
+          ],
+          "duration": 0.071429,
+          "event_name": ""
+        },
+        {
+          "uv_min": [
+            0.833333,
+            0.571429
+          ],
+          "uv_max": [
+            1.0,
+            0.714286
+          ],
+          "duration": 0.071429,
+          "event_name": ""
+        }
+      ]
+    },
+    "cast": {
+      "frame_count": 6,
+      "fps": 12.0,
+      "loop": false,
+      "row": 3,
+      "total_rows": 7,
+      "next_clip": "idle",
+      "flip_x": false,
+      "flip_y": false,
+      "frames": [
+        {
+          "uv_min": [
+            0.0,
+            0.428571
+          ],
+          "uv_max": [
+            0.166667,
+            0.571429
+          ],
+          "duration": 0.083333,
+          "event_name": ""
+        },
+        {
+          "uv_min": [
+            0.166667,
+            0.428571
+          ],
+          "uv_max": [
+            0.333333,
+            0.571429
+          ],
+          "duration": 0.083333,
+          "event_name": ""
+        },
+        {
+          "uv_min": [
+            0.333333,
+            0.428571
+          ],
+          "uv_max": [
+            0.5,
+            0.571429
+          ],
+          "duration": 0.083333,
+          "event_name": ""
+        },
+        {
+          "uv_min": [
+            0.5,
+            0.428571
+          ],
+          "uv_max": [
+            0.666667,
+            0.571429
+          ],
+          "duration": 0.083333,
+          "event_name": "cast_release"
+        },
+        {
+          "uv_min": [
+            0.666667,
+            0.428571
+          ],
+          "uv_max": [
+            0.833333,
+            0.571429
+          ],
+          "duration": 0.083333,
+          "event_name": ""
+        },
+        {
+          "uv_min": [
+            0.833333,
+            0.428571
+          ],
+          "uv_max": [
+            1.0,
+            0.571429
+          ],
+          "duration": 0.083333,
+          "event_name": ""
+        }
+      ]
+    },
+    "dash": {
+      "frame_count": 4,
+      "fps": 14.0,
+      "loop": false,
+      "row": 4,
+      "total_rows": 7,
+      "next_clip": "idle",
+      "flip_x": false,
+      "flip_y": false,
+      "frames": [
+        {
+          "uv_min": [
+            0.0,
+            0.285714
+          ],
+          "uv_max": [
+            0.166667,
+            0.428571
+          ],
+          "duration": 0.071429,
+          "event_name": ""
+        },
+        {
+          "uv_min": [
+            0.166667,
+            0.285714
+          ],
+          "uv_max": [
+            0.333333,
+            0.428571
+          ],
+          "duration": 0.071429,
+          "event_name": ""
+        },
+        {
+          "uv_min": [
+            0.333333,
+            0.285714
+          ],
+          "uv_max": [
+            0.5,
+            0.428571
+          ],
+          "duration": 0.071429,
+          "event_name": ""
+        },
+        {
+          "uv_min": [
+            0.5,
+            0.285714
+          ],
+          "uv_max": [
+            0.666667,
+            0.428571
+          ],
+          "duration": 0.071429,
+          "event_name": ""
+        }
+      ]
+    },
+    "block": {
+      "frame_count": 4,
+      "fps": 8.0,
+      "loop": true,
+      "row": 5,
+      "total_rows": 7,
+      "next_clip": "",
+      "flip_x": false,
+      "flip_y": false,
+      "frames": [
+        {
+          "uv_min": [
+            0.0,
+            0.142857
+          ],
+          "uv_max": [
+            0.166667,
+            0.285714
+          ],
+          "duration": 0.125,
+          "event_name": ""
+        },
+        {
+          "uv_min": [
+            0.166667,
+            0.142857
+          ],
+          "uv_max": [
+            0.333333,
+            0.285714
+          ],
+          "duration": 0.125,
+          "event_name": ""
+        },
+        {
+          "uv_min": [
+            0.333333,
+            0.142857
+          ],
+          "uv_max": [
+            0.5,
+            0.285714
+          ],
+          "duration": 0.125,
+          "event_name": ""
+        },
+        {
+          "uv_min": [
+            0.5,
+            0.142857
+          ],
+          "uv_max": [
+            0.666667,
+            0.285714
+          ],
+          "duration": 0.125,
+          "event_name": ""
+        }
+      ]
+    },
+    "death": {
+      "frame_count": 6,
+      "fps": 8.0,
+      "loop": false,
+      "row": 6,
+      "total_rows": 7,
+      "next_clip": "",
+      "flip_x": false,
+      "flip_y": false,
+      "frames": [
+        {
+          "uv_min": [
+            0.0,
+            0.0
+          ],
+          "uv_max": [
+            0.166667,
+            0.142857
+          ],
+          "duration": 0.125,
+          "event_name": ""
+        },
+        {
+          "uv_min": [
+            0.166667,
+            0.0
+          ],
+          "uv_max": [
+            0.333333,
+            0.142857
+          ],
+          "duration": 0.125,
+          "event_name": ""
+        },
+        {
+          "uv_min": [
+            0.333333,
+            0.0
+          ],
+          "uv_max": [
+            0.5,
+            0.142857
+          ],
+          "duration": 0.125,
+          "event_name": ""
+        },
+        {
+          "uv_min": [
+            0.5,
+            0.0
+          ],
+          "uv_max": [
+            0.666667,
+            0.142857
+          ],
+          "duration": 0.125,
+          "event_name": ""
+        },
+        {
+          "uv_min": [
+            0.666667,
+            0.0
+          ],
+          "uv_max": [
+            0.833333,
+            0.142857
+          ],
+          "duration": 0.125,
+          "event_name": ""
+        },
+        {
+          "uv_min": [
+            0.833333,
+            0.0
+          ],
+          "uv_max": [
+            1.0,
+            0.142857
+          ],
+          "duration": 0.125,
+          "event_name": ""
+        }
+      ]
+    }
+  }
+}

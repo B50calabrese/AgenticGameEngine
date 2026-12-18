@@ -200,6 +200,10 @@ add_executable(composite_sprite_test
     composite_sprite_test.cpp
 )
 target_link_libraries(composite_sprite_test
+add_executable(world_rendering_test
+    world_rendering_test.cpp
+)
+target_link_libraries(world_rendering_test
     PRIVATE
         engine::engine
         GTest::gtest_main
@@ -229,3 +233,4 @@ gtest_discover_tests(tilemap_ecs_test)
 gtest_discover_tests(tileset_test)
 gtest_discover_tests(sprite_sheet_test)
 gtest_discover_tests(composite_sprite_test)
+gtest_discover_tests(world_rendering_test)

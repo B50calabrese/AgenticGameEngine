@@ -41,11 +41,13 @@ uniform mat4 u_ViewProjection;
 out vec4 v_Color;
 out vec2 v_TexCoord;
 out float v_TexIndex;
+out vec2 v_WorldPos;
 
 void main() {
     v_Color = a_Color;
     v_TexCoord = a_TexCoord;
     v_TexIndex = a_TexIndex;
+    v_WorldPos = a_Position;
     gl_Position = u_ViewProjection * vec4(a_Position, 0.0, 1.0);
 }
 )";
@@ -101,24 +103,42 @@ struct RendererData {
   float current_view_projection[16] = {1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f,
                                        0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f};
 
+  BlendMode active_blend_mode = BlendMode::kAlpha;
+  bool cull_enabled = false;
+  engine::math::Vector2 cull_min{0.0f, 0.0f};
+  engine::math::Vector2 cull_max{0.0f, 0.0f};
+
   PrimitiveRenderer::Statistics stats;
   bool is_initialized = false;
 };
 
 static RendererData s_data;
 
+bool IsAabbOutsideCullBounds(float min_x, float min_y, float max_x, float max_y) {
+  if (!s_data.cull_enabled) {
+    return false;
+  }
+  return max_x < s_data.cull_min.x || min_x > s_data.cull_max.x || max_y < s_data.cull_min.y ||
+         min_y > s_data.cull_max.y;
+}
+
 float GetOrAssignTextureSlot(const std::shared_ptr<Texture2D>& texture) {
   if (!texture || !texture->IsLoaded()) {
     return 0.0f;
   }
 
-  for (std::uint32_t i = 1; i < s_data.texture_slot_index; ++i) {
+  const std::uint32_t max_slots =
+      (s_data.active_material && s_data.active_material->HasAuxTextures())
+          ? Material2D::kAuxTextureSlotBase
+          : kMaxTextureSlots;
+
+  for (std::uint32_t i = 1; i < s_data.texture_slot_index && i < max_slots; ++i) {
     if (*s_data.texture_slots[i] == *texture) {
       return static_cast<float>(i);
     }
   }
 
-  if (s_data.texture_slot_index >= kMaxTextureSlots) {
+  if (s_data.texture_slot_index >= max_slots) {
     PrimitiveRenderer::Flush();
     s_data.vertex_buffer_cpu.clear();
     s_data.index_count = 0;
@@ -207,6 +227,8 @@ void PrimitiveRenderer::Shutdown() {
   s_data.vertex_buffer_cpu.clear();
   s_data.index_count = 0;
   s_data.texture_slot_index = 1;
+  s_data.active_blend_mode = BlendMode::kAlpha;
+  s_data.cull_enabled = false;
   s_data.is_initialized = false;
   ENGINE_LOG_INFO("PrimitiveRenderer shut down.");
 }
@@ -239,6 +261,10 @@ void PrimitiveRenderer::BeginBatch(const float* projection_matrix) {
 
 void PrimitiveRenderer::EndBatch() {
   Flush();
+  if (s_data.active_blend_mode != BlendMode::kAlpha) {
+    s_data.active_blend_mode = BlendMode::kAlpha;
+    RenderCommand::SetBlendMode(BlendMode::kAlpha);
+  }
 }
 
 void PrimitiveRenderer::Flush() {
@@ -283,6 +309,36 @@ void PrimitiveRenderer::ResetMaterial() {
   SetMaterial(nullptr);
 }
 
+void PrimitiveRenderer::SetBlendMode(BlendMode mode) {
+  if (s_data.active_blend_mode == mode) {
+    return;
+  }
+  NextBatch();
+  s_data.active_blend_mode = mode;
+  RenderCommand::SetBlendMode(mode);
+}
+
+BlendMode PrimitiveRenderer::GetBlendMode() {
+  return s_data.active_blend_mode;
+}
+
+void PrimitiveRenderer::SetCullBounds(const engine::math::Vector2& min_pt,
+                                      const engine::math::Vector2& max_pt) {
+  s_data.cull_min.x = std::min(min_pt.x, max_pt.x);
+  s_data.cull_min.y = std::min(min_pt.y, max_pt.y);
+  s_data.cull_max.x = std::max(min_pt.x, max_pt.x);
+  s_data.cull_max.y = std::max(min_pt.y, max_pt.y);
+  s_data.cull_enabled = true;
+}
+
+void PrimitiveRenderer::ClearCullBounds() {
+  s_data.cull_enabled = false;
+}
+
+bool PrimitiveRenderer::HasCullBounds() {
+  return s_data.cull_enabled;
+}
+
 void PrimitiveRenderer::NextBatch() {
   Flush();
   s_data.vertex_buffer_cpu.clear();
@@ -291,6 +347,17 @@ void PrimitiveRenderer::NextBatch() {
 }
 
 void PrimitiveRenderer::DrawQuad(float x, float y, float width, float height, const Color& color) {
+  if (s_data.cull_enabled) {
+    const float min_x = std::min(x, x + width);
+    const float max_x = std::max(x, x + width);
+    const float min_y = std::min(y, y + height);
+    const float max_y = std::max(y, y + height);
+    if (IsAabbOutsideCullBounds(min_x, min_y, max_x, max_y)) {
+      ++s_data.stats.culled_quad_count;
+      return;
+    }
+  }
+
   if (s_data.index_count + 6 > kMaxIndices) {
     NextBatch();
   }
@@ -479,12 +546,6 @@ void PrimitiveRenderer::DrawTexturedQuad(const engine::math::Vector2& position,
                                          const engine::math::Vector2& size,
                                          const std::shared_ptr<Texture2D>& texture,
                                          const SpriteDrawParams& params) {
-  if (s_data.index_count + 6 > kMaxIndices) {
-    NextBatch();
-  }
-
-  float tex_index = GetOrAssignTextureSlot(texture);
-
   const float px = params.anchor_at_pivot ? position.x : (position.x + size.x * params.pivot.x);
   const float py = params.anchor_at_pivot ? position.y : (position.y + size.y * params.pivot.y);
   const float left = -size.x * params.pivot.x;
@@ -495,24 +556,49 @@ void PrimitiveRenderer::DrawTexturedQuad(const engine::math::Vector2& position,
   const float cos_r = (params.rotation_radians != 0.0f) ? std::cos(params.rotation_radians) : 1.0f;
   const float sin_r = (params.rotation_radians != 0.0f) ? std::sin(params.rotation_radians) : 0.0f;
 
+  const float offsets[4][2] = {{left, bottom}, {right, bottom}, {right, top}, {left, top}};
+  float corner_x[4];
+  float corner_y[4];
+  for (int i = 0; i < 4; ++i) {
+    corner_x[i] = (params.rotation_radians != 0.0f)
+                      ? (px + offsets[i][0] * cos_r - offsets[i][1] * sin_r)
+                      : (px + offsets[i][0]);
+    corner_y[i] = (params.rotation_radians != 0.0f)
+                      ? (py + offsets[i][0] * sin_r + offsets[i][1] * cos_r)
+                      : (py + offsets[i][1]);
+  }
+
+  if (s_data.cull_enabled) {
+    const float min_x =
+        std::min(std::min(corner_x[0], corner_x[1]), std::min(corner_x[2], corner_x[3]));
+    const float max_x =
+        std::max(std::max(corner_x[0], corner_x[1]), std::max(corner_x[2], corner_x[3]));
+    const float min_y =
+        std::min(std::min(corner_y[0], corner_y[1]), std::min(corner_y[2], corner_y[3]));
+    const float max_y =
+        std::max(std::max(corner_y[0], corner_y[1]), std::max(corner_y[2], corner_y[3]));
+    if (IsAabbOutsideCullBounds(min_x, min_y, max_x, max_y)) {
+      ++s_data.stats.culled_quad_count;
+      return;
+    }
+  }
+
+  if (s_data.index_count + 6 > kMaxIndices) {
+    NextBatch();
+  }
+
+  float tex_index = GetOrAssignTextureSlot(texture);
+
   const float u0 = params.flip_x ? params.uv_max.x : params.uv_min.x;
   const float u1 = params.flip_x ? params.uv_min.x : params.uv_max.x;
   const float v0 = params.flip_y ? params.uv_max.y : params.uv_min.y;
   const float v1 = params.flip_y ? params.uv_min.y : params.uv_max.y;
 
-  const float offsets[4][2] = {{left, bottom}, {right, bottom}, {right, top}, {left, top}};
   const float uvs[4][2] = {{u0, v0}, {u1, v0}, {u1, v1}, {u0, v1}};
 
   for (int i = 0; i < 4; ++i) {
-    const float rx = (params.rotation_radians != 0.0f)
-                         ? (px + offsets[i][0] * cos_r - offsets[i][1] * sin_r)
-                         : (px + offsets[i][0]);
-    const float ry = (params.rotation_radians != 0.0f)
-                         ? (py + offsets[i][0] * sin_r + offsets[i][1] * cos_r)
-                         : (py + offsets[i][1]);
-
     s_data.vertex_buffer_cpu.push_back(
-        {{rx, ry},
+        {{corner_x[i], corner_y[i]},
          {params.tint.r, params.tint.g, params.tint.b, params.tint.a},
          {uvs[i][0], uvs[i][1]},
          tex_index});
@@ -520,6 +606,20 @@ void PrimitiveRenderer::DrawTexturedQuad(const engine::math::Vector2& position,
 
   s_data.index_count += 6;
   ++s_data.stats.quad_count;
+}
+
+void PrimitiveRenderer::DrawRegion(const engine::math::Vector2& position,
+                                   const engine::math::Vector2& size, const TextureAtlas& atlas,
+                                   const std::string& region_name, const SpriteDrawParams& params) {
+  const SpriteRegion* region = atlas.GetRegion(region_name);
+  const auto& tex = atlas.GetTexture();
+  if (region == nullptr || !tex) {
+    return;
+  }
+  SpriteDrawParams resolved = params;
+  resolved.uv_min = region->uv_min;
+  resolved.uv_max = region->uv_max;
+  DrawTexturedQuad(position, size, tex, resolved);
 }
 
 const PrimitiveRenderer::Statistics& PrimitiveRenderer::GetStats() {
