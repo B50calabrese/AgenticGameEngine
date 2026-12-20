@@ -1,4 +1,4 @@
-# ADR 0017: ECS-Agnostic Composite Sprites & Developer-First Packing Pipeline
+# ADR 0018: ECS-Agnostic Composite Sprites & Developer-First Packing Pipeline
 
 * **Status**: Accepted
 * **Date**: 2026-12-18
