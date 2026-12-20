@@ -222,7 +222,7 @@ SocketTransform QuerySocketTransformByName(const CompositeSprite& sprite,
 
 * **Build / ADR Impact**:
   * CMake / Makefile: register new `src/engine/renderer/*.cpp` files in `CMakeLists.txt`, add `tests/composite_sprite_test.cpp` in `tests/CMakeLists.txt`, add `cmake/AgenticSpritePipeline.cmake`, and add `make sprite-pipeline-test` in `Makefile`.
-  * ADR: `docs/adr/0017-ecs-agnostic-composite-sprites-and-packing-pipeline.md`.
+  * ADR: `docs/adr/0018-ecs-agnostic-composite-sprites-and-packing-pipeline.md`.
 
 ---
 
@@ -233,7 +233,7 @@ SocketTransform QuerySocketTransformByName(const CompositeSprite& sprite,
   * Optional ECS Adapter: `include/engine/ecs/composite_sprite_component.h`, `include/engine/ecs/render_components.h`, `include/engine/engine.h`
   * Private Engine Sources: `src/engine/renderer/{mini_json.{h,cpp},socket_rig.cpp,visual_catalog.cpp,composite_sprite_renderer.cpp}`, `CMakeLists.txt`
   * Python CLI Toolchain: `tools/sprite_pipeline/{sprite_pack.py,README.md,requirements.txt,pipeline/*.py,tests/test_pipeline.py}`
-  * CMake / Docs / Tests: `cmake/AgenticSpritePipeline.cmake`, `Makefile`, `AGENTS.md`, `docs/README.md`, `docs/adr/0017-*.md`, `docs/adr/README.md`, `docs/guides/composite_sprites_and_packing.md`, `docs/guides/ui_debug_and_tools_guide.md`, `docs/subsystems/renderer.md`, `scripts/check_docs.py`, `tests/CMakeLists.txt`, `tests/composite_sprite_test.cpp`
+  * CMake / Docs / Tests: `cmake/AgenticSpritePipeline.cmake`, `Makefile`, `AGENTS.md`, `docs/README.md`, `docs/adr/0018-*.md`, `docs/adr/README.md`, `docs/guides/composite_sprites_and_packing.md`, `docs/guides/ui_debug_and_tools_guide.md`, `docs/subsystems/renderer.md`, `scripts/check_docs.py`, `tests/CMakeLists.txt`, `tests/composite_sprite_test.cpp`
 * **Verification Outputs**:
   * `make format`: PASS (`clang-format` clean).
   * `make build`: PASS (`-Wall -Wextra -Wpedantic`, zero new warnings).

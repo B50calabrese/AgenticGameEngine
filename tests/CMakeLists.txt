@@ -200,6 +200,11 @@ add_executable(composite_sprite_test
     composite_sprite_test.cpp
 )
 target_link_libraries(composite_sprite_test
+    PRIVATE
+        engine::engine
+        GTest::gtest_main
+)
+
 add_executable(world_rendering_test
     world_rendering_test.cpp
 )
