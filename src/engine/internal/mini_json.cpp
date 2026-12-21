@@ -1,11 +1,11 @@
-#include "engine/renderer/mini_json.h"
+#include "engine/internal/mini_json.h"
 
 #include <cctype>
 #include <cstdlib>
 #include <sstream>
 #include <utility>
 
-namespace engine::renderer::detail {
+namespace engine::internal {
 
 const JsonValue* JsonValue::Find(const std::string& key) const {
   if (type != JsonType::kObject) {
@@ -347,4 +347,4 @@ bool ParseJson(const std::string& text, JsonValue* out_root, std::string* out_er
   return parser.Parse(out_root, out_error);
 }
 
-}  // namespace engine::renderer::detail
+}  // namespace engine::internal

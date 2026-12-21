@@ -8,19 +8,19 @@ This guide walks through how the major subsystems of **AgenticGameEngine** fit t
 
 ## 1. Fixed-Timestep `Application` & `SceneManager` Lifecycle
 
-Subclass `engine::core::Application` ([application.h](../../include/engine/core/application.h)) and enable the built-in `SceneManager` ([scene.h](../../include/engine/core/scene.h)) so physics and animation step deterministically (`OnFixedUpdate`) while rendering runs once per frame (`OnRender`):
+Subclass `engine::app::Application` ([application.h](../../include/engine/core/application.h)) and enable the built-in `SceneManager` ([scene.h](../../include/engine/core/scene.h)) so physics and animation step deterministically (`OnFixedUpdate`) while rendering runs once per frame (`OnRender`):
 
 ```cpp
 #include <engine/engine.h>
 
-class GameApp : public engine::core::Application {
+class GameApp : public engine::app::Application {
  public:
-  explicit GameApp(engine::core::AppConfig config)
-      : engine::core::Application(std::move(config)) {}
+  explicit GameApp(engine::app::AppConfig config)
+      : engine::app::Application(std::move(config)) {}
 
  protected:
   void OnInit() override {
-    engine::core::AssetManager::SetAssetRoot("assets");
+    engine::assets::AssetManager::SetAssetRoot("assets");
     auto& scenes = EnableSceneManager();
     scenes.RegisterScene("play", std::make_unique<GameplayScene>());
     scenes.SwitchTo("play");
@@ -28,13 +28,13 @@ class GameApp : public engine::core::Application {
 };
 
 int main(int argc, char** argv) {
-  engine::core::AppConfig cfg;
+  engine::app::AppConfig cfg;
   cfg.title = "My Game";
   cfg.enable_audio = true;
   cfg.fixed_dt = 1.0f / 60.0f;
   cfg.max_frame_dt = 0.25f;
   cfg.max_fixed_steps_per_frame = 8;
-  cfg.max_frames = engine::core::Application::ParseMaxFrames(argc, argv);
+  cfg.max_frames = engine::app::Application::ParseMaxFrames(argc, argv);
 
   GameApp app(std::move(cfg));
   return app.Run();  // Calls SceneManager::Shutdown() cleanly before GL teardown
@@ -51,12 +51,12 @@ Inside `GameplayScene::OnEnter()`:
    Load pixel art with `TextureFilter::kNearest`, attach `SpriteComponent` with named clips (`idle`, `attack`), and subscribe to `"anim_frame"` / `"anim_finished"` via `registry.Events()`.
 
    ```cpp
-   engine::renderer::TextureSpecification pixel_spec;
-   pixel_spec.filter = engine::renderer::TextureFilter::kNearest;
-   pixel_spec.wrap = engine::renderer::TextureWrap::kClampToEdge;
+   engine::renderer::hal::TextureSpecification pixel_spec;
+   pixel_spec.filter = engine::renderer::hal::TextureFilter::kNearest;
+   pixel_spec.wrap = engine::renderer::hal::TextureWrap::kClampToEdge;
    pixel_spec.generate_mips = false;
 
-   auto sheet = engine::core::AssetManager::GetTexture("textures/hero_sheet.png", pixel_spec);
+   auto sheet = engine::assets::AssetManager::GetTexture("textures/hero_sheet.png", pixel_spec);
    auto hero = registry_.CreateEntity();
    registry_.AddComponent<engine::ecs::TagComponent>(hero, "Hero");
    registry_.AddComponent<engine::ecs::Transform2DComponent>(hero, {160.0f, 160.0f});
@@ -66,7 +66,7 @@ Inside `GameplayScene::OnEnter()`:
    sp.size = {48.0f, 48.0f};
    sp.pivot = {0.5f, 0.5f};
 
-   engine::renderer::SpriteAnimation attack;
+   engine::renderer::sprites::SpriteAnimation attack;
    attack.loop = false;
    attack.next_clip = "idle";
    attack.frames = {
@@ -89,9 +89,9 @@ Inside `GameplayScene::OnEnter()`:
    Load `.lua` tileset metadata safely via `TilesetLoader::LoadFromFile`, build `TileLayer` layers (`ground`, `hazards`, `decor`), and let `TilemapSystem::SyncAllDirtyColliders(registry_)` generate merged `BoxCollider2DComponent` entities:
 
    ```cpp
-   engine::renderer::Tileset tileset;
+   engine::renderer::tilemap::Tileset tileset;
    std::string err;
-   if (engine::renderer::TilesetLoader::LoadFromFile("levels/dungeon_tileset.lua", &tileset, &err)) {
+   if (engine::renderer::tilemap::TilesetLoader::LoadFromFile("levels/dungeon_tileset.lua", &tileset, &err)) {
      auto level = registry_.CreateEntity();
      registry_.AddComponent<engine::ecs::Transform2DComponent>(level);
      auto& tm = registry_.AddComponent<engine::ecs::TilemapComponent>(level);
@@ -117,7 +117,7 @@ engine::ecs::AnimationSystem::Update(registry_, dt);
 engine::ecs::TilemapSystem::SyncAllDirtyColliders(registry_);
 engine::physics::StepPhysics2D(registry_, dt);
 engine::ecs::TransformHierarchySystem::Update(registry_);
-engine::renderer::Camera2DSystem::Update(registry_, dt);
+engine::ecs::Camera2DSystem::Update(registry_, dt);
 registry_.FlushDestroyed();  // Always flush queued destroys outside views
 ```
 
@@ -127,7 +127,7 @@ registry_.FlushDestroyed();  // Always flush queued destroys outside views
 
 Keep off-screen FBO passes cleanly ordered inside `OnRender()` ([lighting_2d.h](../../include/engine/renderer/lighting_2d.h), [post_processor.h](../../include/engine/renderer/post_processor.h)):
 
-1. **Before `PostProcessor::BeginScene()`:** Render `light_renderer_.RenderLightmap(vp, registry_)` (since `RenderLightmap` unbinds to FBO 0 when finished).
+1. **Before `PostProcessor::BeginScene()`:** Render `engine::ecs::Lighting2DSystem::RenderLightmap(light_renderer_, vp, registry_)` (since `RenderLightmap` unbinds to FBO 0 when finished).
 2. **Inside `post_processor_.BeginScene()`:**
    - `PrimitiveRenderer::BeginBatch(vp)` -> draw `TilemapSystem::Render(registry_)` and sorted world sprites -> `PrimitiveRenderer::EndBatch()`.
    - `light_renderer_.CompositeMultiply(viewport_w, viewport_h)` to multiply ambient darkness and additive point lights over the lit scene.
@@ -142,10 +142,10 @@ Keep off-screen FBO passes cleanly ordered inside `OnRender()` ([lighting_2d.h](
 Persist or restore runtime state cleanly via `SceneSerializer`:
 
 ```cpp
-engine::serialization::SceneSerializer::Save("levels/save1.scene", registry_);
+engine::ecs::SceneSerializer::Save("levels/save1.scene", registry_);
 
 engine::ecs::Registry loaded;
-if (engine::serialization::SceneSerializer::Load("levels/save1.scene", loaded)) {
+if (engine::ecs::SceneSerializer::Load("levels/save1.scene", loaded)) {
   engine::ecs::TilemapSystem::SyncAllDirtyColliders(loaded);  // Re-bakes colliders
 }
 ```

@@ -22,6 +22,7 @@ Architecture Decision Records capture important technical and design decisions, 
 * [0016 - Tileset Utilities & Sandboxed Lua Data Loader](0016-tileset-utilities-and-lua-data-loader.md)
 * [0017 - Texture Atlas, Layered Render Queue, and World-Space Materials](0017-texture-atlas-layered-queue-and-world-space-materials.md)
 * [0018 - ECS-Agnostic Composite Sprites & Developer-First Packing Pipeline](0018-ecs-agnostic-composite-sprites-and-packing-pipeline.md)
+* [0019 - Repo-Wide Package Layering, Versioning & Agent Governance](0019-repo-wide-package-layering-versioning-and-governance.md)
 
 ## ADR Workflow
 

@@ -1,7 +1,7 @@
 #include "emberkeep_app.h"
 
+#include "engine/assets/asset_manager.h"
 #include "engine/audio/audio_engine.h"
-#include "engine/core/asset_manager.h"
 #include "engine/input/input.h"
 
 #include <filesystem>
@@ -16,8 +16,8 @@
 
 namespace emberkeep {
 
-EmberkeepApp::EmberkeepApp(engine::core::AppConfig config, bool headless_smoke)
-    : engine::core::Application(std::move(config)) {
+EmberkeepApp::EmberkeepApp(engine::app::AppConfig config, bool headless_smoke)
+    : engine::app::Application(std::move(config)) {
   run_state_.headless_smoke = headless_smoke;
 }
 
@@ -30,18 +30,19 @@ void EmberkeepApp::OnInit() {
   const std::uint32_t h = GetConfig().height;
 
   light_renderer_.Initialize(w, h);
-  light_renderer_.SetAmbientColor(engine::renderer::Color(0.28f, 0.30f, 0.40f, 1.0f));
+  light_renderer_.SetAmbientColor(engine::renderer::draw2d::Color(0.28f, 0.30f, 0.40f, 1.0f));
 
   post_processor_.Initialize(w, h);
-  bloom_pass_ = post_processor_.AddPass(engine::renderer::PostProcessEffect::kBloom, "Bloom");
+  bloom_pass_ =
+      post_processor_.AddPass(engine::renderer::effects::PostProcessEffect::kBloom, "Bloom");
   vignette_pass_ =
-      post_processor_.AddPass(engine::renderer::PostProcessEffect::kVignette, "Vignette");
+      post_processor_.AddPass(engine::renderer::effects::PostProcessEffect::kVignette, "Vignette");
   if (auto* pass = post_processor_.GetPass(vignette_pass_); pass && pass->material) {
     pass->material->SetFloat("u_Intensity", 0.28f);
     pass->material->SetFloat("u_Smoothness", 0.45f);
   }
-  fade_pass_ =
-      post_processor_.AddPass(engine::renderer::PostProcessEffect::kScreenFade, "ScreenFade");
+  fade_pass_ = post_processor_.AddPass(engine::renderer::effects::PostProcessEffect::kScreenFade,
+                                       "ScreenFade");
   post_processor_.SetPassEnabled(fade_pass_, false);
 
   ApplyPrefs();

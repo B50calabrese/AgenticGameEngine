@@ -6,7 +6,7 @@ Practical developer guide covering `Material2D` shaders/hot-reload, `ParticleSys
 
 ## 1. Custom 2D Materials & Shader Hot-Reload (`Material2D`)
 
-`engine::renderer::Material2D` ([include/engine/renderer/material.h](../../include/engine/renderer/material.h)) pairs a GLSL shader with typed uniform overrides (`SetFloat`, `SetFloat2`, `SetColor`, `SetInt`) and integrates seamlessly into `PrimitiveRenderer::SetMaterial()` / `ResetMaterial()`:
+`engine::renderer::draw2d::Material2D` ([include/engine/renderer/material.h](../../include/engine/renderer/material.h)) pairs a GLSL shader with typed uniform overrides (`SetFloat`, `SetFloat2`, `SetColor`, `SetInt`) and integrates seamlessly into `PrimitiveRenderer::SetMaterial()` / `ResetMaterial()`:
 
 * **Built-In Presets (`MaterialPreset`)**:
   * `Default` — standard textured/tinted quad shader
@@ -19,29 +19,29 @@ Practical developer guide covering `Material2D` shaders/hot-reload, `ParticleSys
 
 ```cpp
 // During OnInit():
-auto hit_mat = engine::renderer::Material2D::CreatePreset(
-    engine::renderer::MaterialPreset::HitFlash);
-hit_mat->SetColor("u_FlashColor", engine::renderer::Color::White());
+auto hit_mat = engine::renderer::draw2d::Material2D::CreatePreset(
+    engine::renderer::draw2d::MaterialPreset::HitFlash);
+hit_mat->SetColor("u_FlashColor", engine::renderer::draw2d::Color::White());
 hit_mat->SetFloat("u_FlashAmount", 0.85f);
 
-auto custom_mat = engine::renderer::Material2D::CreateFromFragmentFile(
-    engine::core::AssetManager::ResolvePath("shaders/water.frag"), "Water");
+auto custom_mat = engine::renderer::draw2d::Material2D::CreateFromFragmentFile(
+    engine::assets::AssetManager::ResolvePath("shaders/water.frag"), "Water");
 
 // During OnUpdate(dt):
 custom_mat->ReloadIfModified();
 custom_mat->SetFloat("u_Time", total_time_);
 
 // During OnRender():
-engine::renderer::PrimitiveRenderer::SetMaterial(hit_mat);
-engine::renderer::PrimitiveRenderer::DrawTexturedQuad(pos, size, sprite_tex);
-engine::renderer::PrimitiveRenderer::ResetMaterial();  // Flushes and restores default
+engine::renderer::draw2d::PrimitiveRenderer::SetMaterial(hit_mat);
+engine::renderer::draw2d::PrimitiveRenderer::DrawTexturedQuad(pos, size, sprite_tex);
+engine::renderer::draw2d::PrimitiveRenderer::ResetMaterial();  // Flushes and restores default
 ```
 
 ---
 
 ## 2. Pooled 2D Particles (`ParticleSystem`)
 
-`engine::renderer::ParticleEmitterComponent` and `ParticleSystem` ([include/engine/renderer/particle_system.h](../../include/engine/renderer/particle_system.h)) manage pre-allocated particle pools on entities (respecting `WorldTransform2DComponent` when attached to hierarchies):
+`engine::ecs::ParticleEmitterComponent` and `ParticleSystem` ([include/engine/renderer/particle_system.h](../../include/engine/renderer/particle_system.h)) manage pre-allocated particle pools on entities (respecting `WorldTransform2DComponent` when attached to hierarchies):
 
 * Set `config.emit_rate > 0.0f` for continuous emission, or `0.0f` with `EmitBurst(count)` for impacts/explosions.
 * Step with `ParticleSystem::Update(registry, dt)` and draw inside an active `PrimitiveRenderer` batch via `ParticleSystem::Render(registry)`.
@@ -49,13 +49,13 @@ engine::renderer::PrimitiveRenderer::ResetMaterial();  // Flushes and restores d
 ```cpp
 auto fx = registry_.CreateEntity();
 registry_.AddComponent<engine::ecs::Transform2DComponent>(fx, {320.0f, 240.0f});
-auto& emitter = registry_.AddComponent<engine::renderer::ParticleEmitterComponent>(fx);
+auto& emitter = registry_.AddComponent<engine::ecs::ParticleEmitterComponent>(fx);
 emitter.config.max_particles = 128;
 emitter.config.emit_rate = 0.0f;  // Burst-only
 emitter.config.min_speed = 60.0f;
 emitter.config.max_speed = 180.0f;
-emitter.config.start_color = engine::renderer::Color::Yellow();
-emitter.config.end_color = engine::renderer::Color(1.0f, 0.2f, 0.05f, 0.0f);
+emitter.config.start_color = engine::renderer::draw2d::Color::Yellow();
+emitter.config.end_color = engine::renderer::draw2d::Color(1.0f, 0.2f, 0.05f, 0.0f);
 emitter.EmitBurst(32);
 ```
 
@@ -95,10 +95,10 @@ for (const auto eid : nearby) {
 
 ```cpp
 const auto shoot_sfx = engine::audio::AudioEngine::LoadSound(
-    engine::core::AssetManager::ResolvePath("sfx/shoot.wav"));
+    engine::assets::AssetManager::ResolvePath("sfx/shoot.wav"));
 engine::audio::AudioEngine::PlaySfx(shoot_sfx, /*volume=*/0.85f, /*pitch=*/1.08f);
 engine::audio::AudioEngine::PlayMusic(
-    engine::core::AssetManager::ResolvePath("music/theme.ogg"), /*loop=*/true, /*volume=*/0.4f);
+    engine::assets::AssetManager::ResolvePath("music/theme.ogg"), /*loop=*/true, /*volume=*/0.4f);
 ```
 
 ---

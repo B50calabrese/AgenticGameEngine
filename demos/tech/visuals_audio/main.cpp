@@ -1,5 +1,5 @@
 #include "engine/engine.h"
-#include "engine/renderer/font.h"
+#include "engine/renderer/draw2d/font.h"
 
 #include <algorithm>
 #include <cmath>
@@ -12,10 +12,10 @@
 
 #include "../../common/demo_assets.h"
 
-class M12DemoApp : public engine::core::Application {
+class M12DemoApp : public engine::app::Application {
  public:
-  explicit M12DemoApp(engine::core::AppConfig config)
-      : engine::core::Application(std::move(config)) {}
+  explicit M12DemoApp(engine::app::AppConfig config)
+      : engine::app::Application(std::move(config)) {}
 
  protected:
   void OnInit() override {
@@ -23,9 +23,9 @@ class M12DemoApp : public engine::core::Application {
     attack_sfx_ = engine::audio::AudioEngine::LoadSound("m12_attack_sfx");
     burst_sfx_ = engine::audio::AudioEngine::LoadSound("m12_burst_sfx");
 
-    engine::core::AssetManager::Clear();
-    font_ = engine::core::AssetManager::GetFont(
-        engine::core::AssetManager::ResolvePath("thirdparty/fonts/Quicksand-Regular.ttf"), 17);
+    engine::assets::AssetManager::Clear();
+    font_ = engine::assets::AssetManager::GetFont(
+        engine::assets::AssetManager::ResolvePath("thirdparty/fonts/Quicksand-Regular.ttf"), 17);
 
     using engine::input::Input;
     using engine::input::KeyCode;
@@ -48,22 +48,22 @@ class M12DemoApp : public engine::core::Application {
 
     materials_ = {
         {"1: Default", nullptr},
-        {"2: HitFlash",
-         engine::renderer::Material2D::CreatePreset(engine::renderer::MaterialPreset::HitFlash)},
-        {"3: Outline",
-         engine::renderer::Material2D::CreatePreset(engine::renderer::MaterialPreset::Outline)},
-        {"4: Grayscale",
-         engine::renderer::Material2D::CreatePreset(engine::renderer::MaterialPreset::Grayscale)},
-        {"5: WaveDistort",
-         engine::renderer::Material2D::CreatePreset(engine::renderer::MaterialPreset::WaveDistort)},
+        {"2: HitFlash", engine::renderer::draw2d::Material2D::CreatePreset(
+                            engine::renderer::draw2d::MaterialPreset::HitFlash)},
+        {"3: Outline", engine::renderer::draw2d::Material2D::CreatePreset(
+                           engine::renderer::draw2d::MaterialPreset::Outline)},
+        {"4: Grayscale", engine::renderer::draw2d::Material2D::CreatePreset(
+                             engine::renderer::draw2d::MaterialPreset::Grayscale)},
+        {"5: WaveDistort", engine::renderer::draw2d::Material2D::CreatePreset(
+                               engine::renderer::draw2d::MaterialPreset::WaveDistort)},
     };
 
     tilemap_.tile_size = 32.0f;
     tilemap_.Resize(28, 13, -1);
     tilemap_.solid_tiles.insert(1);
     tilemap_.solid_tiles.insert(2);
-    tilemap_.tile_colors[1] = engine::renderer::Color(0.24f, 0.30f, 0.40f, 1.0f);
-    tilemap_.tile_colors[2] = engine::renderer::Color(0.32f, 0.48f, 0.38f, 1.0f);
+    tilemap_.tile_colors[1] = engine::renderer::draw2d::Color(0.24f, 0.30f, 0.40f, 1.0f);
+    tilemap_.tile_colors[2] = engine::renderer::draw2d::Color(0.32f, 0.48f, 0.38f, 1.0f);
 
     auto place_solid = [&](int x, int y, int id) {
       if (!tilemap_.IsSolid(x, y)) {
@@ -85,7 +85,8 @@ class M12DemoApp : public engine::core::Application {
     for (int x = 16; x <= 22; ++x) {
       place_solid(x, 7, 2);
     }
-    merged_colliders_ = engine::renderer::TilemapSystem::BakeMergedColliders(tilemap_, map_origin_);
+    merged_colliders_ =
+        engine::renderer::tilemap::TilemapSystem::BakeMergedColliders(tilemap_, map_origin_);
 
     hero_ = registry_.CreateEntity();
     registry_.AddComponent<engine::ecs::Transform2DComponent>(
@@ -94,21 +95,21 @@ class M12DemoApp : public engine::core::Application {
     hero_sp.size = {64.0f, 64.0f};
     hero_sp.texture = demo_assets::CreateHeroSpriteSheet();
 
-    engine::renderer::SpriteAnimation idle_clip;
+    engine::renderer::sprites::SpriteAnimation idle_clip;
     idle_clip.frame_count = 4;
     idle_clip.fps = 5.0f;
     idle_clip.loop = true;
     idle_clip.row = 0;
     idle_clip.total_rows = 3;
 
-    engine::renderer::SpriteAnimation run_clip;
+    engine::renderer::sprites::SpriteAnimation run_clip;
     run_clip.frame_count = 4;
     run_clip.fps = 12.0f;
     run_clip.loop = true;
     run_clip.row = 1;
     run_clip.total_rows = 3;
 
-    engine::renderer::SpriteAnimation attack_clip;
+    engine::renderer::sprites::SpriteAnimation attack_clip;
     attack_clip.frame_count = 4;
     attack_clip.fps = 14.0f;
     attack_clip.loop = false;
@@ -130,7 +131,7 @@ class M12DemoApp : public engine::core::Application {
     registry_.AddComponent<engine::ecs::Transform2DComponent>(dust_entity_,
                                                               engine::math::Vector2(32.0f, 6.0f));
     {
-      auto& dust = registry_.AddComponent<engine::renderer::ParticleEmitterComponent>(dust_entity_);
+      auto& dust = registry_.AddComponent<engine::ecs::ParticleEmitterComponent>(dust_entity_);
       dust.config.max_particles = 128;
       dust.config.emit_rate = 0.0f;
       dust.config.min_lifetime = 0.25f;
@@ -139,8 +140,8 @@ class M12DemoApp : public engine::core::Application {
       dust.config.max_speed = 45.0f;
       dust.config.start_size = 7.0f;
       dust.config.end_size = 2.0f;
-      dust.config.start_color = engine::renderer::Color(0.75f, 0.85f, 0.90f, 0.9f);
-      dust.config.end_color = engine::renderer::Color(0.55f, 0.65f, 0.70f, 0.0f);
+      dust.config.start_color = engine::renderer::draw2d::Color(0.75f, 0.85f, 0.90f, 0.9f);
+      dust.config.end_color = engine::renderer::draw2d::Color(0.55f, 0.65f, 0.70f, 0.0f);
     }
     engine::ecs::Hierarchy::SetParent(registry_, dust_entity_, hero_);
 
@@ -148,8 +149,7 @@ class M12DemoApp : public engine::core::Application {
     registry_.AddComponent<engine::ecs::Transform2DComponent>(sparks_entity_,
                                                               engine::math::Vector2(56.0f, 34.0f));
     {
-      auto& sparks =
-          registry_.AddComponent<engine::renderer::ParticleEmitterComponent>(sparks_entity_);
+      auto& sparks = registry_.AddComponent<engine::ecs::ParticleEmitterComponent>(sparks_entity_);
       sparks.config.max_particles = 256;
       sparks.config.emit_rate = 0.0f;
       sparks.config.min_lifetime = 0.25f;
@@ -159,8 +159,8 @@ class M12DemoApp : public engine::core::Application {
       sparks.config.gravity = {0.0f, -260.0f};
       sparks.config.start_size = 9.0f;
       sparks.config.end_size = 2.0f;
-      sparks.config.start_color = engine::renderer::Color(1.0f, 0.92f, 0.35f, 1.0f);
-      sparks.config.end_color = engine::renderer::Color(1.0f, 0.25f, 0.08f, 0.0f);
+      sparks.config.start_color = engine::renderer::draw2d::Color(1.0f, 0.92f, 0.35f, 1.0f);
+      sparks.config.end_color = engine::renderer::draw2d::Color(1.0f, 0.25f, 0.08f, 0.0f);
     }
     engine::ecs::Hierarchy::SetParent(registry_, sparks_entity_, hero_);
   }
@@ -222,9 +222,8 @@ class M12DemoApp : public engine::core::Application {
     const bool moving = (mx != 0.0f || my != 0.0f);
     hero_tf.position.x = std::clamp(hero_tf.position.x + mx * 210.0f * dt, 104.0f, 880.0f);
     hero_tf.position.y = std::clamp(hero_tf.position.y + my * 210.0f * dt, 106.0f, 410.0f);
-    auto& dust = registry_.GetComponent<engine::renderer::ParticleEmitterComponent>(dust_entity_);
-    auto& sparks =
-        registry_.GetComponent<engine::renderer::ParticleEmitterComponent>(sparks_entity_);
+    auto& dust = registry_.GetComponent<engine::ecs::ParticleEmitterComponent>(dust_entity_);
+    auto& sparks = registry_.GetComponent<engine::ecs::ParticleEmitterComponent>(sparks_entity_);
     dust.config.emit_rate = moving ? 26.0f : 0.0f;
 
     const std::string cur_clip = engine::ecs::AnimationSystem::GetCurrentClip(registry_, hero_);
@@ -251,44 +250,45 @@ class M12DemoApp : public engine::core::Application {
 
     engine::ecs::TransformHierarchySystem::Update(registry_);
     engine::ecs::AnimationSystem::Update(registry_, dt);
-    engine::renderer::ParticleSystem::Update(registry_, dt);
+    engine::ecs::ParticleSystem::Update(registry_, dt);
   }
 
   void OnRender(float width, float height) override {
-    engine::renderer::PrimitiveRenderer::ResetStats();
-    engine::renderer::PrimitiveRenderer::BeginBatch(width, height);
+    engine::renderer::draw2d::PrimitiveRenderer::ResetStats();
+    engine::renderer::draw2d::PrimitiveRenderer::BeginBatch(width, height);
 
-    engine::renderer::TilemapSystem::Render(tilemap_, map_origin_);
+    engine::renderer::tilemap::TilemapSystem::Render(tilemap_, map_origin_);
     if (show_colliders_) {
       for (const auto& box : merged_colliders_) {
-        engine::renderer::PrimitiveRenderer::DrawRectOutline(
-            box.x, box.y, box.width, box.height, engine::renderer::Color(0.2f, 0.95f, 0.45f, 0.95f),
-            2.0f);
+        engine::renderer::draw2d::PrimitiveRenderer::DrawRectOutline(
+            box.x, box.y, box.width, box.height,
+            engine::renderer::draw2d::Color(0.2f, 0.95f, 0.45f, 0.95f), 2.0f);
       }
     }
 
-    engine::renderer::PrimitiveRenderer::SetMaterial(materials_[active_mat_idx_].second);
+    engine::renderer::draw2d::PrimitiveRenderer::SetMaterial(materials_[active_mat_idx_].second);
     {
       const auto& wt = registry_.GetComponent<engine::ecs::WorldTransform2DComponent>(hero_);
       const auto& sp = registry_.GetComponent<engine::ecs::SpriteComponent>(hero_);
       engine::math::Vector2 uv_min, uv_max;
       sp.animation.GetFrameUVs(&uv_min, &uv_max);
-      engine::renderer::PrimitiveRenderer::DrawTexturedQuad(
-          wt.position, sp.size, sp.texture, uv_min, uv_max, 0.0f, engine::renderer::Color::White());
+      engine::renderer::draw2d::PrimitiveRenderer::DrawTexturedQuad(
+          wt.position, sp.size, sp.texture, uv_min, uv_max, 0.0f,
+          engine::renderer::draw2d::Color::White());
     }
-    engine::renderer::PrimitiveRenderer::ResetMaterial();
+    engine::renderer::draw2d::PrimitiveRenderer::ResetMaterial();
 
-    engine::renderer::ParticleSystem::Render(registry_);
+    engine::ecs::ParticleSystem::Render(registry_);
 
     if (font_) {
-      const auto white = engine::renderer::Color::White();
-      const auto cyan = engine::renderer::Color(0.35f, 0.92f, 1.0f, 1.0f);
-      const auto amber = engine::renderer::Color(1.0f, 0.80f, 0.32f, 1.0f);
+      const auto white = engine::renderer::draw2d::Color::White();
+      const auto cyan = engine::renderer::draw2d::Color(0.35f, 0.92f, 1.0f, 1.0f);
+      const auto amber = engine::renderer::draw2d::Color(1.0f, 0.80f, 0.32f, 1.0f);
 
       const auto& dust =
-          registry_.GetComponent<engine::renderer::ParticleEmitterComponent>(dust_entity_);
+          registry_.GetComponent<engine::ecs::ParticleEmitterComponent>(dust_entity_);
       const auto& sparks =
-          registry_.GetComponent<engine::renderer::ParticleEmitterComponent>(sparks_entity_);
+          registry_.GetComponent<engine::ecs::ParticleEmitterComponent>(sparks_entity_);
 
       font_->DrawString("Milestone 12: Materials, Particles, Tilemap, Multi-Clip Anim & miniaudio",
                         {20.0f, 608.0f}, cyan);
@@ -319,7 +319,7 @@ class M12DemoApp : public engine::core::Application {
       font_->DrawString(status2, {20.0f, 28.0f}, white);
     }
 
-    engine::renderer::PrimitiveRenderer::EndBatch();
+    engine::renderer::draw2d::PrimitiveRenderer::EndBatch();
   }
 
   void OnShutdown() override {
@@ -334,13 +334,14 @@ class M12DemoApp : public engine::core::Application {
  private:
   engine::audio::SoundHandle attack_sfx_{};
   engine::audio::SoundHandle burst_sfx_{};
-  std::shared_ptr<engine::renderer::Font> font_;
-  std::vector<std::pair<std::string, std::shared_ptr<engine::renderer::Material2D>>> materials_;
+  std::shared_ptr<engine::renderer::draw2d::Font> font_;
+  std::vector<std::pair<std::string, std::shared_ptr<engine::renderer::draw2d::Material2D>>>
+      materials_;
   std::size_t active_mat_idx_ = 0;
-  engine::renderer::TilemapComponent tilemap_;
+  engine::renderer::tilemap::Tilemap tilemap_;
   int raw_solid_tiles_ = 0;
   const engine::math::Vector2 map_origin_{64.0f, 70.0f};
-  std::vector<engine::renderer::TileColliderRect> merged_colliders_;
+  std::vector<engine::renderer::tilemap::TileColliderRect> merged_colliders_;
   engine::ecs::Registry registry_;
   engine::ecs::EntityId hero_ = engine::ecs::kNullEntity;
   engine::ecs::EntityId dust_entity_ = engine::ecs::kNullEntity;
@@ -352,13 +353,13 @@ class M12DemoApp : public engine::core::Application {
 };
 
 int main(int argc, char** argv) {
-  engine::core::AppConfig config;
+  engine::app::AppConfig config;
   config.title = "Agentic Game Engine - Milestone 12 Indie Visuals & Audio Demo";
   config.width = 1024;
   config.height = 640;
   config.enable_audio = true;
-  config.clear_color = engine::renderer::Color(0.06f, 0.08f, 0.12f, 1.0f);
-  config.max_frames = engine::core::Application::ParseMaxFrames(argc, argv);
+  config.clear_color = engine::renderer::draw2d::Color(0.06f, 0.08f, 0.12f, 1.0f);
+  config.max_frames = engine::app::Application::ParseMaxFrames(argc, argv);
 
   M12DemoApp app(std::move(config));
   return app.Run();

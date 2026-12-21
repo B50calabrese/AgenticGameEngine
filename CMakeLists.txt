@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 project(AgenticGameEngine
-    VERSION 0.1.0
+    VERSION 0.2.0
     DESCRIPTION "A modern, lightweight C++ OpenGL game engine designed for 2D+ and submodule embedding"
     LANGUAGES C CXX
 )
@@ -67,9 +67,9 @@ endif()
 # 3. Engine Target Definition
 # -----------------------------------------------------------------------------
 add_library(engine STATIC
+    src/engine/app/application.cpp
+    src/engine/assets/asset_manager.cpp
     src/engine/audio/audio_engine.cpp
-    src/engine/core/application.cpp
-    src/engine/core/asset_manager.cpp
     src/engine/core/clock.cpp
     src/engine/core/log.cpp
     src/engine/core/scene_manager.cpp
@@ -79,26 +79,31 @@ add_library(engine STATIC
     src/engine/debug/dev_console.cpp
     src/engine/debug/stats_overlay.cpp
     src/engine/ecs/animation_system.cpp
+    src/engine/ecs/camera_2d_system.cpp
     src/engine/ecs/entity_events.cpp
     src/engine/ecs/hierarchy.cpp
+    src/engine/ecs/lighting_2d_system.cpp
+    src/engine/ecs/particle_system.cpp
+    src/engine/ecs/scene_serializer.cpp
+    src/engine/ecs/scene_serializer_read.cpp
     src/engine/ecs/tilemap_component.cpp
     src/engine/input/input.cpp
     src/engine/math/astar_2d.cpp
     src/engine/math/matrix4.cpp
     src/engine/math/transform.cpp
     src/engine/physics/physics_2d.cpp
+    src/engine/physics/physics_2d_narrowphase.cpp
+    src/engine/physics/physics_2d_queries.cpp
     src/engine/platform/glfw_window.cpp
-    src/engine/renderer/camera_2d.cpp
     src/engine/renderer/composite_sprite_renderer.cpp
     src/engine/renderer/lighting_2d.cpp
     src/engine/renderer/material.cpp
-    src/engine/renderer/mini_json.cpp
+    src/engine/internal/mini_json.cpp
     src/engine/renderer/opengl_buffer.cpp
     src/engine/renderer/opengl_framebuffer.cpp
     src/engine/renderer/opengl_shader.cpp
     src/engine/renderer/opengl_texture.cpp
     src/engine/renderer/opengl_vertex_array.cpp
-    src/engine/renderer/particle_system.cpp
     src/engine/renderer/post_processor.cpp
     src/engine/renderer/primitive_renderer.cpp
     src/engine/renderer/render_command.cpp
@@ -111,12 +116,14 @@ add_library(engine STATIC
     src/engine/renderer/tilemap.cpp
     src/engine/renderer/tileset.cpp
     src/engine/renderer/tileset_loader.cpp
+    src/engine/renderer/tileset_loader_parse.cpp
     src/engine/renderer/visual_catalog.cpp
+    src/engine/scripting/lua_bindings_events.cpp
+    src/engine/scripting/lua_bindings_world.cpp
     src/engine/scripting/lua_state.cpp
     src/engine/scripting/script_system.cpp
     src/engine/serialization/project_manifest.cpp
     src/engine/serialization/save_state.cpp
-    src/engine/serialization/scene_serializer.cpp
     src/engine/ui/ui_context.cpp
     thirdparty/glad/src/glad.c
 )
@@ -151,11 +158,14 @@ set_source_files_properties(
     src/engine/audio/audio_engine.cpp
     src/engine/renderer/stb_image.cpp
     src/engine/renderer/stb_truetype.cpp
+    src/engine/scripting/lua_bindings_events.cpp
+    src/engine/scripting/lua_bindings_world.cpp
     src/engine/scripting/lua_state.cpp
     src/engine/scripting/script_system.cpp
     src/engine/serialization/project_manifest.cpp
     src/engine/serialization/save_state.cpp
-    src/engine/serialization/scene_serializer.cpp
+    src/engine/ecs/scene_serializer.cpp
+    src/engine/ecs/scene_serializer_read.cpp
     src/engine/ui/ui_context.cpp
     PROPERTIES COMPILE_OPTIONS "-w"
 )

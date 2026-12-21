@@ -10,8 +10,8 @@
 
 namespace action_adventure {
 
-ActionAdventureApp::ActionAdventureApp(engine::core::AppConfig config)
-    : engine::core::Application(std::move(config)) {}
+ActionAdventureApp::ActionAdventureApp(engine::app::AppConfig config)
+    : engine::app::Application(std::move(config)) {}
 
 void ActionAdventureApp::OnInit() {
   assets_.Load();

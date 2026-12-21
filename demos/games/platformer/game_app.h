@@ -7,9 +7,9 @@
 
 namespace platformer {
 
-class PlatformerApp : public engine::core::Application {
+class PlatformerApp : public engine::app::Application {
  public:
-  explicit PlatformerApp(engine::core::AppConfig config);
+  explicit PlatformerApp(engine::app::AppConfig config);
 
  protected:
   void OnInit() override;

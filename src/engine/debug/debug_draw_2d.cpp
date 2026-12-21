@@ -3,8 +3,8 @@
 #include "engine/ecs/components.h"
 #include "engine/ecs/hierarchy.h"
 #include "engine/ecs/tilemap_component.h"
-#include "engine/renderer/primitive_renderer.h"
-#include "engine/renderer/tilemap.h"
+#include "engine/renderer/draw2d/primitive_renderer.h"
+#include "engine/renderer/tilemap/tilemap.h"
 
 #include <algorithm>
 #include <cmath>
@@ -16,7 +16,7 @@ namespace {
 constexpr float kTwoPi = 6.28318530718f;
 
 void EmitCircleLines(const engine::math::Vector2& center, float radius, std::uint32_t segments,
-                     const engine::renderer::Color& color, float line_width) {
+                     const engine::renderer::draw2d::Color& color, float line_width) {
   if (radius <= 0.0f) {
     return;
   }
@@ -27,7 +27,7 @@ void EmitCircleLines(const engine::math::Vector2& center, float radius, std::uin
     const float angle = step * static_cast<float>(i);
     const engine::math::Vector2 next{center.x + std::cos(angle) * radius,
                                      center.y + std::sin(angle) * radius};
-    engine::renderer::PrimitiveRenderer::DrawLine(prev, next, color, line_width);
+    engine::renderer::draw2d::PrimitiveRenderer::DrawLine(prev, next, color, line_width);
     prev = next;
   }
 }
@@ -35,7 +35,7 @@ void EmitCircleLines(const engine::math::Vector2& center, float radius, std::uin
 }  // namespace
 
 void DebugDraw2D::DrawLine(const engine::math::Vector2& start, const engine::math::Vector2& end,
-                           const engine::renderer::Color& color, float line_width) {
+                           const engine::renderer::draw2d::Color& color, float line_width) {
   if (!enabled_) {
     return;
   }
@@ -43,7 +43,7 @@ void DebugDraw2D::DrawLine(const engine::math::Vector2& start, const engine::mat
 }
 
 void DebugDraw2D::DrawBox(float x, float y, float width, float height,
-                          const engine::renderer::Color& color, float line_width) {
+                          const engine::renderer::draw2d::Color& color, float line_width) {
   if (!enabled_) {
     return;
   }
@@ -51,12 +51,12 @@ void DebugDraw2D::DrawBox(float x, float y, float width, float height,
 }
 
 void DebugDraw2D::DrawBox(const engine::math::Vector2& position, const engine::math::Vector2& size,
-                          const engine::renderer::Color& color, float line_width) {
+                          const engine::renderer::draw2d::Color& color, float line_width) {
   DrawBox(position.x, position.y, size.x, size.y, color, line_width);
 }
 
 void DebugDraw2D::DrawCircle(const engine::math::Vector2& center, float radius,
-                             const engine::renderer::Color& color, std::uint32_t segments,
+                             const engine::renderer::draw2d::Color& color, std::uint32_t segments,
                              float line_width) {
   if (!enabled_ || radius <= 0.0f) {
     return;
@@ -82,25 +82,26 @@ void DebugDraw2D::DrawRayHit(const engine::math::Vector2& origin,
       hit.hit
           ? hit.point
           : engine::math::Vector2{origin.x + dir.x * max_distance, origin.y + dir.y * max_distance};
-  DrawLine(origin, end_pt,
-           hit.hit ? engine::renderer::Color::Red() : engine::renderer::Color::Green(), 1.5f);
+  DrawLine(
+      origin, end_pt,
+      hit.hit ? engine::renderer::draw2d::Color::Red() : engine::renderer::draw2d::Color::Green(),
+      1.5f);
   if (hit.hit) {
-    DrawCircle(hit.point, 4.0f, engine::renderer::Color::Yellow(), 12, 1.5f);
+    DrawCircle(hit.point, 4.0f, engine::renderer::draw2d::Color::Yellow(), 12, 1.5f);
     DrawLine(hit.point, {hit.point.x + hit.normal.x * 16.0f, hit.point.y + hit.normal.y * 16.0f},
-             engine::renderer::Color::Cyan(), 1.5f);
+             engine::renderer::draw2d::Color::Cyan(), 1.5f);
   }
 }
 
 void DebugDraw2D::DrawColliders(const engine::ecs::Registry& registry,
-                                const engine::renderer::Color& solid_color,
-                                const engine::renderer::Color& trigger_color) {
+                                const engine::renderer::draw2d::Color& solid_color,
+                                const engine::renderer::draw2d::Color& trigger_color) {
   if (!enabled_) {
     return;
   }
-  auto& mutable_reg = const_cast<engine::ecs::Registry&>(registry);
-  mutable_reg.GetView<engine::ecs::Transform2DComponent, engine::ecs::BoxCollider2DComponent>()
-      .Each([&](engine::ecs::EntityId eid, const engine::ecs::Transform2DComponent& tf,
-                const engine::ecs::BoxCollider2DComponent& bc) {
+  registry.GetView<engine::ecs::Transform2DComponent, engine::ecs::BoxCollider2DComponent>().Each(
+      [&](engine::ecs::EntityId eid, const engine::ecs::Transform2DComponent& tf,
+          const engine::ecs::BoxCollider2DComponent& bc) {
         engine::math::Vector2 base_pos = tf.position;
         if (const auto* wt =
                 registry.TryGetComponent<engine::ecs::WorldTransform2DComponent>(eid)) {
@@ -112,12 +113,11 @@ void DebugDraw2D::DrawColliders(const engine::ecs::Registry& registry,
 }
 
 void DebugDraw2D::DrawTilemapColliders(const engine::ecs::Registry& registry,
-                                       const engine::renderer::Color& color) {
+                                       const engine::renderer::draw2d::Color& color) {
   if (!enabled_) {
     return;
   }
-  auto& mutable_reg = const_cast<engine::ecs::Registry&>(registry);
-  mutable_reg.GetView<engine::ecs::TilemapComponent>().Each(
+  registry.GetView<engine::ecs::TilemapComponent>().Each(
       [&](engine::ecs::EntityId eid, const engine::ecs::TilemapComponent& tm) {
         engine::math::Vector2 origin = tm.offset;
         if (const auto* wt =
@@ -127,16 +127,16 @@ void DebugDraw2D::DrawTilemapColliders(const engine::ecs::Registry& registry,
                        registry.TryGetComponent<engine::ecs::Transform2DComponent>(eid)) {
           origin = tf->position + tm.offset;
         }
-        const auto rects = engine::renderer::BakeTilemapColliders(tm.map, origin);
+        const auto rects = engine::renderer::tilemap::BakeTilemapColliders(tm.map, origin);
         for (const auto& rect : rects) {
           DrawBox(rect.x, rect.y, rect.width, rect.height, color, 1.5f);
         }
       });
 }
 
-void DebugDraw2D::DrawCameraBounds(const engine::renderer::Camera2DComponent& cam,
-                                   const engine::renderer::Color& deadzone_color,
-                                   const engine::renderer::Color& bounds_color) {
+void DebugDraw2D::DrawCameraBounds(const engine::ecs::Camera2DComponent& cam,
+                                   const engine::renderer::draw2d::Color& deadzone_color,
+                                   const engine::renderer::draw2d::Color& bounds_color) {
   if (!enabled_) {
     return;
   }
@@ -163,11 +163,12 @@ void DebugDraw2D::FlushInActiveBatch() {
   for (const auto& cmd : commands_) {
     switch (cmd.type) {
       case CommandType::kLine:
-        engine::renderer::PrimitiveRenderer::DrawLine(cmd.a, cmd.b, cmd.color, cmd.line_width);
+        engine::renderer::draw2d::PrimitiveRenderer::DrawLine(cmd.a, cmd.b, cmd.color,
+                                                              cmd.line_width);
         break;
       case CommandType::kBox:
-        engine::renderer::PrimitiveRenderer::DrawRectOutline(cmd.a.x, cmd.a.y, cmd.b.x, cmd.b.y,
-                                                             cmd.color, cmd.line_width);
+        engine::renderer::draw2d::PrimitiveRenderer::DrawRectOutline(
+            cmd.a.x, cmd.a.y, cmd.b.x, cmd.b.y, cmd.color, cmd.line_width);
         break;
       case CommandType::kCircle:
         EmitCircleLines(cmd.a, cmd.radius, cmd.segments, cmd.color, cmd.line_width);
@@ -182,9 +183,9 @@ void DebugDraw2D::Flush(const engine::math::Matrix4& view_projection) {
     commands_.clear();
     return;
   }
-  engine::renderer::PrimitiveRenderer::BeginBatch(view_projection);
+  engine::renderer::draw2d::PrimitiveRenderer::BeginBatch(view_projection);
   FlushInActiveBatch();
-  engine::renderer::PrimitiveRenderer::EndBatch();
+  engine::renderer::draw2d::PrimitiveRenderer::EndBatch();
 }
 
 }  // namespace engine::debug

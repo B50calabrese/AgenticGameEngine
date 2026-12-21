@@ -1,8 +1,8 @@
 #include "emberkeep_assets.h"
 
-#include "engine/core/asset_manager.h"
+#include "engine/assets/asset_manager.h"
 #include "engine/core/log.h"
-#include "engine/renderer/tileset_loader.h"
+#include "engine/renderer/tilemap/tileset_loader.h"
 
 #include <cstdint>
 #include <filesystem>
@@ -12,18 +12,19 @@ namespace emberkeep {
 
 namespace {
 
-std::shared_ptr<engine::renderer::Texture2D> LoadNearestTextureOrFallback(
-    const std::string& rel_path, const std::shared_ptr<engine::renderer::Texture2D>& fallback) {
-  const std::string resolved = engine::core::AssetManager::ResolvePath(rel_path);
+std::shared_ptr<engine::renderer::hal::Texture2D> LoadNearestTextureOrFallback(
+    const std::string& rel_path,
+    const std::shared_ptr<engine::renderer::hal::Texture2D>& fallback) {
+  const std::string resolved = engine::assets::AssetManager::ResolvePath(rel_path);
   if (!std::filesystem::exists(resolved)) {
     ENGINE_LOG_WARN("[Emberkeep] Asset missing, using procedural fallback for: " + rel_path);
     return fallback;
   }
-  engine::renderer::TextureSpecification spec;
-  spec.filter = engine::renderer::TextureFilter::kNearest;
-  spec.wrap = engine::renderer::TextureWrap::kClampToEdge;
+  engine::renderer::hal::TextureSpecification spec;
+  spec.filter = engine::renderer::hal::TextureFilter::kNearest;
+  spec.wrap = engine::renderer::hal::TextureWrap::kClampToEdge;
   spec.generate_mips = false;
-  auto tex = engine::core::AssetManager::GetTexture(rel_path, spec);
+  auto tex = engine::assets::AssetManager::GetTexture(rel_path, spec);
   return (tex && tex->IsLoaded()) ? tex : fallback;
 }
 
@@ -46,10 +47,10 @@ void EmberkeepAssets::CellUv(int col, int row, int total_cols, int total_rows,
   }
 }
 
-engine::renderer::SpriteAnimation EmberkeepAssets::MakeRowClip(
+engine::renderer::sprites::SpriteAnimation EmberkeepAssets::MakeRowClip(
     int start_col, int row, int frame_count, int total_cols, int total_rows, float fps, bool loop,
     const std::string& next_clip, const std::unordered_map<int, std::string>& events) {
-  engine::renderer::SpriteAnimation anim;
+  engine::renderer::sprites::SpriteAnimation anim;
   anim.frame_count = frame_count;
   anim.fps = fps;
   anim.loop = loop;
@@ -59,7 +60,7 @@ engine::renderer::SpriteAnimation EmberkeepAssets::MakeRowClip(
   anim.frames.reserve(static_cast<std::size_t>(frame_count));
 
   for (int i = 0; i < frame_count; ++i) {
-    engine::renderer::SpriteFrame f;
+    engine::renderer::sprites::SpriteFrame f;
     CellUv(start_col + i, row, total_cols, total_rows, &f.uv_min, &f.uv_max);
     f.duration = fps > 0.0f ? (1.0f / fps) : 0.125f;
     auto ev_it = events.find(i);
@@ -73,15 +74,15 @@ engine::renderer::SpriteAnimation EmberkeepAssets::MakeRowClip(
 
 void EmberkeepAssets::Load() {
   // Set asset root so Emberkeep relative asset paths resolve cleanly from repo root or build dir
-  const std::string root_dir = engine::core::AssetManager::ResolvePath("demos/games/emberkeep");
-  engine::core::AssetManager::SetAssetRoot(root_dir);
+  const std::string root_dir = engine::assets::AssetManager::ResolvePath("demos/games/emberkeep");
+  engine::assets::AssetManager::SetAssetRoot(root_dir);
 
-  engine::renderer::TextureSpecification fallback_spec;
+  engine::renderer::hal::TextureSpecification fallback_spec;
   fallback_spec.width = 1;
   fallback_spec.height = 1;
-  fallback_spec.filter = engine::renderer::TextureFilter::kNearest;
+  fallback_spec.filter = engine::renderer::hal::TextureFilter::kNearest;
   fallback_spec.generate_mips = false;
-  fallback_tex = engine::renderer::Texture2D::Create(fallback_spec);
+  fallback_tex = engine::renderer::hal::Texture2D::Create(fallback_spec);
   if (fallback_tex) {
     const std::uint32_t white = 0xFFFFFFFFu;
     fallback_tex->SetData(&white, sizeof(white));
@@ -94,12 +95,12 @@ void EmberkeepAssets::Load() {
 
   // Pre-register nearest-neighbor dungeon tileset before TilesetLoader resolves it
   if (tiles_tex && tiles_tex != fallback_tex) {
-    engine::core::AssetManager::RegisterTexture("assets/packed/dungeon_tiles.png", tiles_tex);
+    engine::assets::AssetManager::RegisterTexture("assets/packed/dungeon_tiles.png", tiles_tex);
   }
 
   std::string ts_err;
-  if (!engine::renderer::TilesetLoader::LoadFromFile("assets/emberkeep_tileset.lua", &tileset,
-                                                     &ts_err)) {
+  if (!engine::renderer::tilemap::TilesetLoader::LoadFromFile("assets/emberkeep_tileset.lua",
+                                                              &tileset, &ts_err)) {
     ENGINE_LOG_WARN("[Emberkeep] TilesetLoader warning: " + ts_err);
     tileset.tile_size = 32.0f;
     tileset.columns = 8;
@@ -111,27 +112,28 @@ void EmberkeepAssets::Load() {
     tileset.texture.reset();
   }
 
-  ui_font = engine::core::AssetManager::GetFont("thirdparty/fonts/Quicksand-Regular.ttf", 16);
+  ui_font = engine::assets::AssetManager::GetFont("thirdparty/fonts/Quicksand-Regular.ttf", 16);
   if (!ui_font) {
     ui_font =
-        engine::core::AssetManager::GetFont("../../thirdparty/fonts/Quicksand-Regular.ttf", 16);
+        engine::assets::AssetManager::GetFont("../../thirdparty/fonts/Quicksand-Regular.ttf", 16);
   }
-  title_font = engine::core::AssetManager::GetFont("thirdparty/fonts/Quicksand-Regular.ttf", 28);
+  title_font = engine::assets::AssetManager::GetFont("thirdparty/fonts/Quicksand-Regular.ttf", 28);
   if (!title_font) {
     title_font =
-        engine::core::AssetManager::GetFont("../../thirdparty/fonts/Quicksand-Regular.ttf", 28);
+        engine::assets::AssetManager::GetFont("../../thirdparty/fonts/Quicksand-Regular.ttf", 28);
   }
 
-  hit_flash_mat =
-      engine::renderer::Material2D::CreatePreset(engine::renderer::MaterialPreset::HitFlash);
+  hit_flash_mat = engine::renderer::draw2d::Material2D::CreatePreset(
+      engine::renderer::draw2d::MaterialPreset::HitFlash);
   if (hit_flash_mat) {
-    hit_flash_mat->SetColor("u_FlashColor", engine::renderer::Color::White());
+    hit_flash_mat->SetColor("u_FlashColor", engine::renderer::draw2d::Color::White());
     hit_flash_mat->SetFloat("u_FlashAmount", 0.85f);
   }
-  dissolve_mat =
-      engine::renderer::Material2D::CreatePreset(engine::renderer::MaterialPreset::Dissolve);
+  dissolve_mat = engine::renderer::draw2d::Material2D::CreatePreset(
+      engine::renderer::draw2d::MaterialPreset::Dissolve);
   if (dissolve_mat) {
-    dissolve_mat->SetColor("u_EdgeColor", engine::renderer::Color(1.0f, 0.45f, 0.12f, 1.0f));
+    dissolve_mat->SetColor("u_EdgeColor",
+                           engine::renderer::draw2d::Color(1.0f, 0.45f, 0.12f, 1.0f));
     dissolve_mat->SetFloat("u_Threshold", 0.5f);
   }
 

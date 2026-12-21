@@ -10,6 +10,11 @@ void Log::Initialize() {
   s_level_ = LogLevel::kInfo;
 }
 
+void Log::Reset() {
+  s_level_ = LogLevel::kInfo;
+  s_sink_ = nullptr;
+}
+
 void Log::SetLevel(LogLevel level) {
   s_level_ = level;
 }

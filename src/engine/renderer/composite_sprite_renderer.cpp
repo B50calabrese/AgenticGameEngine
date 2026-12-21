@@ -1,12 +1,12 @@
-#include "engine/renderer/composite_sprite_renderer.h"
+#include "engine/renderer/sprites/composite_sprite_renderer.h"
 
-#include "engine/renderer/primitive_renderer.h"
+#include "engine/renderer/draw2d/primitive_renderer.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
 
-namespace engine::renderer {
+namespace engine::renderer::sprites {
 
 namespace {
 
@@ -205,9 +205,10 @@ std::size_t BuildCompositeDrawList(const CompositeSprite& sprite, const RigRegis
   return appended;
 }
 
-void SubmitCompositeQuads(const std::vector<CompositeQuad>& quads, RenderQueue* queue) {
+void SubmitCompositeQuads(const std::vector<CompositeQuad>& quads,
+                          engine::renderer::draw2d::RenderQueue* queue) {
   for (const auto& q : quads) {
-    SpriteDrawParams params;
+    engine::renderer::draw2d::SpriteDrawParams params;
     params.uv_min = q.uv_min;
     params.uv_max = q.uv_max;
     params.pivot = q.pivot;
@@ -221,7 +222,8 @@ void SubmitCompositeQuads(const std::vector<CompositeQuad>& quads, RenderQueue* 
       queue->SubmitTexturedQuad(q.position, q.size, q.texture, params,
                                 UnpackDepthForQueue(q.sort_key));
     } else {
-      PrimitiveRenderer::DrawTexturedQuad(q.position, q.size, q.texture, params);
+      engine::renderer::draw2d::PrimitiveRenderer::DrawTexturedQuad(q.position, q.size, q.texture,
+                                                                    params);
     }
   }
 }
@@ -229,7 +231,7 @@ void SubmitCompositeQuads(const std::vector<CompositeQuad>& quads, RenderQueue* 
 void SubmitCompositeSprite(const CompositeSprite& sprite, const RigRegistry& rigs,
                            const VisualCatalog& catalog, const engine::math::Vector2& origin_pos,
                            float depth, float scale, std::vector<CompositeQuad>* scratch_quads,
-                           RenderQueue* queue) {
+                           engine::renderer::draw2d::RenderQueue* queue) {
   if (scratch_quads == nullptr) {
     return;
   }
@@ -280,4 +282,4 @@ SocketTransform QuerySocketTransformByName(const CompositeSprite& sprite, const 
   return QuerySocketTransform(sprite, rigs, socket_id, origin_pos, scale);
 }
 
-}  // namespace engine::renderer
+}  // namespace engine::renderer::sprites

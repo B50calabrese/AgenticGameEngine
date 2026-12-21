@@ -4,7 +4,7 @@ namespace engine {
 
 namespace {
 constexpr std::uint32_t kVersionMajor = 0;
-constexpr std::uint32_t kVersionMinor = 1;
+constexpr std::uint32_t kVersionMinor = 2;
 constexpr std::uint32_t kVersionPatch = 0;
 }  // namespace
 

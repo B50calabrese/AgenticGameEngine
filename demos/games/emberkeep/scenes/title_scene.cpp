@@ -1,8 +1,8 @@
 #include "scenes/title_scene.h"
 
 #include "engine/input/input.h"
-#include "engine/renderer/primitive_renderer.h"
-#include "engine/renderer/render_command.h"
+#include "engine/renderer/draw2d/primitive_renderer.h"
+#include "engine/renderer/hal/render_command.h"
 #include "engine/ui/rect.h"
 
 #include "emberkeep_app.h"
@@ -36,15 +36,15 @@ void TitleScene::OnRender() {
   const float w = app_->ViewportWidth();
   const float h = app_->ViewportHeight();
 
-  engine::renderer::RenderCommand::SetClearColor(
-      engine::renderer::Color(0.05f, 0.05f, 0.08f, 1.0f));
-  engine::renderer::RenderCommand::Clear();
+  engine::renderer::hal::RenderCommand::SetClearColor(
+      engine::renderer::draw2d::Color(0.05f, 0.05f, 0.08f, 1.0f));
+  engine::renderer::hal::RenderCommand::Clear();
 
   auto& ui = app_->Ui();
   const auto& assets = app_->Assets();
   auto& prefs = app_->Prefs();
 
-  engine::renderer::PrimitiveRenderer::BeginBatch(w, h, false);
+  engine::renderer::draw2d::PrimitiveRenderer::BeginBatch(w, h, false);
   ui.BeginFrame(h);
 
   const engine::ui::Rect screen{0.0f, 0.0f, w, h};
@@ -53,16 +53,16 @@ void TitleScene::OnRender() {
 
   if (assets.vfx_ui_tex) {
     ui.NineSlicePanel(card, assets.vfx_ui_tex, {8.0f, 8.0f, 8.0f, 8.0f},
-                      engine::renderer::Color(0.24f, 0.20f, 0.18f, 0.96f));
+                      engine::renderer::draw2d::Color(0.24f, 0.20f, 0.18f, 0.96f));
   } else {
-    ui.Panel(card, engine::renderer::Color(0.11f, 0.12f, 0.16f, 0.95f),
-             engine::renderer::Color(0.85f, 0.58f, 0.22f, 1.0f), 2.0f);
+    ui.Panel(card, engine::renderer::draw2d::Color(0.11f, 0.12f, 0.16f, 0.95f),
+             engine::renderer::draw2d::Color(0.85f, 0.58f, 0.22f, 1.0f), 2.0f);
   }
 
   ui.Label("EMBERKEEP", {card.x + 170.0f, card.y + card.height - 54.0f}, assets.title_font,
-           engine::renderer::Color(1.0f, 0.78f, 0.34f, 1.0f));
+           engine::renderer::draw2d::Color(1.0f, 0.78f, 0.34f, 1.0f));
   ui.Label("Lantern-Lit Action Roguelike Showcase", {card.x + 115.0f, card.y + card.height - 84.0f},
-           assets.ui_font, engine::renderer::Color(0.76f, 0.78f, 0.84f, 1.0f));
+           assets.ui_font, engine::renderer::draw2d::Color(0.76f, 0.78f, 0.84f, 1.0f));
 
   const engine::ui::Rect name_box{card.x + 40.0f, card.y + card.height - 140.0f, 440.0f, 36.0f};
   ui.Label("Keeper Name:", {name_box.x, name_box.y + 42.0f}, assets.ui_font);
@@ -103,10 +103,10 @@ void TitleScene::OnRender() {
       "Controls: WASD Move | J Sword | K Sunbeam | L Orb | F Nova | Space Dash | Tab Flame | Q "
       "Shield",
       {card.x + 14.0f, card.y + 22.0f}, assets.ui_font,
-      engine::renderer::Color(0.68f, 0.72f, 0.78f, 1.0f));
+      engine::renderer::draw2d::Color(0.68f, 0.72f, 0.78f, 1.0f));
 
   ui.EndFrame();
-  engine::renderer::PrimitiveRenderer::EndBatch();
+  engine::renderer::draw2d::PrimitiveRenderer::EndBatch();
 
   if (start_run) {
     app_->SavePrefs();

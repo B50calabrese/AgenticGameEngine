@@ -1,19 +1,20 @@
-#include "engine/renderer/texture_atlas.h"
+#include "engine/renderer/sprites/texture_atlas.h"
 
 #include <algorithm>
 #include <utility>
 
-namespace engine::renderer {
+namespace engine::renderer::sprites {
 
-TextureAtlas::TextureAtlas(std::shared_ptr<Texture2D> texture) : texture_(std::move(texture)) {
+TextureAtlas::TextureAtlas(std::shared_ptr<engine::renderer::hal::Texture2D> texture)
+    : texture_(std::move(texture)) {
   if (texture_) {
     texture_width_ = texture_->GetWidth();
     texture_height_ = texture_->GetHeight();
   }
 }
 
-TextureAtlas::TextureAtlas(std::shared_ptr<Texture2D> texture, std::uint32_t texture_width,
-                           std::uint32_t texture_height)
+TextureAtlas::TextureAtlas(std::shared_ptr<engine::renderer::hal::Texture2D> texture,
+                           std::uint32_t texture_width, std::uint32_t texture_height)
     : texture_(std::move(texture)), texture_width_(texture_width), texture_height_(texture_height) {
   if (texture_width_ == 0 && texture_) {
     texture_width_ = texture_->GetWidth();
@@ -23,7 +24,7 @@ TextureAtlas::TextureAtlas(std::shared_ptr<Texture2D> texture, std::uint32_t tex
   }
 }
 
-void TextureAtlas::SetTexture(std::shared_ptr<Texture2D> texture) {
+void TextureAtlas::SetTexture(std::shared_ptr<engine::renderer::hal::Texture2D> texture) {
   texture_ = std::move(texture);
   if (texture_) {
     if (texture_width_ == 0) {
@@ -120,4 +121,4 @@ void TextureAtlas::Clear() {
   regions_.clear();
 }
 
-}  // namespace engine::renderer
+}  // namespace engine::renderer::sprites

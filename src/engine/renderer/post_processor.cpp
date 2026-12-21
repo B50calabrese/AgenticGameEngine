@@ -1,13 +1,13 @@
-#include "engine/renderer/post_processor.h"
+#include "engine/renderer/effects/post_processor.h"
 
-#include "engine/renderer/primitive_renderer.h"
-#include "engine/renderer/render_command.h"
-#include "engine/renderer/shader.h"
+#include "engine/renderer/draw2d/primitive_renderer.h"
+#include "engine/renderer/hal/render_command.h"
+#include "engine/renderer/hal/shader.h"
 
 #include <sstream>
 #include <utility>
 
-namespace engine::renderer {
+namespace engine::renderer::effects {
 
 namespace {
 
@@ -187,31 +187,33 @@ std::string BuildEffectFragmentSource(PostProcessEffect effect) {
   return ss.str();
 }
 
-void DrawFullscreenTexture(const std::shared_ptr<Texture2D>& texture, float width, float height,
-                           const std::shared_ptr<Material2D>& material) {
-  PrimitiveRenderer::BeginBatch(width, height, false);
+void DrawFullscreenTexture(const std::shared_ptr<engine::renderer::hal::Texture2D>& texture,
+                           float width, float height,
+                           const std::shared_ptr<engine::renderer::draw2d::Material2D>& material) {
+  engine::renderer::draw2d::PrimitiveRenderer::BeginBatch(width, height, false);
   if (material) {
-    PrimitiveRenderer::SetMaterial(material);
+    engine::renderer::draw2d::PrimitiveRenderer::SetMaterial(material);
   }
-  PrimitiveRenderer::DrawTexturedQuad({0.0f, 0.0f}, {width, height}, texture, Color::White());
-  PrimitiveRenderer::EndBatch();
+  engine::renderer::draw2d::PrimitiveRenderer::DrawTexturedQuad(
+      {0.0f, 0.0f}, {width, height}, texture, engine::renderer::draw2d::Color::White());
+  engine::renderer::draw2d::PrimitiveRenderer::EndBatch();
   if (material) {
-    PrimitiveRenderer::ResetMaterial();
+    engine::renderer::draw2d::PrimitiveRenderer::ResetMaterial();
   }
 }
 
 }  // namespace
 
 bool PostProcessor::Initialize(std::uint32_t width, std::uint32_t height) {
-  if (!RenderCommand::IsInitialized() || width == 0 || height == 0) {
+  if (!engine::renderer::hal::RenderCommand::IsInitialized() || width == 0 || height == 0) {
     return false;
   }
 
-  FramebufferSpecification spec;
+  engine::renderer::hal::FramebufferSpecification spec;
   spec.width = width;
   spec.height = height;
-  ping_fbo_ = Framebuffer::Create(spec);
-  pong_fbo_ = Framebuffer::Create(spec);
+  ping_fbo_ = engine::renderer::hal::Framebuffer::Create(spec);
+  pong_fbo_ = engine::renderer::hal::Framebuffer::Create(spec);
   if (!ping_fbo_ || !ping_fbo_->IsComplete() || !pong_fbo_ || !pong_fbo_->IsComplete()) {
     Shutdown();
     return false;
@@ -253,8 +255,8 @@ std::size_t PostProcessor::AddPass(PostProcessEffect effect, const std::string& 
   return passes_.size() - 1;
 }
 
-std::size_t PostProcessor::AddCustomPass(std::shared_ptr<Material2D> material,
-                                         const std::string& name) {
+std::size_t PostProcessor::AddCustomPass(
+    std::shared_ptr<engine::renderer::draw2d::Material2D> material, const std::string& name) {
   PostProcessPass pass;
   pass.name = name;
   pass.material = std::move(material);
@@ -294,8 +296,9 @@ void PostProcessor::BeginScene() {
     return;
   }
   ping_fbo_->Bind();
-  RenderCommand::SetClearColor(Color(0.0f, 0.0f, 0.0f, 1.0f));
-  RenderCommand::Clear();
+  engine::renderer::hal::RenderCommand::SetClearColor(
+      engine::renderer::draw2d::Color(0.0f, 0.0f, 0.0f, 1.0f));
+  engine::renderer::hal::RenderCommand::Clear();
 }
 
 void PostProcessor::EndSceneAndPresent(std::uint32_t target_width, std::uint32_t target_height) {
@@ -316,17 +319,18 @@ void PostProcessor::EndSceneAndPresent(std::uint32_t target_width, std::uint32_t
   const float out_h = static_cast<float>(target_height);
 
   if (active_indices_.empty()) {
-    RenderCommand::SetViewport(0, 0, target_width, target_height);
-    RenderCommand::SetClearColor(Color(0.0f, 0.0f, 0.0f, 1.0f));
-    RenderCommand::Clear();
-    RenderCommand::SetBlendMode(BlendMode::kNone);
+    engine::renderer::hal::RenderCommand::SetViewport(0, 0, target_width, target_height);
+    engine::renderer::hal::RenderCommand::SetClearColor(
+        engine::renderer::draw2d::Color(0.0f, 0.0f, 0.0f, 1.0f));
+    engine::renderer::hal::RenderCommand::Clear();
+    engine::renderer::hal::RenderCommand::SetBlendMode(engine::renderer::hal::BlendMode::kNone);
     DrawFullscreenTexture(ping_fbo_->GetColorAttachmentTexture(), out_w, out_h, nullptr);
-    RenderCommand::SetBlendMode(BlendMode::kAlpha);
+    engine::renderer::hal::RenderCommand::SetBlendMode(engine::renderer::hal::BlendMode::kAlpha);
     return;
   }
 
-  std::shared_ptr<Framebuffer> read_fbo = ping_fbo_;
-  std::shared_ptr<Framebuffer> write_fbo = pong_fbo_;
+  std::shared_ptr<engine::renderer::hal::Framebuffer> read_fbo = ping_fbo_;
+  std::shared_ptr<engine::renderer::hal::Framebuffer> write_fbo = pong_fbo_;
 
   for (std::size_t i = 0; i < active_indices_.size(); ++i) {
     const auto& pass = passes_[active_indices_[i]];
@@ -335,22 +339,24 @@ void PostProcessor::EndSceneAndPresent(std::uint32_t target_width, std::uint32_t
     if (!is_last) {
       const auto& write_spec = write_fbo->GetSpecification();
       write_fbo->Bind();
-      RenderCommand::SetClearColor(Color(0.0f, 0.0f, 0.0f, 1.0f));
-      RenderCommand::Clear();
-      RenderCommand::SetBlendMode(BlendMode::kNone);
+      engine::renderer::hal::RenderCommand::SetClearColor(
+          engine::renderer::draw2d::Color(0.0f, 0.0f, 0.0f, 1.0f));
+      engine::renderer::hal::RenderCommand::Clear();
+      engine::renderer::hal::RenderCommand::SetBlendMode(engine::renderer::hal::BlendMode::kNone);
       DrawFullscreenTexture(read_fbo->GetColorAttachmentTexture(),
                             static_cast<float>(write_spec.width),
                             static_cast<float>(write_spec.height), pass.material);
-      RenderCommand::SetBlendMode(BlendMode::kAlpha);
+      engine::renderer::hal::RenderCommand::SetBlendMode(engine::renderer::hal::BlendMode::kAlpha);
       write_fbo->Unbind();
       std::swap(read_fbo, write_fbo);
     } else {
-      RenderCommand::SetViewport(0, 0, target_width, target_height);
-      RenderCommand::SetClearColor(Color(0.0f, 0.0f, 0.0f, 1.0f));
-      RenderCommand::Clear();
-      RenderCommand::SetBlendMode(BlendMode::kNone);
+      engine::renderer::hal::RenderCommand::SetViewport(0, 0, target_width, target_height);
+      engine::renderer::hal::RenderCommand::SetClearColor(
+          engine::renderer::draw2d::Color(0.0f, 0.0f, 0.0f, 1.0f));
+      engine::renderer::hal::RenderCommand::Clear();
+      engine::renderer::hal::RenderCommand::SetBlendMode(engine::renderer::hal::BlendMode::kNone);
       DrawFullscreenTexture(read_fbo->GetColorAttachmentTexture(), out_w, out_h, pass.material);
-      RenderCommand::SetBlendMode(BlendMode::kAlpha);
+      engine::renderer::hal::RenderCommand::SetBlendMode(engine::renderer::hal::BlendMode::kAlpha);
     }
   }
 }
@@ -360,19 +366,21 @@ bool PostProcessor::IsInitialized() const {
          pong_fbo_->IsComplete();
 }
 
-std::shared_ptr<Material2D> PostProcessor::CreateEffectMaterial(PostProcessEffect effect) {
+std::shared_ptr<engine::renderer::draw2d::Material2D> PostProcessor::CreateEffectMaterial(
+    PostProcessEffect effect) {
   const std::string name = DefaultEffectName(effect);
-  std::shared_ptr<Shader> shader;
-  if (RenderCommand::IsInitialized()) {
-    shader = Shader::Create(name, kPostVertexShaderSrc, BuildEffectFragmentSource(effect));
+  std::shared_ptr<engine::renderer::hal::Shader> shader;
+  if (engine::renderer::hal::RenderCommand::IsInitialized()) {
+    shader = engine::renderer::hal::Shader::Create(name, kPostVertexShaderSrc,
+                                                   BuildEffectFragmentSource(effect));
   }
-  auto mat = std::make_shared<Material2D>(std::move(shader), name);
+  auto mat = std::make_shared<engine::renderer::draw2d::Material2D>(std::move(shader), name);
 
   switch (effect) {
     case PostProcessEffect::kVignette:
       mat->SetFloat("u_Intensity", 0.45f);
       mat->SetFloat("u_Smoothness", 0.45f);
-      mat->SetColor("u_VignetteColor", Color::Black());
+      mat->SetColor("u_VignetteColor", engine::renderer::draw2d::Color::Black());
       break;
     case PostProcessEffect::kBloom:
       mat->SetFloat("u_Threshold", 0.65f);
@@ -389,18 +397,18 @@ std::shared_ptr<Material2D> PostProcessor::CreateEffectMaterial(PostProcessEffec
       break;
     case PostProcessEffect::kScreenFade:
       mat->SetFloat("u_Progress", 0.0f);
-      mat->SetColor("u_FadeColor", Color::Black());
+      mat->SetColor("u_FadeColor", engine::renderer::draw2d::Color::Black());
       break;
     case PostProcessEffect::kColorGrade:
     default:
       mat->SetFloat("u_Brightness", 0.0f);
       mat->SetFloat("u_Contrast", 1.0f);
       mat->SetFloat("u_Saturation", 1.0f);
-      mat->SetColor("u_Tint", Color::White());
+      mat->SetColor("u_Tint", engine::renderer::draw2d::Color::White());
       break;
   }
 
   return mat;
 }
 
-}  // namespace engine::renderer
+}  // namespace engine::renderer::effects

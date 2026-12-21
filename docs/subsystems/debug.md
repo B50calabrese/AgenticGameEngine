@@ -24,7 +24,7 @@ The **Debug** subsystem provides an in-engine command console (`DevConsole`) and
 | `Update` | `void Update()` | Processes keyboard input when open. |
 | `SetInputBuffer` / `GetInputBuffer` | `void SetInputBuffer(const std::string& text)`, `const std::string& GetInputBuffer() const` | Reads or sets the interactive command input buffer. |
 | `GetOutputLog` / `ClearLog` | `const std::vector<std::string>& GetOutputLog() const`, `void ClearLog()` | Inspects or clears logged command output lines. |
-| `Render` | `void Render(float viewport_width, float viewport_height, const std::shared_ptr<engine::renderer::Font>& font) const` | Draws the console panel and log inside an active `PrimitiveRenderer::BeginBatch` frame. |
+| `Render` | `void Render(float viewport_width, float viewport_height, const std::shared_ptr<engine::renderer::draw2d::Font>& font) const` | Draws the console panel and log inside an active `PrimitiveRenderer::BeginBatch` frame. |
 
 ### B. Frame & Render Stats Overlay (`include/engine/debug/stats_overlay.h`)
 
@@ -33,7 +33,7 @@ The **Debug** subsystem provides an in-engine command console (`DevConsole`) and
 | `Update` | `void Update(float dt_seconds)` | Updates smoothed FPS and millisecond frame time. |
 | `Toggle` / `SetVisible` / `IsVisible` | `void Toggle()`, `void SetVisible(bool visible)`, `bool IsVisible() const` | Controls overlay visibility (`true` by default). |
 | `GetFps` / `GetFrameTimeMs` | `float GetFps() const`, `float GetFrameTimeMs() const` | Returns current computed FPS and frame time (ms). |
-| `Render` | `void Render(float viewport_width, float viewport_height, const std::shared_ptr<engine::renderer::Font>& font) const` | Renders FPS, frame time, draw calls, quad counts, and line counts inside an active batch. |
+| `Render` | `void Render(float viewport_width, float viewport_height, const std::shared_ptr<engine::renderer::draw2d::Font>& font) const` | Renders FPS, frame time, draw calls, quad counts, and line counts inside an active batch. |
 
 ---
 
@@ -41,16 +41,16 @@ The **Debug** subsystem provides an in-engine command console (`DevConsole`) and
 
 ```cpp
 #include <engine/engine.h>
-#include <engine/renderer/font.h>
+#include <engine/renderer/draw2d/font.h>
 
-class DebugOverlayApp : public engine::core::Application {
+class DebugOverlayApp : public engine::app::Application {
  public:
-  explicit DebugOverlayApp(engine::core::AppConfig config)
-      : engine::core::Application(std::move(config)) {}
+  explicit DebugOverlayApp(engine::app::AppConfig config)
+      : engine::app::Application(std::move(config)) {}
 
  protected:
   void OnInit() override {
-    font_ = engine::core::AssetManager::GetFont("thirdparty/fonts/Quicksand-Regular.ttf", 18);
+    font_ = engine::assets::AssetManager::GetFont("thirdparty/fonts/Quicksand-Regular.ttf", 18);
     console_.SetOpen(true);
     console_.RegisterCommand("reset_score", "Resets demo counter",
                              [this](const std::vector<std::string>&) {
@@ -66,15 +66,15 @@ class DebugOverlayApp : public engine::core::Application {
   }
 
   void OnRender(float width, float height) override {
-    engine::renderer::PrimitiveRenderer::ResetStats();
-    engine::renderer::PrimitiveRenderer::BeginBatch(width, height);
+    engine::renderer::draw2d::PrimitiveRenderer::ResetStats();
+    engine::renderer::draw2d::PrimitiveRenderer::BeginBatch(width, height);
     console_.Render(width, height, font_);
     stats_.Render(width, height, font_);
-    engine::renderer::PrimitiveRenderer::EndBatch();
+    engine::renderer::draw2d::PrimitiveRenderer::EndBatch();
   }
 
  private:
-  std::shared_ptr<engine::renderer::Font> font_;
+  std::shared_ptr<engine::renderer::draw2d::Font> font_;
   engine::debug::DevConsole console_;
   engine::debug::StatsOverlay stats_;
   int score_ = 0;
@@ -90,4 +90,11 @@ make tut-02
 ./build/demos/tut_02_ecs_physics_camera --frames 10
 ```
 
-* **Related ADR**: [ADR 0012 - Immediate-Mode UI & Debug Overlay](../adr/0012-immediate-mode-ui-and-debug-overlay.md)
+## World-Space Debug Draw (`include/engine/debug/debug_draw_2d.h`)
+
+* **`DebugDraw2D` (`engine::debug`)**: Toggleable zero-allocation-after-warmup overlay built on `engine::renderer::draw2d::PrimitiveRenderer`.
+* Primitives: `DrawLine`, `DrawBox`, `DrawCircle`, `DrawRayHit`.
+* ECS helpers (const-safe via `Registry::GetView() const`, zero `const_cast`): `DrawColliders(registry)`, `DrawTilemapColliders(registry)`, `DrawCameraBounds(cam)`.
+* Flush modes: `Flush(view_projection)` or `FlushInActiveBatch()`.
+
+* **Related ADR**: [ADR 0012 - Immediate-Mode UI & Debug Overlay](../adr/0012-immediate-mode-ui-and-debug-overlay.md), [ADR 0019 - Repo-Wide Package Layering, Versioning & Agent Governance](../adr/0019-repo-wide-package-layering-versioning-and-governance.md)

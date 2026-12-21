@@ -1,23 +1,13 @@
+// @deprecated-forwarding-header
 #ifndef ENGINE_SERIALIZATION_SCENE_SERIALIZER_H_
 #define ENGINE_SERIALIZATION_SCENE_SERIALIZER_H_
 
-#include "engine/ecs/entity.h"
-#include "engine/ecs/registry.h"
-
-#include <string>
+#include "engine/ecs/scene_serializer.h"
 
 namespace engine::serialization {
 
-/**
- * @brief Serializes and deserializes ECS Registry scenes to/from `.scene`
- * files.
- */
-class SceneSerializer {
- public:
-  static bool Save(const std::string& path, engine::ecs::Registry& registry);
-  static bool Load(const std::string& path, engine::ecs::Registry& registry,
-                   engine::ecs::EntityId* out_first_entity = nullptr);
-};
+using SceneSerializer [[deprecated("Use engine::ecs::SceneSerializer (removed in 0.3.0)")]] =
+    engine::ecs::SceneSerializer;
 
 }  // namespace engine::serialization
 

@@ -1,5 +1,5 @@
 #include "engine/engine.h"
-#include "engine/renderer/font.h"
+#include "engine/renderer/draw2d/font.h"
 
 #include <algorithm>
 #include <cmath>
@@ -32,7 +32,7 @@ struct SharedSandboxState {
   int collected_orbs = 0;
   int last_visible_tiles = 0;
   int total_collidable_tiles = 0;
-  std::shared_ptr<engine::renderer::Font> font;
+  std::shared_ptr<engine::renderer::draw2d::Font> font;
 };
 
 class PlayScene : public engine::core::Scene {
@@ -74,10 +74,12 @@ class PlayScene : public engine::core::Scene {
     auto& tm = registry_.AddComponent<engine::ecs::TilemapComponent>(tilemap_entity_);
     tm.map.Resize(kMapWidth, kMapHeight, -1);
     tm.map.tile_size = kTileSize;
-    tm.map.tile_flags[kTileSolidGround] = engine::renderer::TileFlagBits::kSolid;
-    tm.map.tile_flags[kTileOneWayPlatform] = engine::renderer::TileFlagBits::kOneWay;
-    tm.map.tile_colors[kTileSolidGround] = engine::renderer::Color(0.24f, 0.30f, 0.40f, 1.0f);
-    tm.map.tile_colors[kTileOneWayPlatform] = engine::renderer::Color(0.25f, 0.78f, 0.65f, 1.0f);
+    tm.map.tile_flags[kTileSolidGround] = engine::renderer::tilemap::TileFlagBits::kSolid;
+    tm.map.tile_flags[kTileOneWayPlatform] = engine::renderer::tilemap::TileFlagBits::kOneWay;
+    tm.map.tile_colors[kTileSolidGround] =
+        engine::renderer::draw2d::Color(0.24f, 0.30f, 0.40f, 1.0f);
+    tm.map.tile_colors[kTileOneWayPlatform] =
+        engine::renderer::draw2d::Color(0.25f, 0.78f, 0.65f, 1.0f);
 
     // Floor and boundary walls
     for (int x = 0; x < kMapWidth; ++x) {
@@ -119,7 +121,7 @@ class PlayScene : public engine::core::Scene {
 
     // 3. Camera2D following player with deadzone & level bounds
     camera_ = registry_.CreateEntity();
-    auto& cam = registry_.AddComponent<engine::renderer::Camera2DComponent>(camera_);
+    auto& cam = registry_.AddComponent<engine::ecs::Camera2DComponent>(camera_);
     cam.position = {320.0f, 220.0f};
     cam.viewport_width = shared_->viewport_width;
     cam.viewport_height = shared_->viewport_height;
@@ -138,7 +140,8 @@ class PlayScene : public engine::core::Scene {
       registry_.AddComponent<engine::ecs::Transform2DComponent>(prop).position = {px, py};
       auto& sp = registry_.AddComponent<engine::ecs::SpriteComponent>(prop);
       sp.size = {24.0f, 44.0f};
-      sp.color = engine::renderer::Color(0.35f + rng_.NextFloat() * 0.25f, 0.55f, 0.30f, 1.0f);
+      sp.color =
+          engine::renderer::draw2d::Color(0.35f + rng_.NextFloat() * 0.25f, 0.55f, 0.30f, 1.0f);
       prop_entities_.push_back(prop);
     }
 
@@ -176,7 +179,7 @@ class PlayScene : public engine::core::Scene {
     }
 
     engine::physics::StepPhysics2D(registry_, dt);
-    engine::renderer::Camera2DSystem::Update(registry_, dt);
+    engine::ecs::Camera2DSystem::Update(registry_, dt);
     timers_.Update(dt);
 
     // Collect orbs overlapped by player
@@ -198,7 +201,7 @@ class PlayScene : public engine::core::Scene {
   }
 
   void OnRender() override {
-    auto* cam = registry_.TryGetComponent<engine::renderer::Camera2DComponent>(camera_);
+    auto* cam = registry_.TryGetComponent<engine::ecs::Camera2DComponent>(camera_);
     auto* tm = registry_.TryGetComponent<engine::ecs::TilemapComponent>(tilemap_entity_);
     if (cam == nullptr || tm == nullptr) {
       return;
@@ -206,32 +209,34 @@ class PlayScene : public engine::core::Scene {
     cam->viewport_width = shared_->viewport_width;
     cam->viewport_height = shared_->viewport_height;
 
-    const auto vp = engine::renderer::Camera2DSystem::GetViewProjection(*cam);
-    const auto bounds = engine::renderer::Camera2DSystem::GetVisibleBounds(*cam);
-    const auto range =
-        engine::renderer::ComputeVisibleTileRange(tm->map, {0.0f, 0.0f}, bounds.min, bounds.max);
+    const auto vp = engine::ecs::Camera2DSystem::GetViewProjection(*cam);
+    const auto bounds = engine::ecs::Camera2DSystem::GetVisibleBounds(*cam);
+    const auto range = engine::renderer::tilemap::ComputeVisibleTileRange(tm->map, {0.0f, 0.0f},
+                                                                          bounds.min, bounds.max);
     shared_->last_visible_tiles = (range.max_x - range.min_x) * (range.max_y - range.min_y);
     shared_->total_collidable_tiles = static_cast<int>(tm->baked_collider_entities.size());
 
     // 1. Parallax mountain silhouettes in world space
-    engine::renderer::PrimitiveRenderer::BeginBatch(vp);
+    engine::renderer::draw2d::PrimitiveRenderer::BeginBatch(vp);
     for (int i = 0; i < 8; ++i) {
       const engine::math::Vector2 base_far{static_cast<float>(i) * 260.0f - 100.0f, 90.0f};
-      const engine::math::Vector2 p_far = engine::renderer::RenderQueue::ComputeParallaxPosition(
-          base_far, cam->position, {0.20f, 0.15f});
-      engine::renderer::PrimitiveRenderer::DrawQuad(
-          p_far, {180.0f, 160.0f}, engine::renderer::Color(0.11f, 0.14f, 0.22f, 1.0f));
+      const engine::math::Vector2 p_far =
+          engine::renderer::draw2d::RenderQueue::ComputeParallaxPosition(base_far, cam->position,
+                                                                         {0.20f, 0.15f});
+      engine::renderer::draw2d::PrimitiveRenderer::DrawQuad(
+          p_far, {180.0f, 160.0f}, engine::renderer::draw2d::Color(0.11f, 0.14f, 0.22f, 1.0f));
 
       const engine::math::Vector2 base_mid{static_cast<float>(i) * 240.0f - 60.0f, 64.0f};
-      const engine::math::Vector2 p_mid = engine::renderer::RenderQueue::ComputeParallaxPosition(
-          base_mid, cam->position, {0.50f, 0.30f});
-      engine::renderer::PrimitiveRenderer::DrawQuad(
-          p_mid, {140.0f, 110.0f}, engine::renderer::Color(0.15f, 0.20f, 0.29f, 1.0f));
+      const engine::math::Vector2 p_mid =
+          engine::renderer::draw2d::RenderQueue::ComputeParallaxPosition(base_mid, cam->position,
+                                                                         {0.50f, 0.30f});
+      engine::renderer::draw2d::PrimitiveRenderer::DrawQuad(
+          p_mid, {140.0f, 110.0f}, engine::renderer::draw2d::Color(0.15f, 0.20f, 0.29f, 1.0f));
     }
 
     // 2. Frustum-culled tilemap rendering
     engine::ecs::TilemapSystem::Render(registry_, bounds.min, bounds.max);
-    engine::renderer::PrimitiveRenderer::EndBatch();
+    engine::renderer::draw2d::PrimitiveRenderer::EndBatch();
 
     // 3. Y-sorted props, orbs, and player through RenderQueue
     render_queue_.Clear();
@@ -241,21 +246,24 @@ class PlayScene : public engine::core::Scene {
       }
       const auto& tf = registry_.GetComponent<engine::ecs::Transform2DComponent>(prop);
       const auto& sp = registry_.GetComponent<engine::ecs::SpriteComponent>(prop);
-      render_queue_.SubmitQuad(tf.position, sp.size, sp.color,
-                               engine::renderer::RenderQueue::ComputeYSortZ(tf.position.y, 1.0f));
+      render_queue_.SubmitQuad(
+          tf.position, sp.size, sp.color,
+          engine::renderer::draw2d::RenderQueue::ComputeYSortZ(tf.position.y, 1.0f));
     }
     for (const auto orb : orb_entities_) {
       if (!registry_.IsAlive(orb)) {
         continue;
       }
       const auto& tf = registry_.GetComponent<engine::ecs::Transform2DComponent>(orb);
-      render_queue_.SubmitQuad(tf.position, {16.0f, 16.0f}, engine::renderer::Color::Yellow(),
-                               engine::renderer::RenderQueue::ComputeYSortZ(tf.position.y, 1.0f));
+      render_queue_.SubmitQuad(
+          tf.position, {16.0f, 16.0f}, engine::renderer::draw2d::Color::Yellow(),
+          engine::renderer::draw2d::RenderQueue::ComputeYSortZ(tf.position.y, 1.0f));
     }
     if (registry_.IsAlive(player_)) {
       const auto& ptf = registry_.GetComponent<engine::ecs::Transform2DComponent>(player_);
-      render_queue_.SubmitQuad(ptf.position, {26.0f, 36.0f}, engine::renderer::Color::Cyan(),
-                               engine::renderer::RenderQueue::ComputeYSortZ(ptf.position.y, 1.0f));
+      render_queue_.SubmitQuad(
+          ptf.position, {26.0f, 36.0f}, engine::renderer::draw2d::Color::Cyan(),
+          engine::renderer::draw2d::RenderQueue::ComputeYSortZ(ptf.position.y, 1.0f));
     }
     render_queue_.Flush(vp);
 
@@ -272,7 +280,7 @@ class PlayScene : public engine::core::Scene {
         const engine::math::Vector2 mouse_bl =
             engine::input::Input::GetMousePositionBottomLeft(shared_->viewport_height);
         const engine::math::Vector2 mouse_world =
-            engine::renderer::Camera2DSystem::ScreenToWorld(*cam, mouse_bl);
+            engine::ecs::Camera2DSystem::ScreenToWorld(*cam, mouse_bl);
         const engine::math::Vector2 ray_dir{mouse_world.x - ray_origin.x,
                                             mouse_world.y - ray_origin.y};
         const auto hit = engine::physics::Raycast2D(registry_, ray_origin, ray_dir, 320.0f,
@@ -335,7 +343,7 @@ class PlayScene : public engine::core::Scene {
   engine::ecs::EntityId tilemap_entity_ = engine::ecs::kNullEntity;
   std::vector<engine::ecs::EntityId> prop_entities_;
   std::vector<engine::ecs::EntityId> orb_entities_;
-  engine::renderer::RenderQueue render_queue_;
+  engine::renderer::draw2d::RenderQueue render_queue_;
   engine::debug::DebugDraw2D debug_draw_;
   engine::core::TimerManager timers_;
   engine::math::Random rng_{kDemoSeed};
@@ -347,42 +355,42 @@ class PauseOverlayScene : public engine::core::Scene {
   explicit PauseOverlayScene(SharedSandboxState* shared) : shared_(shared) {}
 
   void OnRender() override {
-    engine::renderer::PrimitiveRenderer::BeginBatch(shared_->viewport_width,
-                                                    shared_->viewport_height);
-    engine::renderer::PrimitiveRenderer::DrawQuad(
+    engine::renderer::draw2d::PrimitiveRenderer::BeginBatch(shared_->viewport_width,
+                                                            shared_->viewport_height);
+    engine::renderer::draw2d::PrimitiveRenderer::DrawQuad(
         {0.0f, 0.0f}, {shared_->viewport_width, shared_->viewport_height},
-        engine::renderer::Color(0.02f, 0.03f, 0.06f, 0.55f));
+        engine::renderer::draw2d::Color(0.02f, 0.03f, 0.06f, 0.55f));
     const float bw = 380.0f;
     const float bh = 110.0f;
     const float bx = (shared_->viewport_width - bw) * 0.5f;
     const float by = (shared_->viewport_height - bh) * 0.5f;
-    engine::renderer::PrimitiveRenderer::DrawQuad(
-        {bx, by}, {bw, bh}, engine::renderer::Color(0.10f, 0.14f, 0.22f, 0.92f));
-    engine::renderer::PrimitiveRenderer::DrawRectOutline(bx, by, bw, bh,
-                                                         engine::renderer::Color::Cyan(), 2.0f);
+    engine::renderer::draw2d::PrimitiveRenderer::DrawQuad(
+        {bx, by}, {bw, bh}, engine::renderer::draw2d::Color(0.10f, 0.14f, 0.22f, 0.92f));
+    engine::renderer::draw2d::PrimitiveRenderer::DrawRectOutline(
+        bx, by, bw, bh, engine::renderer::draw2d::Color::Cyan(), 2.0f);
     if (shared_->font) {
       shared_->font->DrawString("PAUSED (SceneManager Overlay)", {bx + 42.0f, by + 64.0f},
-                                engine::renderer::Color::Cyan());
+                                engine::renderer::draw2d::Color::Cyan());
       shared_->font->DrawString("Press P to PopScene() & Resume", {bx + 48.0f, by + 30.0f},
-                                engine::renderer::Color::White());
+                                engine::renderer::draw2d::Color::White());
     }
-    engine::renderer::PrimitiveRenderer::EndBatch();
+    engine::renderer::draw2d::PrimitiveRenderer::EndBatch();
   }
 
  private:
   SharedSandboxState* shared_ = nullptr;
 };
 
-class GameplaySandboxApp : public engine::core::Application {
+class GameplaySandboxApp : public engine::app::Application {
  public:
-  explicit GameplaySandboxApp(engine::core::AppConfig config)
-      : engine::core::Application(std::move(config)) {}
+  explicit GameplaySandboxApp(engine::app::AppConfig config)
+      : engine::app::Application(std::move(config)) {}
 
  protected:
   void OnInit() override {
-    engine::core::AssetManager::SetAssetRoot(".");
+    engine::assets::AssetManager::SetAssetRoot(".");
     shared_.font =
-        engine::core::AssetManager::GetFont("thirdparty/fonts/Quicksand-Regular.ttf", 18);
+        engine::assets::AssetManager::GetFont("thirdparty/fonts/Quicksand-Regular.ttf", 18);
 
     using engine::input::Input;
     using engine::input::KeyCode;
@@ -461,13 +469,15 @@ class GameplaySandboxApp : public engine::core::Application {
           << (kMapWidth * kMapHeight) << " | Baked Colliders: " << shared_.total_collidable_tiles
           << " | Timer Orbs: " << shared_.collected_orbs << "/" << shared_.spawned_orbs;
 
-    engine::renderer::PrimitiveRenderer::BeginBatch(width, height);
-    engine::renderer::PrimitiveRenderer::DrawQuad(
+    engine::renderer::draw2d::PrimitiveRenderer::BeginBatch(width, height);
+    engine::renderer::draw2d::PrimitiveRenderer::DrawQuad(
         {10.0f, height - 58.0f}, {width - 20.0f, 50.0f},
-        engine::renderer::Color(0.05f, 0.07f, 0.11f, 0.78f));
-    shared_.font->DrawString(hud.str(), {18.0f, height - 26.0f}, engine::renderer::Color::White());
-    shared_.font->DrawString(stats.str(), {18.0f, height - 48.0f}, engine::renderer::Color::Cyan());
-    engine::renderer::PrimitiveRenderer::EndBatch();
+        engine::renderer::draw2d::Color(0.05f, 0.07f, 0.11f, 0.78f));
+    shared_.font->DrawString(hud.str(), {18.0f, height - 26.0f},
+                             engine::renderer::draw2d::Color::White());
+    shared_.font->DrawString(stats.str(), {18.0f, height - 48.0f},
+                             engine::renderer::draw2d::Color::Cyan());
+    engine::renderer::draw2d::PrimitiveRenderer::EndBatch();
   }
 
   void OnShutdown() override {
@@ -483,11 +493,11 @@ class GameplaySandboxApp : public engine::core::Application {
 }  // namespace
 
 int main(int argc, char** argv) {
-  engine::core::AppConfig config;
+  engine::app::AppConfig config;
   config.title = "Tech Demo - Tier 1 Gameplay Sandbox";
   config.width = 960;
   config.height = 540;
-  config.max_frames = engine::core::Application::ParseMaxFrames(argc, argv);
+  config.max_frames = engine::app::Application::ParseMaxFrames(argc, argv);
 
   GameplaySandboxApp app(std::move(config));
   return app.Run();

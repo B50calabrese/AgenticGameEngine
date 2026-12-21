@@ -1,5 +1,5 @@
 #include "engine/engine.h"
-#include "engine/renderer/font.h"
+#include "engine/renderer/draw2d/font.h"
 
 #include <cstdint>
 #include <iostream>
@@ -12,15 +12,15 @@ constexpr std::uint32_t kLayerWorld = 0x01u;
 constexpr std::uint32_t kLayerPlayer = 0x02u;
 constexpr std::uint32_t kLayerGem = 0x04u;
 
-class EcsPhysicsCameraTutorial : public engine::core::Application {
+class EcsPhysicsCameraTutorial : public engine::app::Application {
  public:
-  explicit EcsPhysicsCameraTutorial(engine::core::AppConfig config)
-      : engine::core::Application(std::move(config)) {}
+  explicit EcsPhysicsCameraTutorial(engine::app::AppConfig config)
+      : engine::app::Application(std::move(config)) {}
 
  protected:
   void OnInit() override {
-    engine::core::AssetManager::SetAssetRoot(".");
-    font_ = engine::core::AssetManager::GetFont("thirdparty/fonts/Quicksand-Regular.ttf", 18);
+    engine::assets::AssetManager::SetAssetRoot(".");
+    font_ = engine::assets::AssetManager::GetFont("thirdparty/fonts/Quicksand-Regular.ttf", 18);
     engine::physics::ResetPhysicsContacts(registry_);
 
     using engine::input::Input;
@@ -37,7 +37,7 @@ class EcsPhysicsCameraTutorial : public engine::core::Application {
     registry_.AddComponent<engine::ecs::Transform2DComponent>(
         player_, engine::math::Vector2(200.0f, 200.0f));
     registry_.AddComponent<engine::ecs::SpriteComponent>(
-        player_, engine::math::Vector2(36.0f, 36.0f), engine::renderer::Color::Cyan());
+        player_, engine::math::Vector2(36.0f, 36.0f), engine::renderer::draw2d::Color::Cyan());
     registry_.AddComponent<engine::ecs::RigidBody2DComponent>(player_);
     registry_.AddComponent<engine::ecs::BoxCollider2DComponent>(
         player_, engine::math::Vector2(36.0f, 36.0f), engine::math::Vector2(0.0f, 0.0f), false,
@@ -58,7 +58,7 @@ class EcsPhysicsCameraTutorial : public engine::core::Application {
     // Camera2D entity tracking the player within world bounds
     camera_ = registry_.CreateEntity();
     registry_.AddComponent<engine::ecs::TagComponent>(camera_, "MainCamera");
-    auto& cam = registry_.AddComponent<engine::renderer::Camera2DComponent>(camera_);
+    auto& cam = registry_.AddComponent<engine::ecs::Camera2DComponent>(camera_);
     cam.position = {480.0f, 270.0f};
     cam.target = player_;
     cam.follow_smoothing = 6.0f;
@@ -76,7 +76,7 @@ class EcsPhysicsCameraTutorial : public engine::core::Application {
       if (registry_.IsAlive(other)) {
         registry_.QueueDestroy(other);
         ++gems_collected_;
-        if (auto* cam = registry_.TryGetComponent<engine::renderer::Camera2DComponent>(camera_)) {
+        if (auto* cam = registry_.TryGetComponent<engine::ecs::Camera2DComponent>(camera_)) {
           cam->AddTrauma(0.55f);
         }
       }
@@ -107,46 +107,46 @@ class EcsPhysicsCameraTutorial : public engine::core::Application {
 
     engine::physics::StepPhysics2D(registry_, dt);
     registry_.FlushDestroyed();
-    engine::renderer::Camera2DSystem::Update(registry_, dt);
+    engine::ecs::Camera2DSystem::Update(registry_, dt);
   }
 
   void OnRender(float width, float height) override {
-    auto* cam = registry_.TryGetComponent<engine::renderer::Camera2DComponent>(camera_);
+    auto* cam = registry_.TryGetComponent<engine::ecs::Camera2DComponent>(camera_);
     if (!cam) {
       return;
     }
     cam->viewport_width = width;
     cam->viewport_height = height;
 
-    const auto view_proj = engine::renderer::Camera2DSystem::GetViewProjection(*cam);
-    engine::renderer::PrimitiveRenderer::BeginBatch(view_proj);
+    const auto view_proj = engine::ecs::Camera2DSystem::GetViewProjection(*cam);
+    engine::renderer::draw2d::PrimitiveRenderer::BeginBatch(view_proj);
 
     // Subtle world grid so camera movement is clear
-    const engine::renderer::Color grid_col(0.14f, 0.17f, 0.24f, 1.0f);
+    const engine::renderer::draw2d::Color grid_col(0.14f, 0.17f, 0.24f, 1.0f);
     for (float x = 0.0f; x <= 1280.0f; x += 80.0f) {
-      engine::renderer::PrimitiveRenderer::DrawLine(x, 0.0f, x, 900.0f, grid_col, 1.0f);
+      engine::renderer::draw2d::PrimitiveRenderer::DrawLine(x, 0.0f, x, 900.0f, grid_col, 1.0f);
     }
     for (float y = 0.0f; y <= 900.0f; y += 80.0f) {
-      engine::renderer::PrimitiveRenderer::DrawLine(0.0f, y, 1280.0f, y, grid_col, 1.0f);
+      engine::renderer::draw2d::PrimitiveRenderer::DrawLine(0.0f, y, 1280.0f, y, grid_col, 1.0f);
     }
 
     registry_.GetView<engine::ecs::Transform2DComponent, engine::ecs::SpriteComponent>().Each(
         [](engine::ecs::EntityId, const engine::ecs::Transform2DComponent& tf,
            const engine::ecs::SpriteComponent& sp) {
-          engine::renderer::PrimitiveRenderer::DrawQuad(tf.position, sp.size, sp.color);
+          engine::renderer::draw2d::PrimitiveRenderer::DrawQuad(tf.position, sp.size, sp.color);
         });
 
-    engine::renderer::PrimitiveRenderer::EndBatch();
+    engine::renderer::draw2d::PrimitiveRenderer::EndBatch();
 
     // Screen-space HUD + StatsOverlay
     if (font_ && font_->GetAtlasTexture()) {
-      engine::renderer::PrimitiveRenderer::BeginBatch(width, height, false);
+      engine::renderer::draw2d::PrimitiveRenderer::BeginBatch(width, height, false);
       font_->DrawString("Tutorial 02: ECS + Physics2D Triggers + Camera2D | Gems: " +
                             std::to_string(gems_collected_) + "/3",
-                        {16.0f, height - 30.0f}, engine::renderer::Color::White());
+                        {16.0f, height - 30.0f}, engine::renderer::draw2d::Color::White());
       font_->DrawString("WASD / Arrows: Move around arena & collect gold triggers", {16.0f, 18.0f},
-                        engine::renderer::Color::LightGray());
-      engine::renderer::PrimitiveRenderer::EndBatch();
+                        engine::renderer::draw2d::Color::LightGray());
+      engine::renderer::draw2d::PrimitiveRenderer::EndBatch();
       stats_.Render(width, height, font_);
     }
   }
@@ -162,7 +162,7 @@ class EcsPhysicsCameraTutorial : public engine::core::Application {
     registry_.AddComponent<engine::ecs::TagComponent>(e, tag);
     registry_.AddComponent<engine::ecs::Transform2DComponent>(e, engine::math::Vector2(x, y));
     registry_.AddComponent<engine::ecs::SpriteComponent>(
-        e, engine::math::Vector2(w, h), engine::renderer::Color(0.28f, 0.33f, 0.42f, 1.0f));
+        e, engine::math::Vector2(w, h), engine::renderer::draw2d::Color(0.28f, 0.33f, 0.42f, 1.0f));
     registry_.AddComponent<engine::ecs::BoxCollider2DComponent>(e, engine::math::Vector2(w, h),
                                                                 engine::math::Vector2(0.0f, 0.0f),
                                                                 false, kLayerWorld, kLayerPlayer);
@@ -173,7 +173,8 @@ class EcsPhysicsCameraTutorial : public engine::core::Application {
     registry_.AddComponent<engine::ecs::TagComponent>(e, tag);
     registry_.AddComponent<engine::ecs::Transform2DComponent>(e, engine::math::Vector2(x, y));
     registry_.AddComponent<engine::ecs::SpriteComponent>(
-        e, engine::math::Vector2(24.0f, 24.0f), engine::renderer::Color(1.0f, 0.85f, 0.2f, 1.0f));
+        e, engine::math::Vector2(24.0f, 24.0f),
+        engine::renderer::draw2d::Color(1.0f, 0.85f, 0.2f, 1.0f));
     registry_.AddComponent<engine::ecs::BoxCollider2DComponent>(
         e, engine::math::Vector2(24.0f, 24.0f), engine::math::Vector2(0.0f, 0.0f), true, kLayerGem,
         kLayerPlayer);
@@ -182,7 +183,7 @@ class EcsPhysicsCameraTutorial : public engine::core::Application {
   engine::ecs::Registry registry_;
   engine::ecs::EntityId player_ = engine::ecs::kNullEntity;
   engine::ecs::EntityId camera_ = engine::ecs::kNullEntity;
-  std::shared_ptr<engine::renderer::Font> font_;
+  std::shared_ptr<engine::renderer::draw2d::Font> font_;
   engine::debug::StatsOverlay stats_;
   int gems_collected_ = 0;
 };
@@ -190,11 +191,11 @@ class EcsPhysicsCameraTutorial : public engine::core::Application {
 }  // namespace
 
 int main(int argc, char** argv) {
-  engine::core::AppConfig config;
+  engine::app::AppConfig config;
   config.title = "Tutorial 02 - ECS, Physics2D & Camera2D";
   config.width = 960;
   config.height = 540;
-  config.max_frames = engine::core::Application::ParseMaxFrames(argc, argv);
+  config.max_frames = engine::app::Application::ParseMaxFrames(argc, argv);
 
   EcsPhysicsCameraTutorial app(std::move(config));
   return app.Run();

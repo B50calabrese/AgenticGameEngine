@@ -1,4 +1,4 @@
-#include "engine/renderer/render_command.h"
+#include "engine/renderer/hal/render_command.h"
 
 #if defined(ENGINE_ENABLE_OPENGL) || defined(ENGINE_ENABLE_GLFW)
 #include <glad/glad.h>
@@ -8,7 +8,7 @@
 
 #include "engine/core/log.h"
 
-namespace engine::renderer {
+namespace engine::renderer::hal {
 
 static bool s_initialized = false;
 
@@ -44,6 +44,10 @@ bool RenderCommand::Initialize() {
 #endif
 }
 
+void RenderCommand::Shutdown() {
+  s_initialized = false;
+}
+
 bool RenderCommand::IsInitialized() {
   return s_initialized;
 }
@@ -61,7 +65,7 @@ void RenderCommand::SetViewport(std::uint32_t x, std::uint32_t y, std::uint32_t 
 #endif
 }
 
-void RenderCommand::SetClearColor(const Color& color) {
+void RenderCommand::SetClearColor(const engine::renderer::draw2d::Color& color) {
 #if defined(ENGINE_ENABLE_OPENGL) || defined(ENGINE_ENABLE_GLFW)
   glClearColor(color.r, color.g, color.b, color.a);
 #else
@@ -159,4 +163,4 @@ void RenderCommand::DisableScissor() {
 #endif
 }
 
-}  // namespace engine::renderer
+}  // namespace engine::renderer::hal

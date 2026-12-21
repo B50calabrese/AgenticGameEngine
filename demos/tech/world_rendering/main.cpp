@@ -1,5 +1,5 @@
 #include "engine/engine.h"
-#include "engine/renderer/font.h"
+#include "engine/renderer/draw2d/font.h"
 
 #include <algorithm>
 #include <cmath>
@@ -29,7 +29,7 @@ struct Firefly {
   engine::math::Vector2 anchor;
   float phase = 0.0f;
   float radius = 28.0f;
-  engine::renderer::Color color;
+  engine::renderer::draw2d::Color color;
 };
 
 engine::math::Vector2 IsoToWorld(int gx, int gy) {
@@ -38,25 +38,25 @@ engine::math::Vector2 IsoToWorld(int gx, int gy) {
   return {x, y};
 }
 
-std::shared_ptr<engine::renderer::Texture2D> LoadAssetTexture(
-    const std::string& rel_path, engine::renderer::TextureWrap wrap,
-    engine::renderer::TextureFilter filter) {
-  engine::renderer::TextureSpecification spec;
+std::shared_ptr<engine::renderer::hal::Texture2D> LoadAssetTexture(
+    const std::string& rel_path, engine::renderer::hal::TextureWrap wrap,
+    engine::renderer::hal::TextureFilter filter) {
+  engine::renderer::hal::TextureSpecification spec;
   spec.wrap = wrap;
   spec.filter = filter;
   spec.generate_mips = true;
-  return engine::renderer::Texture2D::Create(engine::core::AssetManager::ResolvePath(rel_path),
-                                             spec);
+  return engine::renderer::hal::Texture2D::Create(
+      engine::assets::AssetManager::ResolvePath(rel_path), spec);
 }
 
-class WorldRenderingDemoApp : public engine::core::Application {
+class WorldRenderingDemoApp : public engine::app::Application {
  public:
-  explicit WorldRenderingDemoApp(engine::core::AppConfig config)
-      : engine::core::Application(std::move(config)) {}
+  explicit WorldRenderingDemoApp(engine::app::AppConfig config)
+      : engine::app::Application(std::move(config)) {}
 
  protected:
   void OnInit() override {
-    font_ = engine::core::AssetManager::GetFont("thirdparty/fonts/Quicksand-Regular.ttf", 15);
+    font_ = engine::assets::AssetManager::GetFont("thirdparty/fonts/Quicksand-Regular.ttf", 15);
 
     BindControls();
     LoadTexturesAndAtlas();
@@ -87,31 +87,31 @@ class WorldRenderingDemoApp : public engine::core::Application {
     camera_.viewport_width = width;
     camera_.viewport_height = height;
 
-    engine::renderer::RenderCommand::SetClearColor(
-        engine::renderer::Color(0.06f, 0.09f, 0.11f, 1.0f));
-    engine::renderer::RenderCommand::Clear();
+    engine::renderer::hal::RenderCommand::SetClearColor(
+        engine::renderer::draw2d::Color(0.06f, 0.09f, 0.11f, 1.0f));
+    engine::renderer::hal::RenderCommand::Clear();
 
-    const engine::math::Matrix4 vp = engine::renderer::Camera2DSystem::GetViewProjection(camera_);
-    const engine::renderer::CameraBounds2D bounds =
-        engine::renderer::Camera2DSystem::GetVisibleBounds(camera_);
+    const engine::math::Matrix4 vp = engine::ecs::Camera2DSystem::GetViewProjection(camera_);
+    const engine::ecs::CameraBounds2D bounds =
+        engine::ecs::Camera2DSystem::GetVisibleBounds(camera_);
 
-    engine::renderer::PrimitiveRenderer::ResetStats();
+    engine::renderer::draw2d::PrimitiveRenderer::ResetStats();
     if (cull_enabled_) {
-      engine::renderer::PrimitiveRenderer::SetCullBounds(bounds.min, bounds.max);
+      engine::renderer::draw2d::PrimitiveRenderer::SetCullBounds(bounds.min, bounds.max);
     } else {
-      engine::renderer::PrimitiveRenderer::ClearCullBounds();
+      engine::renderer::draw2d::PrimitiveRenderer::ClearCullBounds();
     }
 
     SubmitWorldLayers();
     queue_.Flush(vp);
 
-    engine::renderer::PrimitiveRenderer::ClearCullBounds();
-    const auto stats = engine::renderer::PrimitiveRenderer::GetStats();
+    engine::renderer::draw2d::PrimitiveRenderer::ClearCullBounds();
+    const auto stats = engine::renderer::draw2d::PrimitiveRenderer::GetStats();
     RenderHud(width, height, stats);
   }
 
   void OnShutdown() override {
-    engine::renderer::PrimitiveRenderer::ClearCullBounds();
+    engine::renderer::draw2d::PrimitiveRenderer::ClearCullBounds();
     queue_.Clear();
     ground_mat_.reset();
     water_mat_.reset();
@@ -144,8 +144,8 @@ class WorldRenderingDemoApp : public engine::core::Application {
   }
 
   void LoadTexturesAndAtlas() {
-    using engine::renderer::TextureFilter;
-    using engine::renderer::TextureWrap;
+    using engine::renderer::hal::TextureFilter;
+    using engine::renderer::hal::TextureWrap;
 
     auto atlas_tex = LoadAssetTexture("demos/assets/world_atlas.png", TextureWrap::kClampToEdge,
                                       TextureFilter::kLinear);
@@ -197,8 +197,8 @@ class WorldRenderingDemoApp : public engine::core::Application {
   }
 
   void SetupMaterials() {
-    ground_mat_ = engine::renderer::Material2D::CreatePreset(
-        engine::renderer::MaterialPreset::WorldSpaceModulate);
+    ground_mat_ = engine::renderer::draw2d::Material2D::CreatePreset(
+        engine::renderer::draw2d::MaterialPreset::WorldSpaceModulate);
     if (ground_mat_) {
       ground_mat_->SetAuxTexture(0, macro_noise_tex_);
       ground_mat_->SetAuxTexture(1, canopy_shadow_tex_);
@@ -208,15 +208,15 @@ class WorldRenderingDemoApp : public engine::core::Application {
       ground_mat_->SetFloat("u_ShadowStrength", 0.40f);
     }
 
-    water_mat_ =
-        engine::renderer::Material2D::CreatePreset(engine::renderer::MaterialPreset::UVScroll);
+    water_mat_ = engine::renderer::draw2d::Material2D::CreatePreset(
+        engine::renderer::draw2d::MaterialPreset::UVScroll);
     if (water_mat_) {
       water_mat_->SetFloat2("u_ScrollSpeed", {0.03f, 0.015f});
       water_mat_->SetFloat("u_ShimmerAmount", 0.25f);
     }
 
-    foliage_mat_ =
-        engine::renderer::Material2D::CreatePreset(engine::renderer::MaterialPreset::FoliageSway);
+    foliage_mat_ = engine::renderer::draw2d::Material2D::CreatePreset(
+        engine::renderer::draw2d::MaterialPreset::FoliageSway);
     if (foliage_mat_) {
       foliage_mat_->SetFloat("u_SwaySpeed", 2.2f);
       foliage_mat_->SetFloat("u_SwayAmount", 0.015f);
@@ -301,8 +301,8 @@ class WorldRenderingDemoApp : public engine::core::Application {
       fireflies_.push_back({{rx, ry},
                             static_cast<float>(i) * 1.17f,
                             24.0f + engine::math::Hash2DFloat01(i, 3, 77u) * 32.0f,
-                            cyan ? engine::renderer::Color(0.35f, 0.90f, 1.0f, 0.70f)
-                                 : engine::renderer::Color(1.0f, 0.82f, 0.30f, 0.75f)});
+                            cyan ? engine::renderer::draw2d::Color(0.35f, 0.90f, 1.0f, 0.70f)
+                                 : engine::renderer::draw2d::Color(1.0f, 0.82f, 0.30f, 0.75f)});
     }
   }
 
@@ -377,10 +377,10 @@ class WorldRenderingDemoApp : public engine::core::Application {
   }
 
   void SubmitWorldLayers() {
-    using engine::renderer::BlendMode;
-    using engine::renderer::Color;
-    using engine::renderer::RenderQueue;
-    using engine::renderer::SpriteDrawParams;
+    using engine::renderer::draw2d::Color;
+    using engine::renderer::draw2d::RenderQueue;
+    using engine::renderer::draw2d::SpriteDrawParams;
+    using engine::renderer::hal::BlendMode;
 
     // Layer 0: Tiled UV-scrolling water backdrop under the island
     const auto active_water_mat = use_water_mat_ ? water_mat_ : nullptr;
@@ -471,15 +471,15 @@ class WorldRenderingDemoApp : public engine::core::Application {
   }
 
   void RenderHud(float width, float height,
-                 const engine::renderer::PrimitiveRenderer::Statistics& s) {
+                 const engine::renderer::draw2d::PrimitiveRenderer::Statistics& s) {
     if (!font_ || !font_->GetAtlasTexture()) {
       return;
     }
 
-    engine::renderer::PrimitiveRenderer::BeginBatch(width, height, false);
-    engine::renderer::PrimitiveRenderer::DrawQuad(
+    engine::renderer::draw2d::PrimitiveRenderer::BeginBatch(width, height, false);
+    engine::renderer::draw2d::PrimitiveRenderer::DrawQuad(
         10.0f, height - 62.0f, width - 20.0f, 52.0f,
-        engine::renderer::Color(0.05f, 0.07f, 0.09f, 0.78f));
+        engine::renderer::draw2d::Color(0.05f, 0.07f, 0.09f, 0.78f));
 
     std::ostringstream line1;
     line1 << "World Rendering Primitives | WASD: Move | Q/E: Zoom ("
@@ -493,29 +493,30 @@ class WorldRenderingDemoApp : public engine::core::Application {
           << "  [4] AdditiveFX: " << (use_additive_fx_ ? "ON" : "OFF")
           << "  [C] ViewportCull: " << (cull_enabled_ ? "ON" : "OFF");
 
-    font_->DrawString(line1.str(), {18.0f, height - 30.0f}, engine::renderer::Color::White());
+    font_->DrawString(line1.str(), {18.0f, height - 30.0f},
+                      engine::renderer::draw2d::Color::White());
     font_->DrawString(line2.str(), {18.0f, height - 50.0f},
-                      engine::renderer::Color(0.76f, 0.90f, 0.84f, 1.0f));
-    engine::renderer::PrimitiveRenderer::EndBatch();
+                      engine::renderer::draw2d::Color(0.76f, 0.90f, 0.84f, 1.0f));
+    engine::renderer::draw2d::PrimitiveRenderer::EndBatch();
   }
 
-  std::shared_ptr<engine::renderer::Font> font_;
-  engine::renderer::TextureAtlas atlas_;
-  std::shared_ptr<engine::renderer::Texture2D> water_tex_;
-  std::shared_ptr<engine::renderer::Texture2D> macro_noise_tex_;
-  std::shared_ptr<engine::renderer::Texture2D> canopy_shadow_tex_;
-  std::shared_ptr<engine::renderer::Texture2D> glow_tex_;
+  std::shared_ptr<engine::renderer::draw2d::Font> font_;
+  engine::renderer::sprites::TextureAtlas atlas_;
+  std::shared_ptr<engine::renderer::hal::Texture2D> water_tex_;
+  std::shared_ptr<engine::renderer::hal::Texture2D> macro_noise_tex_;
+  std::shared_ptr<engine::renderer::hal::Texture2D> canopy_shadow_tex_;
+  std::shared_ptr<engine::renderer::hal::Texture2D> glow_tex_;
 
-  std::shared_ptr<engine::renderer::Material2D> ground_mat_;
-  std::shared_ptr<engine::renderer::Material2D> water_mat_;
-  std::shared_ptr<engine::renderer::Material2D> foliage_mat_;
+  std::shared_ptr<engine::renderer::draw2d::Material2D> ground_mat_;
+  std::shared_ptr<engine::renderer::draw2d::Material2D> water_mat_;
+  std::shared_ptr<engine::renderer::draw2d::Material2D> foliage_mat_;
 
   std::vector<std::string> tiles_;
   std::vector<WorldProp> props_;
   std::vector<Firefly> fireflies_;
 
-  engine::renderer::Camera2DComponent camera_;
-  engine::renderer::RenderQueue queue_;
+  engine::ecs::Camera2DComponent camera_;
+  engine::renderer::draw2d::RenderQueue queue_;
   engine::math::Vector2 hero_pos_{0.0f, 0.0f};
   bool hero_flip_x_ = false;
   float elapsed_ = 0.0f;
@@ -530,11 +531,11 @@ class WorldRenderingDemoApp : public engine::core::Application {
 }  // namespace
 
 int main(int argc, char** argv) {
-  engine::core::AppConfig config;
+  engine::app::AppConfig config;
   config.title = "Tech Demo - World Rendering Primitives & Surface Shaders";
   config.width = 1120;
   config.height = 640;
-  config.max_frames = engine::core::Application::ParseMaxFrames(argc, argv);
+  config.max_frames = engine::app::Application::ParseMaxFrames(argc, argv);
 
   WorldRenderingDemoApp app(std::move(config));
   return app.Run();

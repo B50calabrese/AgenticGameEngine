@@ -15,46 +15,45 @@ This page describes the high-level architecture, subsystem topology, and layerin
 
 ---
 
-## 2. Layered Architecture
+## 2. Layered Architecture (4-Layer Acyclic DAG)
 
-The engine is structured into five layers. Dependencies flow strictly **downward**; circular dependencies between layers or subsystems are prohibited.
+Dependencies flow strictly **downward** across four enforced layers (`scripts/check_architecture.py`). Reverse-layer includes are hard-failed in CI:
 
 ```text
 ┌────────────────────────────────────────────────────────────────────┐
-│                          Downstream Game                           │
-│               (Consumes engine::engine CMake alias)                │
+│                   Layer 3: Application Runner                      │
+│          app/ (engine::app::Application, SceneManager host)        │
 └─────────────────────────────────┬──────────────────────────────────┘
                                   │
 ┌─────────────────────────────────▼──────────────────────────────────┐
-│                     Application & Scene Layer                      │
-│     (engine::core::Application runner, Scene & SceneManager)       │
+│                 Layer 2: ECS & World Systems                       │
+│  ecs/ (Registry, Hierarchy, EntityEvents, split components,        │
+│        Camera2DSystem, Lighting2DSystem, ParticleSystem,           │
+│        TilemapComponent, CompositeSpriteComponent, SceneSerializer)│
+│  physics/ (StepPhysics2D, Raycast2D, Overlap*)                     │
+│  scripting/ (LuaState, ScriptSystem)                               │
+│  debug/ (DebugDraw2D, DevConsole, StatsOverlay)                    │
 └─────────────────────────────────┬──────────────────────────────────┘
                                   │
 ┌─────────────────────────────────▼──────────────────────────────────┐
-│                      Engine Subsystems Layer                       │
-│   ┌───────────────┐  ┌───────────────┐  ┌──────────────────────┐   │
-│   │      ECS      │  │   Renderer    │  │       Physics        │   │
-│   │ (Registry,    │  │ (Batching,    │  │ (StepPhysics2D,      │   │
-│   │  Hierarchy,   │  │  RenderQueue, │  │  Raycast2D, Overlap) │   │
-│   │  EntityEvents)│  │  Camera2D,FBO)│  └──────────────────────┘   │
-│   └───────────────┘  └───────────────┘                             │
-│   ┌───────────────┐  ┌───────────────┐  ┌──────────────────────┐   │
-│   │   Scripting   │  │      UI       │  │   Audio & Debug &    │   │
-│   │  (Lua 5.4,    │  │ (UIContext,   │  │    Serialization     │   │
-│   │  _ENV,Reload) │  │  AnchoredRec) │  │ (SceneSerializer)    │   │
-│   └───────────────┘  └───────────────┘  └──────────────────────┘   │
+│          Layer 1: Standalone Subsystems (Zero ECS Deps)            │
+│  input/ (Input, actions, gamepads)    audio/ (miniaudio mixer)     │
+│  assets/ (AssetManager cache)         ui/ (UIContext, Rect)        │
+│  serialization/ (SaveState, ProjectManifest)                       │
+│  renderer/{hal, draw2d, effects, sprites, tilemap}/                │
 └─────────────────────────────────┬──────────────────────────────────┘
                                   │
 ┌─────────────────────────────────▼──────────────────────────────────┐
-│                   Platform & Input Abstraction                     │
-│     (Window / GlfwWindow, OpenGL 3.3 Context, Input polling)       │
-└─────────────────────────────────┬──────────────────────────────────┘
-                                  │
-┌─────────────────────────────────▼──────────────────────────────────┐
-│                         Core & Math Layer                          │
-│  (Math, Log, Assert, Clock/Timestep, Tween, EventBus, AssetManager)│
+│                      Layer 0: Foundation                           │
+│  core/ (Log, Assert, Clock, Timestep, Timer, Easing, EventBus,     │
+│         Scene, Version)                                            │
+│  math/ (Vector2/3/4, Matrix4, Transform, AStarGrid2D, Random, Hash)│
+│  platform/ (Abstract Window, GLFW backend)                         │
 └────────────────────────────────────────────────────────────────────┘
 ```
+
+* Module umbrella headers live at `include/engine/<module>.h`; `include/engine/engine.h` includes all 14 module umbrellas in DAG order.
+* See [ADR 0019](../adr/0019-repo-wide-package-layering-versioning-and-governance.md) for nested namespace rules and the `0.2.x` deprecation window.
 
 ---
 
@@ -63,6 +62,6 @@ The engine is structured into five layers. Dependencies flow strictly **downward
 * **Batched & Queue-Sorted Rendering**: Game systems never issue raw OpenGL commands directly. Systems either draw within `PrimitiveRenderer::BeginBatch`/`EndBatch` (with optional `Camera2DSystem::GetViewProjection` and `Material2D` batch-flush switching) or submit Z-layered items into `RenderQueue`, which sorts back-to-front before flushing.
 * **Safe ECS Iteration & Deferred Destruction**: Systems iterate over contiguous views (`Registry::GetView<Ts...>().Each(...)`). Entities destroyed inside iteration callbacks are queued with `Registry::QueueDestroy()` and purged safely outside views via `Registry::FlushDestroyed()`. Parent-child destruction cascades post-order and cleans up `EntityEvents` listeners and Lua `_ENV` state automatically.
 * **Decoupled Lua Scripting**: Each scripted entity runs inside an isolated `_ENV` sandbox driven by `ScriptSystem::Update(registry, lua, dt)` through standard callbacks (`on_create()` on load/hot-reload and `on_update(dt)` every tick with `entity_id` and `dt` set in `_ENV`), communicating across C++ and Lua via `EventBus::Global()`, `Registry::Events()`, and `engine.*` bridge functions without exposing raw storage pointers.
-* **Fixed-Timestep Loop & Scene Lifecycle**: `engine::core::Application` runs `FixedTimestepAccumulator` (`OnFixedUpdate(fixed_dt)`) with hitch clamping (`max_frame_dt`) and step capping (`max_fixed_steps_per_frame`) before variable-step `OnUpdate(dt)` and `OnRender(width, height)`. Attached or owned `SceneManager` instances automatically participate in `FixedUpdate`, `Update`, `Render`, and GL-safe pre-window `Shutdown()`.
-* **Standalone Value Types vs. Optional ECS Wrappers**: Core data and helper algorithms (`engine::renderer::Tilemap`, `BakeTilemapColliders`, `Tileset`/`TilesetLoader`, `SpriteAnimation`, `SaveState`, `ComputeAnchoredRect`) have zero dependency on `engine::ecs::Registry`. ECS components and systems (`engine::ecs::TilemapComponent`/`TilemapSystem`, `SpriteComponent`/`AnimationSystem`, `SceneSerializer`) build strictly on top of those standalone primitives (see [ADR 0015](../adr/0015-header-naming-and-ecs-wrapper-boundaries.md)).
+* **Fixed-Timestep Loop & Scene Lifecycle**: `engine::app::Application` runs `FixedTimestepAccumulator` (`OnFixedUpdate(fixed_dt)`) with hitch clamping (`max_frame_dt`) and step capping (`max_fixed_steps_per_frame`) before variable-step `OnUpdate(dt)` and `OnRender(width, height)`. Attached or owned `SceneManager` instances automatically participate in `FixedUpdate`, `Update`, `Render`, and GL-safe pre-window `Shutdown()`.
+* **Standalone Value Types vs. Optional ECS Wrappers**: Core data and helper algorithms (`engine::renderer::tilemap::Tilemap`, `BakeTilemapColliders`, `Tileset`/`TilesetLoader`, `SpriteAnimation`, `SaveState`, `ComputeAnchoredRect`) have zero dependency on `engine::ecs::Registry`. ECS components and systems (`engine::ecs::TilemapComponent`/`TilemapSystem`, `SpriteComponent`/`AnimationSystem`, `SceneSerializer`) build strictly on top of those standalone primitives (see [ADR 0015](../adr/0015-header-naming-and-ecs-wrapper-boundaries.md)).
 * **Coordinate Conventions**: World space, tilemaps, `UIContext`, and OpenGL textures loaded via `stbi_set_flip_vertically_on_load(1)` use bottom-left Y-up coordinates (`ComputeAnchoredRect`, `Camera2DSystem::ScreenToWorld`, `Tilemap::WorldToTile`). Raw window mouse input is top-left Y-down; use `Input::GetMousePositionBottomLeft(viewport_height)` before UI hit-testing or camera unprojection. See [Coordinates & Usage Patterns](../guides/coordinates_and_patterns.md).

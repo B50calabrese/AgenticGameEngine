@@ -4,7 +4,7 @@
 #include "engine/ecs/entity.h"
 #include "engine/ecs/registry.h"
 #include "engine/math/vector2.h"
-#include "engine/renderer/tilemap.h"
+#include "engine/renderer/tilemap/tilemap.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -17,7 +17,7 @@ namespace engine::ecs {
  * with optional automatic static BoxCollider2DComponent generation.
  */
 struct TilemapComponent {
-  engine::renderer::Tilemap map;
+  engine::renderer::tilemap::Tilemap map;
   engine::math::Vector2 offset{0.0f, 0.0f};
   std::uint32_t collider_layer = 0x00000001u;
   std::uint32_t collider_mask = 0xFFFFFFFFu;

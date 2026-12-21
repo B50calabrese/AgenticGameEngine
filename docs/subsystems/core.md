@@ -13,7 +13,7 @@ The **Core Subsystem** (`engine::core`, plus version helpers in `engine`) provid
 
 ### A. Application Runner (`application.h`)
 * **Header**: [application.h](../../include/engine/core/application.h)
-* **Implementation**: [application.cpp](../../src/engine/core/application.cpp)
+* **Implementation**: [application.cpp](../../src/engine/app/application.cpp)
 * **Namespace**: `engine::core`
 * **Purpose**: Lightweight RAII runner handling `Log::Initialize()`, `Window::Create()`, optional `AudioEngine::Initialize()`, `PrimitiveRenderer::Initialize()`, `Clock`/`Input::Update()`, viewport clearing, and clean teardown.
 
@@ -25,7 +25,7 @@ struct AppConfig {
   bool vsync = true;
   bool enable_audio = false;
   int max_frames = -1;  // -1 = run until closed
-  engine::renderer::Color clear_color{0.08f, 0.10f, 0.14f, 1.0f};
+  engine::renderer::draw2d::Color clear_color{0.08f, 0.10f, 0.14f, 1.0f};
   float fixed_dt = 1.0f / 60.0f;      // <= 0 disables fixed-step updates
   float max_frame_dt = 0.25f;         // Clamp frame dt to prevent spiral-of-death
   int max_fixed_steps_per_frame = 8;  // Cap catch-up steps per frame
@@ -127,17 +127,17 @@ struct AppConfig {
 
 ### I. AssetManager (`asset_manager.h`, `CORE-03`)
 * **Header**: [asset_manager.h](../../include/engine/core/asset_manager.h)
-* **Implementation**: [asset_manager.cpp](../../src/engine/core/asset_manager.cpp)
+* **Implementation**: [asset_manager.cpp](../../src/engine/assets/asset_manager.cpp)
 * **Purpose**: Centralized reference-counted cache for `Texture2D` and `Font` resources with configurable root path resolution, preventing duplicate disk reads and redundant GPU uploads.
 * **API**:
   | Method | Signature | Description |
   | :--- | :--- | :--- |
   | `SetAssetRoot` | `static void SetAssetRoot(const std::string& root_path)` | Sets the base root directory used by `ResolvePath()`. |
   | `ResolvePath` | `static std::string ResolvePath(const std::string& relative_path)` | Checks `relative_path` as-is, then `asset_root / relative_path`, then `../../relative_path`, falling back to `relative_path`. |
-  | `GetTexture` | `static std::shared_ptr<engine::renderer::Texture2D> GetTexture(const std::string& path)` | Resolves `path` via `ResolvePath()` and returns a cached `Texture2D`, loading on cache miss. |
-  | `GetTexture` (options) | `static std::shared_ptr<engine::renderer::Texture2D> GetTexture(const std::string& path, const engine::renderer::TextureSpecification& options)` | Loads/caches `Texture2D` with explicit `TextureFilter` / `TextureWrap` / `generate_mips`, keying non-default options separately. |
-  | `RegisterTexture` | `static void RegisterTexture(const std::string& key, std::shared_ptr<engine::renderer::Texture2D> texture)` | Registers an existing `Texture2D` under `key` (useful for procedural textures and tests). |
-  | `GetFont` | `static std::shared_ptr<engine::renderer::Font> GetFont(const std::string& path, int pixel_height)` | Resolves `path` via `ResolvePath()` and returns a cached `Font` keyed by `(path, pixel_height)`. |
+  | `GetTexture` | `static std::shared_ptr<engine::renderer::hal::Texture2D> GetTexture(const std::string& path)` | Resolves `path` via `ResolvePath()` and returns a cached `Texture2D`, loading on cache miss. |
+  | `GetTexture` (options) | `static std::shared_ptr<engine::renderer::hal::Texture2D> GetTexture(const std::string& path, const engine::renderer::hal::TextureSpecification& options)` | Loads/caches `Texture2D` with explicit `TextureFilter` / `TextureWrap` / `generate_mips`, keying non-default options separately. |
+  | `RegisterTexture` | `static void RegisterTexture(const std::string& key, std::shared_ptr<engine::renderer::hal::Texture2D> texture)` | Registers an existing `Texture2D` under `key` (useful for procedural textures and tests). |
+  | `GetFont` | `static std::shared_ptr<engine::renderer::draw2d::Font> GetFont(const std::string& path, int pixel_height)` | Resolves `path` via `ResolvePath()` and returns a cached `Font` keyed by `(path, pixel_height)`. |
   | `HasTexture` | `static bool HasTexture(const std::string& key)` | Returns `true` if a texture is cached under `key`. |
   | `HasFont` | `static bool HasFont(const std::string& path, int pixel_height)` | Returns `true` if a font is cached for `(path, pixel_height)`. |
   | `GetCachedTextureCount` | `static std::size_t GetCachedTextureCount()` | Returns the number of cached textures. |
@@ -153,16 +153,16 @@ struct AppConfig {
 ```cpp
 #include <engine/engine.h>
 
-class CoreSampleApp : public engine::core::Application {
+class CoreSampleApp : public engine::app::Application {
  public:
-  explicit CoreSampleApp(engine::core::AppConfig config)
-      : engine::core::Application(std::move(config)),
+  explicit CoreSampleApp(engine::app::AppConfig config)
+      : engine::app::Application(std::move(config)),
         x_tween_(80.0f, 760.0f, 1.5f, engine::core::easing::EaseOutBack) {}
 
  protected:
   void OnInit() override {
-    engine::core::AssetManager::SetAssetRoot("assets");
-    font_ = engine::core::AssetManager::GetFont("thirdparty/fonts/Quicksand-Regular.ttf", 22);
+    engine::assets::AssetManager::SetAssetRoot("assets");
+    font_ = engine::assets::AssetManager::GetFont("thirdparty/fonts/Quicksand-Regular.ttf", 22);
     auto& bus = engine::core::EventBus::Global();
     listener_id_ = bus.Subscribe("ping", [](const std::string& payload) {
       ENGINE_LOG_INFO("Ping received: " + payload);
@@ -175,14 +175,14 @@ class CoreSampleApp : public engine::core::Application {
   }
 
   void OnRender(float width, float height) override {
-    engine::renderer::PrimitiveRenderer::BeginBatch(width, height);
-    engine::renderer::PrimitiveRenderer::DrawQuad(
-        x_tween_.GetValue(), 240.0f, 80.0f, 80.0f, engine::renderer::Color::Cyan());
+    engine::renderer::draw2d::PrimitiveRenderer::BeginBatch(width, height);
+    engine::renderer::draw2d::PrimitiveRenderer::DrawQuad(
+        x_tween_.GetValue(), 240.0f, 80.0f, 80.0f, engine::renderer::draw2d::Color::Cyan());
     if (font_) {
       font_->DrawString("Core Subsystem", {40.0f, height - 60.0f},
-                        engine::renderer::Color::White());
+                        engine::renderer::draw2d::Color::White());
     }
-    engine::renderer::PrimitiveRenderer::EndBatch();
+    engine::renderer::draw2d::PrimitiveRenderer::EndBatch();
   }
 
   void OnShutdown() override {
@@ -190,15 +190,15 @@ class CoreSampleApp : public engine::core::Application {
   }
 
  private:
-  std::shared_ptr<engine::renderer::Font> font_;
+  std::shared_ptr<engine::renderer::draw2d::Font> font_;
   engine::core::Tween<float> x_tween_;
   engine::core::EventBus::ListenerId listener_id_ = 0;
 };
 
 int main(int argc, char** argv) {
-  engine::core::AppConfig config;
+  engine::app::AppConfig config;
   config.title = "Core Sample";
-  config.max_frames = engine::core::Application::ParseMaxFrames(argc, argv);
+  config.max_frames = engine::app::Application::ParseMaxFrames(argc, argv);
   CoreSampleApp app(std::move(config));
   return app.Run();
 }
@@ -226,4 +226,13 @@ make tech-ui-physics
 ./build/demos/tech_ui_camera_physics --frames 10
 ```
 
-* **Related ADRs**: [ADR 0006 - Polling Input & Timestep](../adr/0006-polling-input-and-frame-timestep.md)
+## v0.2.0 Layering & Additions
+
+* **Pure Layer 0**: `core/` contains only foundation primitives (`assert.h`, `base.h`, `clock.h`, `easing.h`, `event_bus.h`, `log.h`, `scene.h`, `timer.h`, `timestep.h`, `version.h`).
+* **Timers (`include/engine/core/timer.h`)**: `TimerManager`, `TimerHandle`, `After(delay, cb)`, `Every(interval, cb)`, `Cancel(handle)`, and `Update(dt)`.
+* **Lifecycle Hardening**: `Log::Reset()` restores `LogLevel::kInfo` and clears any custom sink.
+* **Relocated Facades (`0.2.x` forwarding headers retained)**:
+  * `Application` / `AppConfig` / `ScaleMode` / `ViewportRect` → `include/engine/app/application.h` (`engine::app`, Layer 3).
+  * `AssetManager` (plus `AssetManager::Shutdown()`) → `include/engine/assets/asset_manager.h` (`engine::assets`, Layer 1).
+
+* **Related ADRs**: [ADR 0006 - Polling Input & Timestep](../adr/0006-polling-input-and-frame-timestep.md), [ADR 0019 - Repo-Wide Package Layering, Versioning & Agent Governance](../adr/0019-repo-wide-package-layering-versioning-and-governance.md)

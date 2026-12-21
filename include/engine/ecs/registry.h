@@ -220,8 +220,45 @@ class Registry {
   };
 
   template <typename... Ts>
+  class ConstView {
+   public:
+    explicit ConstView(std::tuple<const SparseSet<Ts>*...> pools) : pools_(pools) {}
+
+    template <typename Fn>
+    void Each(Fn&& fn) const {
+      if (((std::get<const SparseSet<Ts>*>(pools_) == nullptr) || ...)) {
+        return;
+      }
+      const std::vector<EntityId>* smallest = nullptr;
+      std::size_t min_size = std::numeric_limits<std::size_t>::max();
+      auto check_pool = [&](const auto* pool) {
+        if (pool->Size() < min_size) {
+          min_size = pool->Size();
+          smallest = &pool->Entities();
+        }
+      };
+      (check_pool(std::get<const SparseSet<Ts>*>(pools_)), ...);
+
+      for (std::size_t i = 0; i < smallest->size(); ++i) {
+        const EntityId entity = (*smallest)[i];
+        if ((std::get<const SparseSet<Ts>*>(pools_)->Has(entity) && ...)) {
+          fn(entity, std::get<const SparseSet<Ts>*>(pools_)->Get(entity)...);
+        }
+      }
+    }
+
+   private:
+    std::tuple<const SparseSet<Ts>*...> pools_;
+  };
+
+  template <typename... Ts>
   View<Ts...> GetView() {
     return View<Ts...>(std::make_tuple(GetPool<Ts>()...));
+  }
+
+  template <typename... Ts>
+  ConstView<Ts...> GetView() const {
+    return ConstView<Ts...>(std::make_tuple(static_cast<const SparseSet<Ts>*>(GetPool<Ts>())...));
   }
 
  private:

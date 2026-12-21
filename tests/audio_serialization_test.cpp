@@ -1,12 +1,12 @@
 #include "engine/audio/audio_engine.h"
+#include "engine/ecs/camera_2d_system.h"
 #include "engine/ecs/components.h"
 #include "engine/ecs/hierarchy.h"
 #include "engine/ecs/registry.h"
+#include "engine/ecs/scene_serializer.h"
 #include "engine/ecs/tilemap_component.h"
-#include "engine/renderer/camera_2d.h"
 #include "engine/serialization/project_manifest.h"
 #include "engine/serialization/save_state.h"
-#include "engine/serialization/scene_serializer.h"
 
 #include <filesystem>
 
@@ -189,7 +189,8 @@ TEST(SceneSerializerTest, RoundTripAllComponents) {
   src.AddComponent<engine::ecs::Transform2DComponent>(e, engine::math::Vector2(12.5f, -34.0f),
                                                       engine::math::Vector2(2.0f, 1.5f), 0.75f);
   auto& sp = src.AddComponent<engine::ecs::SpriteComponent>(
-      e, engine::math::Vector2(48.0f, 64.0f), engine::renderer::Color(0.2f, 0.4f, 0.6f, 0.8f));
+      e, engine::math::Vector2(48.0f, 64.0f),
+      engine::renderer::draw2d::Color(0.2f, 0.4f, 0.6f, 0.8f));
   sp.animation.frame_count = 6;
   sp.animation.fps = 12.0f;
   src.AddComponent<engine::ecs::ScriptComponent>(e, "scripts/hero.lua");
@@ -200,11 +201,11 @@ TEST(SceneSerializerTest, RoundTripAllComponents) {
                                                         engine::math::Vector2(2.0f, 4.0f), true);
   src.AddComponent<engine::ecs::HealthComponent>(e, 75.0f, 120.0f);
 
-  ASSERT_TRUE(engine::serialization::SceneSerializer::Save(tmp_path, src));
+  ASSERT_TRUE(engine::ecs::SceneSerializer::Save(tmp_path, src));
 
   engine::ecs::Registry dst;
   engine::ecs::EntityId first = engine::ecs::kNullEntity;
-  ASSERT_TRUE(engine::serialization::SceneSerializer::Load(tmp_path, dst, &first));
+  ASSERT_TRUE(engine::ecs::SceneSerializer::Load(tmp_path, dst, &first));
   ASSERT_NE(first, engine::ecs::kNullEntity);
   EXPECT_TRUE(dst.IsAlive(first));
 
@@ -270,9 +271,9 @@ TEST(SerializationTest, SceneSerializerRoundTripsTilemapMultiClipSpritesAndHiera
   tm.map.tileset_rows = 2;
   tm.map.Resize(3, 2, -1);
   tm.map.solid_tiles.insert(1);
-  tm.map.tile_flags[1] = engine::renderer::TileFlagBits::kSolid;
-  tm.map.tile_flags[2] = engine::renderer::TileFlagBits::kTrigger;
-  tm.map.tile_colors[1] = engine::renderer::Color(0.5f, 0.25f, 0.75f, 1.0f);
+  tm.map.tile_flags[1] = engine::renderer::tilemap::TileFlagBits::kSolid;
+  tm.map.tile_flags[2] = engine::renderer::tilemap::TileFlagBits::kTrigger;
+  tm.map.tile_colors[1] = engine::renderer::draw2d::Color(0.5f, 0.25f, 0.75f, 1.0f);
   const std::size_t ground = tm.map.AddLayer("ground", 0.0f, true);
   tm.map.SetLayerTile(ground, 0, 0, 1);
   tm.map.SetLayerTile(ground, 1, 0, 1);
@@ -294,7 +295,7 @@ TEST(SerializationTest, SceneSerializerRoundTripsTilemapMultiClipSpritesAndHiera
   sp.flip_y = false;
   sp.pivot = {0.25f, 0.0f};
   sp.current_clip = "attack";
-  engine::renderer::SpriteAnimation attack;
+  engine::renderer::sprites::SpriteAnimation attack;
   attack.loop = false;
   attack.next_clip = "idle";
   attack.flip_x = true;
@@ -307,7 +308,7 @@ TEST(SerializationTest, SceneSerializerRoundTripsTilemapMultiClipSpritesAndHiera
 
   const auto cam_ent = src.CreateEntity();
   src.AddComponent<engine::ecs::TagComponent>(cam_ent, "MainCam");
-  auto& cam = src.AddComponent<engine::renderer::Camera2DComponent>(cam_ent);
+  auto& cam = src.AddComponent<engine::ecs::Camera2DComponent>(cam_ent);
   cam.position = {320.0f, 180.0f};
   cam.zoom = 1.5f;
   cam.target = hero;
@@ -315,10 +316,10 @@ TEST(SerializationTest, SceneSerializerRoundTripsTilemapMultiClipSpritesAndHiera
   cam.bounds_max = {1920.0f, 1080.0f};
   cam.follow_smoothing = 6.5f;
 
-  ASSERT_TRUE(engine::serialization::SceneSerializer::Save(tmp_path, src));
+  ASSERT_TRUE(engine::ecs::SceneSerializer::Save(tmp_path, src));
 
   engine::ecs::Registry dst;
-  ASSERT_TRUE(engine::serialization::SceneSerializer::Load(tmp_path, dst));
+  ASSERT_TRUE(engine::ecs::SceneSerializer::Load(tmp_path, dst));
 
   // Locate restored named entities (baked colliders were excluded on Save)
   engine::ecs::EntityId dst_root = engine::ecs::kNullEntity;
@@ -352,7 +353,7 @@ TEST(SerializationTest, SceneSerializerRoundTripsTilemapMultiClipSpritesAndHiera
   EXPECT_EQ(root_children[0], dst_map);
   EXPECT_EQ(root_children[1], dst_hero);
 
-  const auto& dst_cam_comp = dst.GetComponent<engine::renderer::Camera2DComponent>(dst_cam);
+  const auto& dst_cam_comp = dst.GetComponent<engine::ecs::Camera2DComponent>(dst_cam);
   EXPECT_FLOAT_EQ(dst_cam_comp.position.x, 320.0f);
   EXPECT_FLOAT_EQ(dst_cam_comp.zoom, 1.5f);
   EXPECT_EQ(dst_cam_comp.target, dst_hero);
@@ -393,10 +394,10 @@ TEST(SerializationTest, SceneSerializerRoundTripsTilemapMultiClipSpritesAndHiera
   src_cc.mask = 0x20u;
   const auto cc_path =
       (std::filesystem::temp_directory_path() / "age_circle_roundtrip.scene").string();
-  ASSERT_TRUE(engine::serialization::SceneSerializer::Save(cc_path, circle_src));
+  ASSERT_TRUE(engine::ecs::SceneSerializer::Save(cc_path, circle_src));
   engine::ecs::Registry circle_dst;
   engine::ecs::EntityId ball_dst = engine::ecs::kNullEntity;
-  ASSERT_TRUE(engine::serialization::SceneSerializer::Load(cc_path, circle_dst, &ball_dst));
+  ASSERT_TRUE(engine::ecs::SceneSerializer::Load(cc_path, circle_dst, &ball_dst));
   ASSERT_TRUE(circle_dst.HasComponent<engine::ecs::CircleCollider2DComponent>(ball_dst));
   const auto& dst_cc = circle_dst.GetComponent<engine::ecs::CircleCollider2DComponent>(ball_dst);
   EXPECT_FLOAT_EQ(dst_cc.radius, 24.5f);
@@ -453,7 +454,7 @@ TEST(SerializationTest, SceneSerializerHandlesMalformedSceneInputsSafely) {
 
   engine::ecs::Registry dst;
   engine::ecs::EntityId e0 = engine::ecs::kNullEntity;
-  ASSERT_TRUE(engine::serialization::SceneSerializer::Load(tmp_path, dst, &e0));
+  ASSERT_TRUE(engine::ecs::SceneSerializer::Load(tmp_path, dst, &e0));
   ASSERT_NE(e0, engine::ecs::kNullEntity);
 
   // Linebreak in SetString was sanitized so file parsed cleanly with 2 entities
@@ -472,8 +473,7 @@ TEST(SerializationTest, SceneSerializerHandlesMalformedSceneInputsSafely) {
                engine::ecs::Hierarchy::GetParent(dst, e1) == e0);
 
   // Out-of-range camera target resolves safely to kNullEntity
-  EXPECT_EQ(dst.GetComponent<engine::renderer::Camera2DComponent>(e1).target,
-            engine::ecs::kNullEntity);
+  EXPECT_EQ(dst.GetComponent<engine::ecs::Camera2DComponent>(e1).target, engine::ecs::kNullEntity);
 
   // Negative tilemap dimension clamped to 0 cleanly
   const auto& tm = dst.GetComponent<engine::ecs::TilemapComponent>(e0);
@@ -500,7 +500,7 @@ TEST(SerializationTest, SceneSerializerLoadsLegacyFormatWithSensibleDefaults) {
 
   engine::ecs::Registry dst;
   engine::ecs::EntityId first = engine::ecs::kNullEntity;
-  ASSERT_TRUE(engine::serialization::SceneSerializer::Load(tmp_path, dst, &first));
+  ASSERT_TRUE(engine::ecs::SceneSerializer::Load(tmp_path, dst, &first));
   ASSERT_NE(first, engine::ecs::kNullEntity);
   const auto& sp = dst.GetComponent<engine::ecs::SpriteComponent>(first);
   EXPECT_FALSE(sp.flip_x);

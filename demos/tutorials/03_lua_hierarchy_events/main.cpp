@@ -1,5 +1,5 @@
 #include "engine/engine.h"
-#include "engine/renderer/font.h"
+#include "engine/renderer/draw2d/font.h"
 
 #include <algorithm>
 #include <cmath>
@@ -29,16 +29,16 @@ struct DemoScene {
 
 }  // namespace
 
-class HierarchyDemoApp : public engine::core::Application {
+class HierarchyDemoApp : public engine::app::Application {
  public:
-  explicit HierarchyDemoApp(engine::core::AppConfig config)
-      : engine::core::Application(std::move(config)) {}
+  explicit HierarchyDemoApp(engine::app::AppConfig config)
+      : engine::app::Application(std::move(config)) {}
 
  protected:
   void OnInit() override {
-    engine::core::AssetManager::Clear();
-    font_ = engine::core::AssetManager::GetFont(
-        engine::core::AssetManager::ResolvePath("thirdparty/fonts/Quicksand-Regular.ttf"), 17);
+    engine::assets::AssetManager::Clear();
+    font_ = engine::assets::AssetManager::GetFont(
+        engine::assets::AssetManager::ResolvePath("thirdparty/fonts/Quicksand-Regular.ttf"), 17);
 
     using engine::input::Input;
     using engine::input::KeyCode;
@@ -163,13 +163,13 @@ class HierarchyDemoApp : public engine::core::Application {
   }
 
   void OnRender(float width, float height) override {
-    engine::renderer::PrimitiveRenderer::ResetStats();
-    engine::renderer::PrimitiveRenderer::BeginBatch(width, height);
+    engine::renderer::draw2d::PrimitiveRenderer::ResetStats();
+    engine::renderer::draw2d::PrimitiveRenderer::BeginBatch(width, height);
 
-    auto pick_color = [&](engine::ecs::EntityId id, const engine::renderer::Color& base) {
+    auto pick_color = [&](engine::ecs::EntityId id, const engine::renderer::draw2d::Color& base) {
       auto it = scene_.flash_timers.find(id);
       if (it != scene_.flash_timers.end() && it->second > 0.0f) {
-        return engine::renderer::Color::White();
+        return engine::renderer::draw2d::Color::White();
       }
       return base;
     };
@@ -181,9 +181,9 @@ class HierarchyDemoApp : public engine::core::Application {
           if (parent != engine::ecs::kNullEntity) {
             if (const auto* parent_wt =
                     registry_.TryGetComponent<engine::ecs::WorldTransform2DComponent>(parent)) {
-              engine::renderer::PrimitiveRenderer::DrawLine(
+              engine::renderer::draw2d::PrimitiveRenderer::DrawLine(
                   parent_wt->position, child_wt.position,
-                  engine::renderer::Color(0.35f, 0.45f, 0.60f, 0.8f), 2.0f);
+                  engine::renderer::draw2d::Color(0.35f, 0.45f, 0.60f, 0.8f), 2.0f);
             }
           }
         });
@@ -191,33 +191,33 @@ class HierarchyDemoApp : public engine::core::Application {
     // Tank body + HP bar
     if (const auto* wt =
             registry_.TryGetComponent<engine::ecs::WorldTransform2DComponent>(scene_.tank)) {
-      engine::renderer::PrimitiveRenderer::DrawRotatedQuad(
+      engine::renderer::draw2d::PrimitiveRenderer::DrawRotatedQuad(
           wt->position.x - 36.0f, wt->position.y - 28.0f, 72.0f, 56.0f, wt->rotation_radians,
-          pick_color(scene_.tank, engine::renderer::Color(0.20f, 0.68f, 0.42f, 1.0f)));
+          pick_color(scene_.tank, engine::renderer::draw2d::Color(0.20f, 0.68f, 0.42f, 1.0f)));
 
-      engine::renderer::PrimitiveRenderer::DrawQuad(
+      engine::renderer::draw2d::PrimitiveRenderer::DrawQuad(
           wt->position.x - 36.0f, wt->position.y + 40.0f, 72.0f, 8.0f,
-          engine::renderer::Color(0.25f, 0.12f, 0.12f, 1.0f));
-      engine::renderer::PrimitiveRenderer::DrawQuad(
+          engine::renderer::draw2d::Color(0.25f, 0.12f, 0.12f, 1.0f));
+      engine::renderer::draw2d::PrimitiveRenderer::DrawQuad(
           wt->position.x - 36.0f, wt->position.y + 40.0f, 72.0f * (scene_.tank_hp / 100.0f), 8.0f,
-          engine::renderer::Color(0.25f, 0.95f, 0.45f, 1.0f));
+          engine::renderer::draw2d::Color(0.25f, 0.95f, 0.45f, 1.0f));
     }
 
     // Turret + Barrel
     if (registry_.IsAlive(scene_.turret)) {
       if (const auto* wt =
               registry_.TryGetComponent<engine::ecs::WorldTransform2DComponent>(scene_.turret)) {
-        engine::renderer::PrimitiveRenderer::DrawCircle(
+        engine::renderer::draw2d::PrimitiveRenderer::DrawCircle(
             wt->position, 20.0f,
-            pick_color(scene_.turret, engine::renderer::Color(0.22f, 0.78f, 0.95f, 1.0f)));
+            pick_color(scene_.turret, engine::renderer::draw2d::Color(0.22f, 0.78f, 0.95f, 1.0f)));
       }
     }
     if (registry_.IsAlive(scene_.barrel)) {
       if (const auto* wt =
               registry_.TryGetComponent<engine::ecs::WorldTransform2DComponent>(scene_.barrel)) {
-        engine::renderer::PrimitiveRenderer::DrawRotatedQuad(
+        engine::renderer::draw2d::PrimitiveRenderer::DrawRotatedQuad(
             wt->position.x - 18.0f, wt->position.y - 6.0f, 36.0f, 12.0f, wt->rotation_radians,
-            pick_color(scene_.barrel, engine::renderer::Color(0.95f, 0.65f, 0.20f, 1.0f)));
+            pick_color(scene_.barrel, engine::renderer::draw2d::Color(0.95f, 0.65f, 0.20f, 1.0f)));
       }
     }
 
@@ -226,18 +226,19 @@ class HierarchyDemoApp : public engine::core::Application {
       if (const auto* wt =
               registry_.TryGetComponent<engine::ecs::WorldTransform2DComponent>(scene_.shield)) {
         const auto shield_col = scene_.shield_active
-                                    ? engine::renderer::Color(0.25f, 0.85f, 1.0f, 0.95f)
-                                    : engine::renderer::Color(0.42f, 0.45f, 0.52f, 0.65f);
-        engine::renderer::PrimitiveRenderer::DrawCircle(wt->position, 18.0f,
-                                                        pick_color(scene_.shield, shield_col));
+                                    ? engine::renderer::draw2d::Color(0.25f, 0.85f, 1.0f, 0.95f)
+                                    : engine::renderer::draw2d::Color(0.42f, 0.45f, 0.52f, 0.65f);
+        engine::renderer::draw2d::PrimitiveRenderer::DrawCircle(
+            wt->position, 18.0f, pick_color(scene_.shield, shield_col));
       }
     }
     if (registry_.IsAlive(scene_.shield_glow)) {
       if (const auto* wt = registry_.TryGetComponent<engine::ecs::WorldTransform2DComponent>(
               scene_.shield_glow)) {
-        engine::renderer::PrimitiveRenderer::DrawCircle(
+        engine::renderer::draw2d::PrimitiveRenderer::DrawCircle(
             wt->position, 10.0f,
-            pick_color(scene_.shield_glow, engine::renderer::Color(0.75f, 0.45f, 1.0f, 1.0f)));
+            pick_color(scene_.shield_glow,
+                       engine::renderer::draw2d::Color(0.75f, 0.45f, 1.0f, 1.0f)));
       }
     }
 
@@ -246,18 +247,18 @@ class HierarchyDemoApp : public engine::core::Application {
       if (registry_.IsAlive(moon)) {
         if (const auto* wt =
                 registry_.TryGetComponent<engine::ecs::WorldTransform2DComponent>(moon)) {
-          engine::renderer::PrimitiveRenderer::DrawCircle(
+          engine::renderer::draw2d::PrimitiveRenderer::DrawCircle(
               wt->position, 9.0f,
-              pick_color(moon, engine::renderer::Color(0.95f, 0.85f, 0.30f, 1.0f)));
+              pick_color(moon, engine::renderer::draw2d::Color(0.95f, 0.85f, 0.30f, 1.0f)));
         }
       }
     }
 
     // HUD & Event Route Log
     if (font_) {
-      const auto white = engine::renderer::Color::White();
-      const auto cyan = engine::renderer::Color(0.35f, 0.92f, 1.0f, 1.0f);
-      const auto amber = engine::renderer::Color(1.0f, 0.80f, 0.32f, 1.0f);
+      const auto white = engine::renderer::draw2d::Color::White();
+      const auto cyan = engine::renderer::draw2d::Color(0.35f, 0.92f, 1.0f, 1.0f);
+      const auto amber = engine::renderer::draw2d::Color(1.0f, 0.80f, 0.32f, 1.0f);
 
       font_->DrawString("ECS-04: Object Trees & Hierarchical EntityEvents Demo", {20.0f, 608.0f},
                         cyan);
@@ -286,7 +287,7 @@ class HierarchyDemoApp : public engine::core::Application {
       }
     }
 
-    engine::renderer::PrimitiveRenderer::EndBatch();
+    engine::renderer::draw2d::PrimitiveRenderer::EndBatch();
   }
 
   void OnShutdown() override {
@@ -318,7 +319,7 @@ class HierarchyDemoApp : public engine::core::Application {
     registry_.AddComponent<engine::ecs::Transform2DComponent>(
         scene_.tank, engine::math::Vector2(480.0f, 310.0f));
     registry_.AddComponent<engine::ecs::ScriptComponent>(
-        scene_.tank, engine::core::AssetManager::ResolvePath(
+        scene_.tank, engine::assets::AssetManager::ResolvePath(
                          "demos/tutorials/03_lua_hierarchy_events/tank.lua"));
 
     scene_.turret = registry_.CreateEntity();
@@ -326,7 +327,7 @@ class HierarchyDemoApp : public engine::core::Application {
     registry_.AddComponent<engine::ecs::Transform2DComponent>(
         scene_.turret, engine::math::Vector2(0.0f, 0.0f), engine::math::Vector2(1.0f, 1.0f), 0.4f);
     registry_.AddComponent<engine::ecs::ScriptComponent>(
-        scene_.turret, engine::core::AssetManager::ResolvePath(
+        scene_.turret, engine::assets::AssetManager::ResolvePath(
                            "demos/tutorials/03_lua_hierarchy_events/turret.lua"));
     engine::ecs::Hierarchy::SetParent(registry_, scene_.turret, scene_.tank);
 
@@ -392,7 +393,7 @@ class HierarchyDemoApp : public engine::core::Application {
     PushLog("Scene built: Tank -> {Turret->Barrel, Shield->Glow, Moon x3}");
   }
 
-  std::shared_ptr<engine::renderer::Font> font_;
+  std::shared_ptr<engine::renderer::draw2d::Font> font_;
   std::deque<std::string> route_log_;
   engine::ecs::Registry registry_;
   engine::scripting::LuaState lua_;
@@ -401,12 +402,12 @@ class HierarchyDemoApp : public engine::core::Application {
 };
 
 int main(int argc, char** argv) {
-  engine::core::AppConfig config;
+  engine::app::AppConfig config;
   config.title = "Agentic Game Engine - ECS Object Trees & Hierarchical Events";
   config.width = 1024;
   config.height = 640;
-  config.clear_color = engine::renderer::Color(0.07f, 0.09f, 0.13f, 1.0f);
-  config.max_frames = engine::core::Application::ParseMaxFrames(argc, argv);
+  config.clear_color = engine::renderer::draw2d::Color(0.07f, 0.09f, 0.13f, 1.0f);
+  config.max_frames = engine::app::Application::ParseMaxFrames(argc, argv);
 
   HierarchyDemoApp app(std::move(config));
   return app.Run();

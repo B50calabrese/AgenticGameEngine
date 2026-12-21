@@ -1,16 +1,17 @@
-#include "engine/renderer/render_queue.h"
+#include "engine/renderer/draw2d/render_queue.h"
 
-#include "engine/renderer/primitive_renderer.h"
+#include "engine/renderer/draw2d/primitive_renderer.h"
 
 #include <algorithm>
 #include <tuple>
 #include <utility>
 
-namespace engine::renderer {
+namespace engine::renderer::draw2d {
 
 void RenderQueue::SubmitQuad(const engine::math::Vector2& position,
                              const engine::math::Vector2& size, const Color& color, float z_index,
-                             float rotation_radians, std::uint16_t layer, BlendMode blend_mode,
+                             float rotation_radians, std::uint16_t layer,
+                             engine::renderer::hal::BlendMode blend_mode,
                              const std::shared_ptr<Material2D>& material) {
   RenderCommandItem item;
   item.position = position;
@@ -24,12 +25,11 @@ void RenderQueue::SubmitQuad(const engine::math::Vector2& position,
   commands_.push_back(std::move(item));
 }
 
-void RenderQueue::SubmitTexturedQuad(const engine::math::Vector2& position,
-                                     const engine::math::Vector2& size,
-                                     const std::shared_ptr<Texture2D>& texture, const Color& tint,
-                                     float z_index, float rotation_radians, std::uint16_t layer,
-                                     BlendMode blend_mode,
-                                     const std::shared_ptr<Material2D>& material) {
+void RenderQueue::SubmitTexturedQuad(
+    const engine::math::Vector2& position, const engine::math::Vector2& size,
+    const std::shared_ptr<engine::renderer::hal::Texture2D>& texture, const Color& tint,
+    float z_index, float rotation_radians, std::uint16_t layer,
+    engine::renderer::hal::BlendMode blend_mode, const std::shared_ptr<Material2D>& material) {
   RenderCommandItem item;
   item.position = position;
   item.size = size;
@@ -43,12 +43,11 @@ void RenderQueue::SubmitTexturedQuad(const engine::math::Vector2& position,
   commands_.push_back(std::move(item));
 }
 
-void RenderQueue::SubmitTexturedQuad(const engine::math::Vector2& position,
-                                     const engine::math::Vector2& size,
-                                     const std::shared_ptr<Texture2D>& texture,
-                                     const SpriteDrawParams& params, float z_index,
-                                     std::uint16_t layer, BlendMode blend_mode,
-                                     const std::shared_ptr<Material2D>& material) {
+void RenderQueue::SubmitTexturedQuad(
+    const engine::math::Vector2& position, const engine::math::Vector2& size,
+    const std::shared_ptr<engine::renderer::hal::Texture2D>& texture,
+    const SpriteDrawParams& params, float z_index, std::uint16_t layer,
+    engine::renderer::hal::BlendMode blend_mode, const std::shared_ptr<Material2D>& material) {
   RenderCommandItem item;
   item.position = position;
   item.size = size;
@@ -65,11 +64,13 @@ void RenderQueue::SubmitTexturedQuad(const engine::math::Vector2& position,
 }
 
 void RenderQueue::SubmitRegion(const engine::math::Vector2& position,
-                               const engine::math::Vector2& size, const TextureAtlas& atlas,
+                               const engine::math::Vector2& size,
+                               const engine::renderer::sprites::TextureAtlas& atlas,
                                const std::string& region_name, const SpriteDrawParams& params,
-                               float z_index, std::uint16_t layer, BlendMode blend_mode,
+                               float z_index, std::uint16_t layer,
+                               engine::renderer::hal::BlendMode blend_mode,
                                const std::shared_ptr<Material2D>& material) {
-  const SpriteRegion* region = atlas.GetRegion(region_name);
+  const engine::renderer::sprites::SpriteRegion* region = atlas.GetRegion(region_name);
   const auto& tex = atlas.GetTexture();
   if (region == nullptr || !tex) {
     return;
@@ -97,7 +98,7 @@ void RenderQueue::Flush(const engine::math::Matrix4& view_projection) {
   PrimitiveRenderer::BeginBatch(view_projection);
 
   const Material2D* active_material = nullptr;
-  BlendMode active_blend = PrimitiveRenderer::GetBlendMode();
+  engine::renderer::hal::BlendMode active_blend = PrimitiveRenderer::GetBlendMode();
 
   for (const auto& cmd : commands_) {
     if (cmd.material.get() != active_material) {
@@ -124,8 +125,8 @@ void RenderQueue::Flush(const engine::math::Matrix4& view_projection) {
   if (active_material != nullptr) {
     PrimitiveRenderer::ResetMaterial();
   }
-  if (active_blend != BlendMode::kAlpha) {
-    PrimitiveRenderer::SetBlendMode(BlendMode::kAlpha);
+  if (active_blend != engine::renderer::hal::BlendMode::kAlpha) {
+    PrimitiveRenderer::SetBlendMode(engine::renderer::hal::BlendMode::kAlpha);
   }
 
   PrimitiveRenderer::EndBatch();
@@ -147,4 +148,4 @@ engine::math::Vector2 RenderQueue::ComputeParallaxPosition(
           base_position.y + camera_position.y * (1.0f - scroll_factor.y)};
 }
 
-}  // namespace engine::renderer
+}  // namespace engine::renderer::draw2d

@@ -1,7 +1,7 @@
 #ifndef ENGINE_DEBUG_STATS_OVERLAY_H_
 #define ENGINE_DEBUG_STATS_OVERLAY_H_
 
-#include "engine/renderer/font.h"
+#include "engine/renderer/draw2d/font.h"
 
 #include <memory>
 
@@ -32,7 +32,7 @@ class StatsOverlay {
   }
 
   void Render(float viewport_width, float viewport_height,
-              const std::shared_ptr<engine::renderer::Font>& font) const;
+              const std::shared_ptr<engine::renderer::draw2d::Font>& font) const;
 
  private:
   bool is_visible_ = true;

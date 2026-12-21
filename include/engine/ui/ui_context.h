@@ -2,9 +2,9 @@
 #define ENGINE_UI_UI_CONTEXT_H_
 
 #include "engine/math/vector2.h"
-#include "engine/renderer/color.h"
-#include "engine/renderer/font.h"
-#include "engine/renderer/texture.h"
+#include "engine/renderer/draw2d/color.h"
+#include "engine/renderer/draw2d/font.h"
+#include "engine/renderer/hal/texture.h"
 #include "engine/ui/rect.h"
 
 #include <cstddef>
@@ -15,13 +15,18 @@
 namespace engine::ui {
 
 struct ButtonStyle {
-  engine::renderer::Color normal_color = engine::renderer::Color(0.22f, 0.25f, 0.32f, 1.0f);
-  engine::renderer::Color hover_color = engine::renderer::Color(0.32f, 0.36f, 0.45f, 1.0f);
-  engine::renderer::Color active_color = engine::renderer::Color(0.16f, 0.18f, 0.24f, 1.0f);
-  engine::renderer::Color border_color = engine::renderer::Color(0.55f, 0.60f, 0.70f, 1.0f);
-  engine::renderer::Color focus_border_color = engine::renderer::Color(0.95f, 0.80f, 0.25f, 1.0f);
-  engine::renderer::Color text_color = engine::renderer::Color::White();
-  std::shared_ptr<engine::renderer::Texture2D> texture = nullptr;
+  engine::renderer::draw2d::Color normal_color =
+      engine::renderer::draw2d::Color(0.22f, 0.25f, 0.32f, 1.0f);
+  engine::renderer::draw2d::Color hover_color =
+      engine::renderer::draw2d::Color(0.32f, 0.36f, 0.45f, 1.0f);
+  engine::renderer::draw2d::Color active_color =
+      engine::renderer::draw2d::Color(0.16f, 0.18f, 0.24f, 1.0f);
+  engine::renderer::draw2d::Color border_color =
+      engine::renderer::draw2d::Color(0.55f, 0.60f, 0.70f, 1.0f);
+  engine::renderer::draw2d::Color focus_border_color =
+      engine::renderer::draw2d::Color(0.95f, 0.80f, 0.25f, 1.0f);
+  engine::renderer::draw2d::Color text_color = engine::renderer::draw2d::Color::White();
+  std::shared_ptr<engine::renderer::hal::Texture2D> texture = nullptr;
 };
 
 /**
@@ -39,45 +44,47 @@ class UIContext {
   bool IsDragging(const std::string& id, const Rect& bounds,
                   engine::math::Vector2* out_delta = nullptr);
 
-  void Panel(const Rect& bounds, const engine::renderer::Color& bg_color,
-             const engine::renderer::Color& border_color = engine::renderer::Color(0.0f, 0.0f, 0.0f,
-                                                                                   0.0f),
+  void Panel(const Rect& bounds, const engine::renderer::draw2d::Color& bg_color,
+             const engine::renderer::draw2d::Color& border_color =
+                 engine::renderer::draw2d::Color(0.0f, 0.0f, 0.0f, 0.0f),
              float border_thickness = 1.0f,
-             const std::shared_ptr<engine::renderer::Texture2D>& texture = nullptr) const;
+             const std::shared_ptr<engine::renderer::hal::Texture2D>& texture = nullptr) const;
 
   /**
    * @brief Draws a 9-Slice scaled texture panel preserving crisp corner/edge
    * border proportions at any destination size.
    */
-  void NineSlicePanel(const Rect& bounds,
-                      const std::shared_ptr<engine::renderer::Texture2D>& texture,
-                      const NineSliceBorder& border,
-                      const engine::renderer::Color& tint = engine::renderer::Color::White()) const;
+  void NineSlicePanel(
+      const Rect& bounds, const std::shared_ptr<engine::renderer::hal::Texture2D>& texture,
+      const NineSliceBorder& border,
+      const engine::renderer::draw2d::Color& tint = engine::renderer::draw2d::Color::White()) const;
 
   void Label(const std::string& text, const engine::math::Vector2& position,
-             const std::shared_ptr<engine::renderer::Font>& font,
-             const engine::renderer::Color& color = engine::renderer::Color::White()) const;
+             const std::shared_ptr<engine::renderer::draw2d::Font>& font,
+             const engine::renderer::draw2d::Color& color =
+                 engine::renderer::draw2d::Color::White()) const;
 
   bool Button(const std::string& id, const Rect& bounds, const std::string& label,
-              const std::shared_ptr<engine::renderer::Font>& font,
+              const std::shared_ptr<engine::renderer::draw2d::Font>& font,
               const ButtonStyle& style = ButtonStyle{});
 
-  void ProgressBar(
-      const Rect& bounds, float value_01,
-      const engine::renderer::Color& fill_color = engine::renderer::Color(0.24f, 0.82f, 0.45f,
-                                                                          1.0f),
-      const engine::renderer::Color& bg_color = engine::renderer::Color(0.14f, 0.16f, 0.22f, 1.0f),
-      const engine::renderer::Color& border_color = engine::renderer::Color(0.55f, 0.60f, 0.70f,
-                                                                            1.0f)) const;
+  void ProgressBar(const Rect& bounds, float value_01,
+                   const engine::renderer::draw2d::Color& fill_color =
+                       engine::renderer::draw2d::Color(0.24f, 0.82f, 0.45f, 1.0f),
+                   const engine::renderer::draw2d::Color& bg_color =
+                       engine::renderer::draw2d::Color(0.14f, 0.16f, 0.22f, 1.0f),
+                   const engine::renderer::draw2d::Color& border_color =
+                       engine::renderer::draw2d::Color(0.55f, 0.60f, 0.70f, 1.0f)) const;
 
   bool Slider(const std::string& id, const Rect& bounds, float* value, float min_val, float max_val,
-              const std::string& label, const std::shared_ptr<engine::renderer::Font>& font);
+              const std::string& label,
+              const std::shared_ptr<engine::renderer::draw2d::Font>& font);
 
   bool Toggle(const std::string& id, const Rect& bounds, bool* value, const std::string& label,
-              const std::shared_ptr<engine::renderer::Font>& font);
+              const std::shared_ptr<engine::renderer::draw2d::Font>& font);
 
   bool TextInput(const std::string& id, const Rect& bounds, std::string* buffer,
-                 std::size_t max_len, const std::shared_ptr<engine::renderer::Font>& font);
+                 std::size_t max_len, const std::shared_ptr<engine::renderer::draw2d::Font>& font);
 
   // Clipping / scissor stack (flushes PrimitiveRenderer before state changes)
   void PushClipRect(const Rect& bounds);

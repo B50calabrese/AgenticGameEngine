@@ -44,6 +44,14 @@ allowed_paths:
 
 ---
 
+## Changelog & Migration Impact
+
+* **Version**: `<unchanged / X.Y.Z -> X.Y.Z>`
+* **Changelog Entry**: `<None (internal) or CHANGELOG.md [X.Y.Z] summary + Old -> New mapping>`
+* **Migration Guide**: `<None or docs/migrations/vX.Y.md>`
+
+---
+
 ## Implementation & Verification Log
 
 *(Filled by `coding` before transitioning to `READY_FOR_REVIEW`.)*

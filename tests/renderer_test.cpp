@@ -1,19 +1,19 @@
-#include "engine/renderer/buffer.h"
-#include "engine/renderer/color.h"
-#include "engine/renderer/primitive_renderer.h"
-#include "engine/renderer/render_queue.h"
-#include "engine/renderer/sprite_animation.h"
+#include "engine/renderer/draw2d/color.h"
+#include "engine/renderer/draw2d/primitive_renderer.h"
+#include "engine/renderer/draw2d/render_queue.h"
+#include "engine/renderer/hal/buffer.h"
+#include "engine/renderer/sprites/sprite_animation.h"
 
 #include <gtest/gtest.h>
 
 namespace {
 
-using engine::renderer::BufferElement;
-using engine::renderer::BufferLayout;
-using engine::renderer::Color;
-using engine::renderer::PrimitiveRenderer;
-using engine::renderer::ShaderDataType;
-using engine::renderer::ShaderDataTypeSize;
+using engine::renderer::draw2d::Color;
+using engine::renderer::draw2d::PrimitiveRenderer;
+using engine::renderer::hal::BufferElement;
+using engine::renderer::hal::BufferLayout;
+using engine::renderer::hal::ShaderDataType;
+using engine::renderer::hal::ShaderDataTypeSize;
 
 TEST(ColorTest, DefaultColorIsOpaqueWhite) {
   Color c;
@@ -115,7 +115,7 @@ TEST(PrimitiveRendererTest, StatisticsResetAndAccumulation) {
 }
 
 TEST(RenderQueueTest, SubmitAndClearManagesCommandCount) {
-  engine::renderer::RenderQueue queue;
+  engine::renderer::draw2d::RenderQueue queue;
   EXPECT_EQ(queue.GetCommandCount(), 0u);
 
   queue.SubmitQuad(engine::math::Vector2(0.0f, 0.0f), engine::math::Vector2(10.0f, 10.0f),
@@ -123,7 +123,7 @@ TEST(RenderQueueTest, SubmitAndClearManagesCommandCount) {
   queue.SubmitQuad(engine::math::Vector2(5.0f, 5.0f), engine::math::Vector2(10.0f, 10.0f),
                    Color::Blue(), 0.0f);
 
-  engine::renderer::SpriteDrawParams params;
+  engine::renderer::draw2d::SpriteDrawParams params;
   params.pivot = {0.5f, 0.0f};
   params.flip_x = true;
   params.flip_y = false;
@@ -138,21 +138,21 @@ TEST(RenderQueueTest, SubmitAndClearManagesCommandCount) {
 
 TEST(RenderQueueTest, ComputeYSortZAndParallaxPosition) {
   // Lower foot Y (front on screen) produces higher z_index so it draws after higher foot Y.
-  const float back_z = engine::renderer::RenderQueue::ComputeYSortZ(200.0f, 1.0f);
-  const float front_z = engine::renderer::RenderQueue::ComputeYSortZ(100.0f, 1.0f);
+  const float back_z = engine::renderer::draw2d::RenderQueue::ComputeYSortZ(200.0f, 1.0f);
+  const float front_z = engine::renderer::draw2d::RenderQueue::ComputeYSortZ(100.0f, 1.0f);
   EXPECT_GT(front_z, back_z);
 
-  const auto locked_hud = engine::renderer::RenderQueue::ComputeParallaxPosition(
+  const auto locked_hud = engine::renderer::draw2d::RenderQueue::ComputeParallaxPosition(
       {10.0f, 20.0f}, {300.0f, 40.0f}, {0.0f, 0.0f});
   EXPECT_FLOAT_EQ(locked_hud.x, 310.0f);
   EXPECT_FLOAT_EQ(locked_hud.y, 60.0f);
 
-  const auto half_bg = engine::renderer::RenderQueue::ComputeParallaxPosition(
+  const auto half_bg = engine::renderer::draw2d::RenderQueue::ComputeParallaxPosition(
       {10.0f, 20.0f}, {300.0f, 40.0f}, {0.5f, 0.5f});
   EXPECT_FLOAT_EQ(half_bg.x, 160.0f);
   EXPECT_FLOAT_EQ(half_bg.y, 40.0f);
 
-  const auto world_prop = engine::renderer::RenderQueue::ComputeParallaxPosition(
+  const auto world_prop = engine::renderer::draw2d::RenderQueue::ComputeParallaxPosition(
       {10.0f, 20.0f}, {300.0f, 40.0f}, {1.0f, 1.0f});
   EXPECT_FLOAT_EQ(world_prop.x, 10.0f);
   EXPECT_FLOAT_EQ(world_prop.y, 20.0f);

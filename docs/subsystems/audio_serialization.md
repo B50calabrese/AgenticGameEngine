@@ -18,7 +18,7 @@ Uses opaque `SoundHandle` identifiers (`handle.IsValid()` checks `id != 0`):
 
 | Method | Signature | Description |
 | :--- | :--- | :--- |
-| `Initialize` / `Shutdown` / `IsInitialized` | `bool Initialize()`, `void Shutdown()`, `bool IsInitialized()` | Initializes or tears down the `miniaudio` engine and device (handled automatically by `engine::core::Application` when `AppConfig::enable_audio = true`). |
+| `Initialize` / `Shutdown` / `IsInitialized` | `bool Initialize()`, `void Shutdown()`, `bool IsInitialized()` | Initializes or tears down the `miniaudio` engine and device (handled automatically by `engine::app::Application` when `AppConfig::enable_audio = true`). |
 | `LoadSound` | `SoundHandle LoadSound(const std::string& path)` | Resolves `path` (or generates a synthetic WAV fallback on miss), pre-decodes the asset into memory once (`MA_SOUND_FLAG_DECODE`), and pre-allocates a pooled `ma_sound` ring so `PlaySfx()` performs zero file I/O. |
 | `PlaySfx` | `void PlaySfx(SoundHandle handle, float volume = 1.0f, float pitch = 1.0f)` | Reuses/restarts a pooled `ma_sound` voice from `handle` (restarting the oldest voice when saturated), clamping `volume` to `[0.0f, 2.0f]` and `pitch` to `[0.25f, 4.0f]`. |
 | `PlayMusic` | `bool PlayMusic(const std::string& path, bool loop = true, float volume = 1.0f)` | Streams background music with optional looping and initial volume. |
@@ -106,7 +106,7 @@ struct ProjectManifest {
 
 ---
 
-## 4. ECS Scene Serialization (`engine::serialization::SceneSerializer`)
+## 4. ECS Scene Serialization (`engine::ecs::SceneSerializer`)
 
 Defined in `include/engine/serialization/scene_serializer.h`, `SceneSerializer` persists all tagged entities (`TagComponent`) and their attached gameplay components inside an `engine::ecs::Registry` to and from `.scene` files.
 
@@ -135,7 +135,7 @@ Defined in `include/engine/serialization/scene_serializer.h`, `SceneSerializer` 
 ```cpp
 #include "engine/ecs/components.h"
 #include "engine/ecs/registry.h"
-#include "engine/serialization/scene_serializer.h"
+#include "engine/ecs/scene_serializer.h"
 #include <filesystem>
 
 const std::string scene_path =
@@ -146,11 +146,11 @@ auto hero = src.CreateEntity();
 src.AddComponent<engine::ecs::TagComponent>(hero, "Hero");
 src.AddComponent<engine::ecs::Transform2DComponent>(hero, engine::math::Vector2{120.0f, 80.0f});
 src.AddComponent<engine::ecs::HealthComponent>(hero, 100.0f, 100.0f);
-engine::serialization::SceneSerializer::Save(scene_path, src);
+engine::ecs::SceneSerializer::Save(scene_path, src);
 
 engine::ecs::Registry dst;
 engine::ecs::EntityId first = engine::ecs::kNullEntity;
-if (engine::serialization::SceneSerializer::Load(scene_path, dst, &first)) {
+if (engine::ecs::SceneSerializer::Load(scene_path, dst, &first)) {
   // `dst` contains restored Hero entity and components
 }
 ```
@@ -166,7 +166,14 @@ make tech-visuals
 make game-adventure
 ./build/demos/game_action_adventure --frames 10
 
-make editor
+./build/tools/age_runtime --scene demos/editor_samples/level1.scene --frames 10
 ```
 
-* **Related ADRs**: [ADR 0011 - Scene, Project & Save Serialization](../adr/0011-scene-project-and-save-serialization.md), [ADR 0013 - Materials, Particles, Tilemaps & Miniaudio](../adr/0013-materials-particles-tilemaps-and-miniaudio.md)
+## v0.2.0 Spatial Audio & Layer Separation
+
+* **Audio Buses & Spatial Panning**: `AudioEngine` exposes `PlaySfxAt(handle, x, y, volume)`, `SetSfxVolume(vol)`, `SetMusicVolume(vol)`, and `SetListenerPosition(x, y)`.
+* **Serialization Layer Split**:
+  * Standalone Layer 1 (`include/engine/serialization/`): `SaveState` (`save_state.h`) and `ProjectManifest` (`project_manifest.h`) have zero ECS dependencies.
+  * ECS-Aware Layer 2 (`include/engine/ecs/scene_serializer.h`): `SceneSerializer` lives in `engine::ecs` (deprecated forwarding header retained at `include/engine/serialization/scene_serializer.h` for `0.2.x`).
+
+* **Related ADRs**: [ADR 0011 - Scene, Project & Save Serialization](../adr/0011-scene-project-and-save-serialization.md), [ADR 0013 - Materials, Particles, Tilemaps & Miniaudio](../adr/0013-materials-particles-tilemaps-and-miniaudio.md), [ADR 0019 - Repo-Wide Package Layering, Versioning & Agent Governance](../adr/0019-repo-wide-package-layering-versioning-and-governance.md)

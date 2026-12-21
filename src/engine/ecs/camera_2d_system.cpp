@@ -1,4 +1,4 @@
-#include "engine/renderer/camera_2d.h"
+#include "engine/ecs/camera_2d_system.h"
 
 #include "engine/ecs/components.h"
 #include "engine/ecs/hierarchy.h"
@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace engine::renderer {
+namespace engine::ecs {
 
 void Camera2DSystem::Update(engine::ecs::Registry& registry, float dt) {
   registry.GetView<Camera2DComponent>().Each([&](engine::ecs::EntityId, Camera2DComponent& cam) {
@@ -113,4 +113,4 @@ CameraBounds2D Camera2DSystem::GetVisibleBounds(const Camera2DComponent& cam) {
   return {{cx - half_w, cy - half_h}, {cx + half_w, cy + half_h}};
 }
 
-}  // namespace engine::renderer
+}  // namespace engine::ecs

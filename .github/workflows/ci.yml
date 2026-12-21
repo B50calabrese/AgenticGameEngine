@@ -40,6 +40,12 @@ jobs:
       - name: Run unit tests (CTest)
         run: ctest --test-dir build --output-on-failure
 
+      - name: Run architecture and documentation checks
+        run: make check
+
+      - name: Run developer CLI tooling tests
+        run: make age-tool-test
+
       - name: Verify feature spec gate on pull requests
         if: github.event_name == 'pull_request'
         env:

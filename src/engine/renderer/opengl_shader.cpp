@@ -11,7 +11,7 @@
 #include <sstream>
 #include <vector>
 
-namespace engine::renderer {
+namespace engine::renderer::hal {
 
 std::shared_ptr<Shader> Shader::Create(const std::string& name, const std::string& vertex_src,
                                        const std::string& fragment_src) {
@@ -254,4 +254,4 @@ void OpenGLShader::SetMat4(const std::string& name, const float* values) {
 #endif
 }
 
-}  // namespace engine::renderer
+}  // namespace engine::renderer::hal

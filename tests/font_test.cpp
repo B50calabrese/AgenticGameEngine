@@ -1,10 +1,10 @@
-#include "engine/renderer/font.h"
+#include "engine/renderer/draw2d/font.h"
 
 #include <filesystem>
 
 #include <gtest/gtest.h>
 
-namespace engine::renderer {
+namespace engine::renderer::draw2d {
 namespace {
 
 TEST(FontTest, MissingFileReturnsNullptr) {
@@ -41,4 +41,4 @@ TEST(FontTest, LoadValidFontCreatesAtlasTexture) {
 }
 
 }  // namespace
-}  // namespace engine::renderer
+}  // namespace engine::renderer::draw2d

@@ -30,7 +30,7 @@ void TilemapSystem::Render(Registry& registry) {
         if (const auto* world_tf = registry.TryGetComponent<WorldTransform2DComponent>(eid)) {
           origin = world_tf->position + comp.offset;
         }
-        engine::renderer::RenderTilemap(comp.map, origin);
+        engine::renderer::tilemap::RenderTilemap(comp.map, origin);
       });
 }
 
@@ -45,7 +45,7 @@ void TilemapSystem::Render(Registry& registry, const engine::math::Vector2& view
         if (const auto* world_tf = registry.TryGetComponent<WorldTransform2DComponent>(eid)) {
           origin = world_tf->position + comp.offset;
         }
-        engine::renderer::RenderTilemap(comp.map, origin, view_min, view_max);
+        engine::renderer::tilemap::RenderTilemap(comp.map, origin, view_min, view_max);
       });
 }
 
@@ -82,7 +82,7 @@ std::size_t TilemapSystem::SyncColliders(Registry& registry, EntityId tilemap_en
   }
 
   const engine::math::Vector2 origin = ResolveTilemapOrigin(registry, tilemap_entity, *comp);
-  const auto boxes = engine::renderer::BakeTilemapColliders(comp->map, origin);
+  const auto boxes = engine::renderer::tilemap::BakeTilemapColliders(comp->map, origin);
   const std::uint32_t default_layer = comp->collider_layer;
   const std::uint32_t default_mask = comp->collider_mask;
 
@@ -93,9 +93,10 @@ std::size_t TilemapSystem::SyncColliders(Registry& registry, EntityId tilemap_en
     auto& bc = registry.AddComponent<BoxCollider2DComponent>(col_ent);
     bc.size = {box.width, box.height};
     bc.is_trigger = box.is_trigger;
-    bc.is_one_way = ((box.flags & engine::renderer::TileFlagBits::kOneWay) != 0u ||
-                     box.collision_shape == engine::renderer::TileCollisionShape::kOneWayTop) &&
-                    (box.flags & engine::renderer::TileFlagBits::kSolid) == 0u;
+    bc.is_one_way =
+        ((box.flags & engine::renderer::tilemap::TileFlagBits::kOneWay) != 0u ||
+         box.collision_shape == engine::renderer::tilemap::TileCollisionShape::kOneWayTop) &&
+        (box.flags & engine::renderer::tilemap::TileFlagBits::kSolid) == 0u;
     bc.layer = (box.collision_layer != 0x00000001u) ? box.collision_layer : default_layer;
     bc.mask = (box.collision_mask != 0xFFFFFFFFu) ? box.collision_mask : default_mask;
     comp->baked_collider_entities.push_back(col_ent);

@@ -1,9 +1,9 @@
-#include "engine/renderer/composite_sprite.h"
+#include "engine/renderer/sprites/composite_sprite.h"
 
 #include "engine/ecs/composite_sprite_component.h"
-#include "engine/renderer/composite_sprite_renderer.h"
-#include "engine/renderer/socket_rig.h"
-#include "engine/renderer/visual_catalog.h"
+#include "engine/renderer/sprites/composite_sprite_renderer.h"
+#include "engine/renderer/sprites/socket_rig.h"
+#include "engine/renderer/sprites/visual_catalog.h"
 
 #include <algorithm>
 #include <chrono>
@@ -133,7 +133,7 @@ const char* kValidCatalogJson = R"({
 }  // namespace
 
 TEST(CompositeSpriteTest, RigLoaderConvertsCoordinatesClampsZBiasAndRejectsBadManifests) {
-  engine::renderer::RigRegistry rigs;
+  engine::renderer::sprites::RigRegistry rigs;
   std::string err;
 
   // Reject unknown layer in draw_order
@@ -141,10 +141,10 @@ TEST(CompositeSpriteTest, RigLoaderConvertsCoordinatesClampsZBiasAndRejectsBadMa
   EXPECT_NE(err.find("off_hand_dummy"), std::string::npos);
 
   // Load valid manifest
-  std::uint16_t rig_id = engine::renderer::kInvalidRigId;
+  std::uint16_t rig_id = engine::renderer::sprites::kInvalidRigId;
   err.clear();
   ASSERT_TRUE(rigs.LoadSocketsJson(FixedSocketsJson(), &rig_id, &err)) << err;
-  EXPECT_NE(rig_id, engine::renderer::kInvalidRigId);
+  EXPECT_NE(rig_id, engine::renderer::sprites::kInvalidRigId);
 
   const auto* rig = rigs.GetRig(rig_id);
   ASSERT_NE(rig, nullptr);
@@ -158,8 +158,8 @@ TEST(CompositeSpriteTest, RigLoaderConvertsCoordinatesClampsZBiasAndRejectsBadMa
   ASSERT_TRUE(rig->TryFindDirectionIndex("SW", &sw_idx));
   const std::uint16_t mh_id = rig->TryFindSocketId("main_hand");
   const std::uint16_t oh_id = rig->TryFindSocketId("off_hand");
-  ASSERT_NE(mh_id, engine::renderer::kInvalidSocketId);
-  ASSERT_NE(oh_id, engine::renderer::kInvalidSocketId);
+  ASSERT_NE(mh_id, engine::renderer::sprites::kInvalidSocketId);
+  ASSERT_NE(oh_id, engine::renderer::sprites::kInvalidSocketId);
 
   // Top-left (30, 26) relative to foot (24, 42) -> OpenGL Y-up offset (+6, +16)
   const auto& mh_pose = rig->GetPose(swing_id, sw_idx, 1, mh_id);
@@ -167,10 +167,10 @@ TEST(CompositeSpriteTest, RigLoaderConvertsCoordinatesClampsZBiasAndRejectsBadMa
   EXPECT_FLOAT_EQ(mh_pose.offset_px.x, 6.0f);
   EXPECT_FLOAT_EQ(mh_pose.offset_px.y, 16.0f);
   EXPECT_FLOAT_EQ(mh_pose.rotation_deg, -25.0f);
-  EXPECT_EQ(mh_pose.z_bias, engine::renderer::kMaxZBias);
+  EXPECT_EQ(mh_pose.z_bias, engine::renderer::sprites::kMaxZBias);
 
   const auto& oh_pose = rig->GetPose(swing_id, sw_idx, 1, oh_id);
-  EXPECT_EQ(oh_pose.z_bias, engine::renderer::kMinZBias);
+  EXPECT_EQ(oh_pose.z_bias, engine::renderer::sprites::kMinZBias);
 
   // Reject out-of-bounds clip columns
   std::string bad_clip = FixedSocketsJson();
@@ -186,36 +186,37 @@ TEST(CompositeSpriteTest, RigLoaderConvertsCoordinatesClampsZBiasAndRejectsBadMa
 }
 
 TEST(CompositeSpriteTest, VisualCatalogEquipUnequipAndMalformedRejection) {
-  engine::renderer::RigRegistry rigs;
+  engine::renderer::sprites::RigRegistry rigs;
   std::uint16_t rig_id = 0;
   std::string err;
   ASSERT_TRUE(rigs.LoadSocketsJson(FixedSocketsJson(), &rig_id, &err)) << err;
 
-  engine::renderer::VisualCatalog catalog;
+  engine::renderer::sprites::VisualCatalog catalog;
   ASSERT_TRUE(catalog.LoadAtlasJson(kValidAtlasJson, "", &err)) << err;
   ASSERT_TRUE(catalog.LoadCatalogJson(kValidCatalogJson, &err, &rigs)) << err;
 
-  engine::renderer::CompositeSprite sprite;
+  engine::renderer::sprites::CompositeSprite sprite;
   sprite.rig_id = rig_id;
 
-  ASSERT_TRUE(engine::renderer::EquipVisualByName(&sprite, rigs, catalog, "base_body"));
-  ASSERT_TRUE(
-      engine::renderer::EquipVisualByName(&sprite, rigs, catalog, "iron_blade_item", 7, -3));
+  ASSERT_TRUE(engine::renderer::sprites::EquipVisualByName(&sprite, rigs, catalog, "base_body"));
+  ASSERT_TRUE(engine::renderer::sprites::EquipVisualByName(&sprite, rigs, catalog,
+                                                           "iron_blade_item", 7, -3));
 
   const auto* rig = rigs.GetRig(rig_id);
   const std::uint8_t body_idx = rig->TryFindLayerIndex("body");
   const std::uint8_t weapon_idx = rig->TryFindLayerIndex("weapon");
-  EXPECT_EQ(sprite.layers[body_idx].mode, engine::renderer::SlotBindingMode::kSyncedSheet);
+  EXPECT_EQ(sprite.layers[body_idx].mode, engine::renderer::sprites::SlotBindingMode::kSyncedSheet);
   EXPECT_EQ(sprite.layers[body_idx].palette_id, 2u);
-  EXPECT_EQ(sprite.layers[weapon_idx].mode, engine::renderer::SlotBindingMode::kSocketSprite);
+  EXPECT_EQ(sprite.layers[weapon_idx].mode,
+            engine::renderer::sprites::SlotBindingMode::kSocketSprite);
   EXPECT_EQ(sprite.layers[weapon_idx].palette_id, 7u);
   EXPECT_EQ(sprite.layers[weapon_idx].z_bias, -3);
 
-  ASSERT_TRUE(engine::renderer::UnequipLayerByName(&sprite, rigs, "weapon"));
-  EXPECT_EQ(sprite.layers[weapon_idx].mode, engine::renderer::SlotBindingMode::kEmpty);
+  ASSERT_TRUE(engine::renderer::sprites::UnequipLayerByName(&sprite, rigs, "weapon"));
+  EXPECT_EQ(sprite.layers[weapon_idx].mode, engine::renderer::sprites::SlotBindingMode::kEmpty);
 
   // Unknown region_id / missing rig_id rejected cleanly
-  engine::renderer::VisualCatalog bad_catalog;
+  engine::renderer::sprites::VisualCatalog bad_catalog;
   ASSERT_TRUE(bad_catalog.LoadAtlasJson(kValidAtlasJson, "", &err)) << err;
   const char* unknown_rig_cat = R"({
     "visuals": [{
@@ -227,50 +228,50 @@ TEST(CompositeSpriteTest, VisualCatalogEquipUnequipAndMalformedRejection) {
 }
 
 TEST(CompositeSpriteTest, AdvanceAnimationLoopingOneShotAndEvents) {
-  engine::renderer::RigRegistry rigs;
+  engine::renderer::sprites::RigRegistry rigs;
   std::uint16_t rig_id = 0;
   std::string err;
   ASSERT_TRUE(rigs.LoadSocketsJson(FixedSocketsJson(), &rig_id, &err)) << err;
 
-  engine::renderer::CompositeSprite sprite;
+  engine::renderer::sprites::CompositeSprite sprite;
   sprite.rig_id = rig_id;
 
-  std::vector<engine::renderer::CompositeAnimEvent> events;
+  std::vector<engine::renderer::sprites::CompositeAnimEvent> events;
   events.reserve(8);
   const std::size_t initial_cap = events.capacity();
 
   // Idle: 4 frames @ 8 fps -> 0.125s/frame, event "blink" at frame 2
-  ASSERT_TRUE(engine::renderer::SetAnimationByName(&sprite, rigs, "idle"));
-  engine::renderer::AdvanceCompositeAnimation(&sprite, rigs, 0.26f, &events);
+  ASSERT_TRUE(engine::renderer::sprites::SetAnimationByName(&sprite, rigs, "idle"));
+  engine::renderer::sprites::AdvanceCompositeAnimation(&sprite, rigs, 0.26f, &events);
   EXPECT_EQ(sprite.frame_index, 2u);
   ASSERT_EQ(events.size(), 1u);
   EXPECT_STREQ(events[0].event_name, "blink");
 
   // Wrap around end of loop
-  engine::renderer::AdvanceCompositeAnimation(&sprite, rigs, 0.25f, &events);
+  engine::renderer::sprites::AdvanceCompositeAnimation(&sprite, rigs, 0.25f, &events);
   EXPECT_EQ(sprite.frame_index, 0u);
   EXPECT_FALSE(sprite.finished);
 
   // One-shot swing: 4 frames @ 12 fps -> frame_dur = 1/12s, event "hit_window" at frame 1
-  ASSERT_TRUE(engine::renderer::SetAnimationByName(&sprite, rigs, "swing"));
-  engine::renderer::AdvanceCompositeAnimation(&sprite, rigs, 0.10f, &events);
+  ASSERT_TRUE(engine::renderer::sprites::SetAnimationByName(&sprite, rigs, "swing"));
+  engine::renderer::sprites::AdvanceCompositeAnimation(&sprite, rigs, 0.10f, &events);
   EXPECT_EQ(sprite.frame_index, 1u);
   ASSERT_EQ(events.size(), 1u);
   EXPECT_STREQ(events[0].event_name, "hit_window");
 
-  engine::renderer::AdvanceCompositeAnimation(&sprite, rigs, 1.0f, &events);
+  engine::renderer::sprites::AdvanceCompositeAnimation(&sprite, rigs, 1.0f, &events);
   EXPECT_EQ(sprite.frame_index, 3u);
   EXPECT_TRUE(sprite.finished);
   EXPECT_EQ(events.capacity(), initial_cap);
 }
 
 TEST(CompositeSpriteTest, DrawOrderZBiasMirrorXDepthSeparationAndZeroAllocReuse) {
-  engine::renderer::RigRegistry rigs;
+  engine::renderer::sprites::RigRegistry rigs;
   std::uint16_t rig_id = 0;
   std::string err;
   ASSERT_TRUE(rigs.LoadSocketsJson(FixedSocketsJson(), &rig_id, &err)) << err;
 
-  engine::renderer::VisualCatalog catalog;
+  engine::renderer::sprites::VisualCatalog catalog;
   ASSERT_TRUE(catalog.LoadAtlasJson(kValidAtlasJson, "", &err)) << err;
   ASSERT_TRUE(catalog.LoadCatalogJson(kValidCatalogJson, &err, &rigs)) << err;
 
@@ -282,20 +283,21 @@ TEST(CompositeSpriteTest, DrawOrderZBiasMirrorXDepthSeparationAndZeroAllocReuse)
   const std::uint8_t body_idx = rig->TryFindLayerIndex("body");
   const std::uint8_t weapon_idx = rig->TryFindLayerIndex("weapon");
 
-  engine::renderer::CompositeSprite sprite;
+  engine::renderer::sprites::CompositeSprite sprite;
   sprite.rig_id = rig_id;
-  ASSERT_TRUE(engine::renderer::EquipVisualByName(&sprite, rigs, catalog, "base_body"));
-  ASSERT_TRUE(engine::renderer::EquipVisualByName(&sprite, rigs, catalog, "iron_blade_item"));
-  ASSERT_TRUE(engine::renderer::SetAnimationByName(&sprite, rigs, "swing"));
+  ASSERT_TRUE(engine::renderer::sprites::EquipVisualByName(&sprite, rigs, catalog, "base_body"));
+  ASSERT_TRUE(
+      engine::renderer::sprites::EquipVisualByName(&sprite, rigs, catalog, "iron_blade_item"));
+  ASSERT_TRUE(engine::renderer::sprites::SetAnimationByName(&sprite, rigs, "swing"));
   sprite.frame_index = 1;
   sprite.facing_idx = sw_idx;
 
-  std::vector<engine::renderer::CompositeQuad> quads;
+  std::vector<engine::renderer::sprites::CompositeQuad> quads;
   quads.reserve(32);
   const std::size_t reserved_cap = quads.capacity();
 
   // SW draws body (order_slot=1) before weapon (order_slot=4, +z_bias=2)
-  const std::size_t count_sw = engine::renderer::BuildCompositeDrawList(
+  const std::size_t count_sw = engine::renderer::sprites::BuildCompositeDrawList(
       sprite, rigs, catalog, {100.0f, 200.0f}, -200.0f, 1.0f, &quads);
   ASSERT_EQ(count_sw, 2u);
   EXPECT_EQ(quads[0].layer_index, body_idx);
@@ -310,8 +312,8 @@ TEST(CompositeSpriteTest, DrawOrderZBiasMirrorXDepthSeparationAndZeroAllocReuse)
   sprite.facing_idx = nw_idx;
   sprite.layers[weapon_idx].z_bias = 0;
   quads.clear();
-  ASSERT_EQ(engine::renderer::BuildCompositeDrawList(sprite, rigs, catalog, {100.0f, 200.0f},
-                                                     -200.0f, 1.0f, &quads),
+  ASSERT_EQ(engine::renderer::sprites::BuildCompositeDrawList(
+                sprite, rigs, catalog, {100.0f, 200.0f}, -200.0f, 1.0f, &quads),
             2u);
   EXPECT_EQ(quads[0].layer_index, weapon_idx);
   EXPECT_EQ(quads[1].layer_index, body_idx);
@@ -319,8 +321,8 @@ TEST(CompositeSpriteTest, DrawOrderZBiasMirrorXDepthSeparationAndZeroAllocReuse)
   // Positive z_bias override (+4 -> +12 sub-layer shift) lifts weapon in front of body even in NW
   sprite.layers[weapon_idx].z_bias = 4;
   quads.clear();
-  ASSERT_EQ(engine::renderer::BuildCompositeDrawList(sprite, rigs, catalog, {100.0f, 200.0f},
-                                                     -200.0f, 1.0f, &quads),
+  ASSERT_EQ(engine::renderer::sprites::BuildCompositeDrawList(
+                sprite, rigs, catalog, {100.0f, 200.0f}, -200.0f, 1.0f, &quads),
             2u);
   EXPECT_EQ(quads[0].layer_index, body_idx);
   EXPECT_EQ(quads[1].layer_index, weapon_idx);
@@ -330,8 +332,8 @@ TEST(CompositeSpriteTest, DrawOrderZBiasMirrorXDepthSeparationAndZeroAllocReuse)
   sprite.layers[weapon_idx].z_bias = 2;
   sprite.mirror_x = true;
   quads.clear();
-  ASSERT_EQ(engine::renderer::BuildCompositeDrawList(sprite, rigs, catalog, {100.0f, 200.0f},
-                                                     -200.0f, 2.0f, &quads),
+  ASSERT_EQ(engine::renderer::sprites::BuildCompositeDrawList(
+                sprite, rigs, catalog, {100.0f, 200.0f}, -200.0f, 2.0f, &quads),
             2u);
   EXPECT_FLOAT_EQ(quads[1].position.x, 100.0f - 12.0f);
   EXPECT_FLOAT_EQ(quads[1].position.y, 200.0f + 32.0f);
@@ -340,8 +342,8 @@ TEST(CompositeSpriteTest, DrawOrderZBiasMirrorXDepthSeparationAndZeroAllocReuse)
   EXPECT_NEAR(quads[1].rotation_radians, 25.0f * (3.14159265f / 180.0f), 1e-4f);
 
   // Gameplay socket query mirrors cleanly
-  const auto sock_mirrored = engine::renderer::QuerySocketTransformByName(sprite, rigs, "main_hand",
-                                                                          {100.0f, 200.0f}, 2.0f);
+  const auto sock_mirrored = engine::renderer::sprites::QuerySocketTransformByName(
+      sprite, rigs, "main_hand", {100.0f, 200.0f}, 2.0f);
   EXPECT_TRUE(sock_mirrored.visible);
   EXPECT_FLOAT_EQ(sock_mirrored.position.x, 88.0f);
   EXPECT_FLOAT_EQ(sock_mirrored.position.y, 232.0f);
@@ -350,10 +352,10 @@ TEST(CompositeSpriteTest, DrawOrderZBiasMirrorXDepthSeparationAndZeroAllocReuse)
   // Atomic 64-bit depth separation between two overlapping sprites (depth -205 vs -200)
   quads.clear();
   sprite.mirror_x = false;
-  engine::renderer::BuildCompositeDrawList(sprite, rigs, catalog, {100.0f, 205.0f}, -205.0f, 1.0f,
-                                           &quads);
-  engine::renderer::BuildCompositeDrawList(sprite, rigs, catalog, {100.0f, 200.0f}, -200.0f, 1.0f,
-                                           &quads);
+  engine::renderer::sprites::BuildCompositeDrawList(sprite, rigs, catalog, {100.0f, 205.0f},
+                                                    -205.0f, 1.0f, &quads);
+  engine::renderer::sprites::BuildCompositeDrawList(sprite, rigs, catalog, {100.0f, 200.0f},
+                                                    -200.0f, 1.0f, &quads);
   std::stable_sort(quads.begin(), quads.end(),
                    [](const auto& a, const auto& b) { return a.sort_key < b.sort_key; });
   ASSERT_EQ(quads.size(), 4u);
@@ -369,12 +371,12 @@ TEST(CompositeSpriteTest, DrawOrderZBiasMirrorXDepthSeparationAndZeroAllocReuse)
 }
 
 TEST(CompositeSpriteTest, OptionalEcsAdapterForwardsCleanly) {
-  engine::renderer::RigRegistry rigs;
+  engine::renderer::sprites::RigRegistry rigs;
   std::uint16_t rig_id = 0;
   std::string err;
   ASSERT_TRUE(rigs.LoadSocketsJson(FixedSocketsJson(), &rig_id, &err)) << err;
 
-  engine::renderer::VisualCatalog catalog;
+  engine::renderer::sprites::VisualCatalog catalog;
   ASSERT_TRUE(catalog.LoadAtlasJson(kValidAtlasJson, "", &err)) << err;
   ASSERT_TRUE(catalog.LoadCatalogJson(kValidCatalogJson, &err, &rigs)) << err;
 
@@ -383,12 +385,13 @@ TEST(CompositeSpriteTest, OptionalEcsAdapterForwardsCleanly) {
   reg.AddComponent<engine::ecs::Transform2DComponent>(e, engine::math::Vector2(50.0f, 80.0f));
   auto& comp = reg.AddComponent<engine::ecs::CompositeSpriteComponent>(e);
   comp.sprite.rig_id = rig_id;
-  ASSERT_TRUE(engine::renderer::EquipVisualByName(&comp.sprite, rigs, catalog, "base_body"));
+  ASSERT_TRUE(
+      engine::renderer::sprites::EquipVisualByName(&comp.sprite, rigs, catalog, "base_body"));
 
   engine::ecs::CompositeSpriteSystem::Update(reg, rigs, 0.25f);
   EXPECT_EQ(comp.sprite.frame_index, 2u);
 
-  std::vector<engine::renderer::CompositeQuad> quads;
+  std::vector<engine::renderer::sprites::CompositeQuad> quads;
   engine::ecs::CompositeSpriteSystem::BuildDrawList(reg, rigs, catalog, &quads);
   ASSERT_EQ(quads.size(), 1u);
   EXPECT_FLOAT_EQ(quads[0].position.x, 50.0f);
@@ -483,37 +486,37 @@ TEST(CompositeSpriteTest, EndToEndPipelineCliToCppRuntime) {
             0);
 
   // 4. Load emitted files into standalone non-ECS C++ runtime
-  engine::renderer::RigRegistry rigs;
+  engine::renderer::sprites::RigRegistry rigs;
   std::uint16_t rig_id = 0;
   std::string err;
   ASSERT_TRUE(
       rigs.LoadSocketsFile((proj_dir / "packed/iso_hero.sockets.json").string(), &rig_id, &err))
       << err;
 
-  engine::renderer::VisualCatalog catalog;
+  engine::renderer::sprites::VisualCatalog catalog;
   ASSERT_TRUE(catalog.LoadAtlasFile((proj_dir / "packed/iso_hero_atlas.atlas.json").string(), &err))
       << err;
   ASSERT_TRUE(
       catalog.LoadCatalogFile((proj_dir / "packed/visual_catalog.json").string(), &err, &rigs))
       << err;
 
-  engine::renderer::CompositeSprite hero;
+  engine::renderer::sprites::CompositeSprite hero;
   hero.rig_id = rig_id;
-  ASSERT_TRUE(engine::renderer::EquipVisualByName(&hero, rigs, catalog, "hero_body"));
-  ASSERT_TRUE(engine::renderer::EquipVisualByName(&hero, rigs, catalog, "hero_sword"));
-  ASSERT_TRUE(engine::renderer::SetAnimationByName(&hero, rigs, "idle"));
+  ASSERT_TRUE(engine::renderer::sprites::EquipVisualByName(&hero, rigs, catalog, "hero_body"));
+  ASSERT_TRUE(engine::renderer::sprites::EquipVisualByName(&hero, rigs, catalog, "hero_sword"));
+  ASSERT_TRUE(engine::renderer::sprites::SetAnimationByName(&hero, rigs, "idle"));
 
   const auto* rig = rigs.GetRig(rig_id);
   ASSERT_NE(rig, nullptr);
   ASSERT_TRUE(rig->TryFindDirectionIndex("SW", &hero.facing_idx));
 
   // Advance 1 frame @ 6 fps
-  engine::renderer::AdvanceCompositeAnimation(&hero, rigs, (1.0f / 6.0f) + 0.01f);
+  engine::renderer::sprites::AdvanceCompositeAnimation(&hero, rigs, (1.0f / 6.0f) + 0.01f);
   EXPECT_EQ(hero.frame_index, 1u);
 
-  std::vector<engine::renderer::CompositeQuad> quads;
-  ASSERT_EQ(engine::renderer::BuildCompositeDrawList(hero, rigs, catalog, {200.0f, 150.0f}, -150.0f,
-                                                     1.0f, &quads),
+  std::vector<engine::renderer::sprites::CompositeQuad> quads;
+  ASSERT_EQ(engine::renderer::sprites::BuildCompositeDrawList(hero, rigs, catalog, {200.0f, 150.0f},
+                                                              -150.0f, 1.0f, &quads),
             2u);
   EXPECT_EQ(quads[0].palette_id, 4u);
   EXPECT_EQ(quads[1].palette_id, 0u);

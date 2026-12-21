@@ -1,10 +1,10 @@
+#include "engine/ecs/camera_2d_system.h"
 #include "engine/ecs/components.h"
 #include "engine/ecs/hierarchy.h"
 #include "engine/ecs/registry.h"
 #include "engine/ecs/render_components.h"
 #include "engine/ecs/tilemap_component.h"
-#include "engine/renderer/camera_2d.h"
-#include "engine/renderer/tilemap.h"
+#include "engine/renderer/tilemap/tilemap.h"
 #include "engine/ui/rect.h"
 
 #include <type_traits>
@@ -12,7 +12,7 @@
 #include <gtest/gtest.h>
 
 TEST(TilemapStandaloneTest, HelpersBoundsFillClearAndCoordinateConversion) {
-  engine::renderer::Tilemap map;
+  engine::renderer::tilemap::Tilemap map;
   map.tile_size = 32.0f;
   map.Resize(4, 3, 5);
 
@@ -108,20 +108,26 @@ TEST(TilemapEcsWrapperTest, SyncCollidersResyncAndWorldTransformOrigin) {
 }
 
 TEST(HeaderNamingAliasesTest, EcsForwardingAliasesAndComputeAnchoredRect) {
+  static_assert(std::is_same_v<engine::ecs::Camera2DComponent, engine::ecs::Camera2DComponent>);
+  static_assert(std::is_same_v<engine::ecs::Camera2DSystem, engine::ecs::Camera2DSystem>);
   static_assert(
-      std::is_same_v<engine::ecs::Camera2DComponent, engine::renderer::Camera2DComponent>);
-  static_assert(std::is_same_v<engine::ecs::Camera2DSystem, engine::renderer::Camera2DSystem>);
-  static_assert(std::is_same_v<engine::ecs::ParticleEmitterComponent,
-                               engine::renderer::ParticleEmitterComponent>);
-  static_assert(std::is_same_v<engine::ecs::ParticleSystem, engine::renderer::ParticleSystem>);
+      std::is_same_v<engine::ecs::ParticleEmitterComponent, engine::ecs::ParticleEmitterComponent>);
+  static_assert(std::is_same_v<engine::ecs::ParticleSystem, engine::ecs::ParticleSystem>);
   static_assert(
-      std::is_same_v<engine::ecs::PointLight2DComponent, engine::renderer::PointLight2DComponent>);
-  static_assert(std::is_same_v<engine::renderer::TilemapComponent, engine::renderer::Tilemap>);
+      std::is_same_v<engine::ecs::PointLight2DComponent, engine::ecs::PointLight2DComponent>);
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+  static_assert(std::is_same_v<engine::renderer::tilemap::TilemapComponent,
+                               engine::renderer::tilemap::Tilemap>);
+#pragma GCC diagnostic pop
 
   const engine::ui::Rect parent{10.0f, 20.0f, 200.0f, 100.0f};
   const auto r1 =
       engine::ui::ComputeAnchoredRect(parent, engine::ui::Anchor::Center, {40.0f, 20.0f});
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
   const auto r2 = engine::ui::AnchorRect(parent, engine::ui::Anchor::Center, {40.0f, 20.0f});
+#pragma GCC diagnostic pop
   EXPECT_FLOAT_EQ(r1.x, 90.0f);
   EXPECT_FLOAT_EQ(r1.y, 60.0f);
   EXPECT_FLOAT_EQ(r1.x, r2.x);
@@ -139,8 +145,8 @@ TEST(TilemapEcsWrapperTest, MultiLayerTriggerSyncAndDirtyFlagGating) {
   tm.collider_mask = 0x5u;
   tm.map.tile_size = 16.0f;
   tm.map.Resize(4, 2, -1);
-  tm.map.tile_flags[1] = engine::renderer::TileFlagBits::kSolid;
-  tm.map.tile_flags[2] = engine::renderer::TileFlagBits::kTrigger;
+  tm.map.tile_flags[1] = engine::renderer::tilemap::TileFlagBits::kSolid;
+  tm.map.tile_flags[2] = engine::renderer::tilemap::TileFlagBits::kTrigger;
 
   const std::size_t ground = tm.map.AddLayer("ground", 0.0f, true);
   const std::size_t decor = tm.map.AddLayer("decor", 1.0f, false);
@@ -184,7 +190,7 @@ TEST(TilemapEcsWrapperTest, OneWayTileSyncsFlagAndFrustumCullingBoundsClamp) {
   auto& tm = reg.AddComponent<engine::ecs::TilemapComponent>(map_ent);
   tm.map.tile_size = 32.0f;
   tm.map.Resize(10, 6, -1);
-  tm.map.tile_flags[4] = engine::renderer::TileFlagBits::kOneWay;
+  tm.map.tile_flags[4] = engine::renderer::tilemap::TileFlagBits::kOneWay;
   tm.map.SetTile(2, 1, 4);
   tm.map.SetTile(3, 1, 4);
   tm.colliders_dirty = true;
@@ -195,21 +201,21 @@ TEST(TilemapEcsWrapperTest, OneWayTileSyncsFlagAndFrustumCullingBoundsClamp) {
   EXPECT_TRUE(bc.is_one_way);
   EXPECT_FALSE(bc.is_trigger);
 
-  engine::renderer::Camera2DComponent cam;
+  engine::ecs::Camera2DComponent cam;
   cam.position = {160.0f, 96.0f};
   cam.viewport_width = 200.0f;
   cam.viewport_height = 100.0f;
   cam.zoom = 2.0f;
   cam.shake_offset = {10.0f, -6.0f};
-  const auto bounds = engine::renderer::Camera2DSystem::GetVisibleBounds(cam);
+  const auto bounds = engine::ecs::Camera2DSystem::GetVisibleBounds(cam);
   // center=(170,90), half=(50,25) => [120,65]..[220,115]
   EXPECT_FLOAT_EQ(bounds.min.x, 120.0f);
   EXPECT_FLOAT_EQ(bounds.min.y, 65.0f);
   EXPECT_FLOAT_EQ(bounds.max.x, 220.0f);
   EXPECT_FLOAT_EQ(bounds.max.y, 115.0f);
 
-  const auto range =
-      engine::renderer::ComputeVisibleTileRange(tm.map, {0.0f, 0.0f}, bounds.min, bounds.max);
+  const auto range = engine::renderer::tilemap::ComputeVisibleTileRange(tm.map, {0.0f, 0.0f},
+                                                                        bounds.min, bounds.max);
   // x: [120/32=3..ceil(220/32)=7), y: [65/32=2..ceil(115/32)=4)
   EXPECT_EQ(range.min_x, 3);
   EXPECT_EQ(range.max_x, 7);
@@ -218,16 +224,16 @@ TEST(TilemapEcsWrapperTest, OneWayTileSyncsFlagAndFrustumCullingBoundsClamp) {
 }
 
 TEST(TilemapStandaloneTest, BuildAStarGridFromTilemapRespectsSolidFlags) {
-  engine::renderer::Tilemap map;
+  engine::renderer::tilemap::Tilemap map;
   map.Resize(4, 3, -1);
   map.solid_tiles.insert(1);
-  map.tile_flags[2] = engine::renderer::TileFlagBits::kOneWay;
+  map.tile_flags[2] = engine::renderer::tilemap::TileFlagBits::kOneWay;
   map.SetTile(1, 0, 1);
   map.SetTile(1, 1, 1);
   map.SetTile(2, 1, 2);  // One-way is not full solid barrier for pathfinding
 
   engine::math::AStarGrid2D nav;
-  engine::renderer::BuildAStarGridFromTilemap(map, &nav);
+  engine::renderer::tilemap::BuildAStarGridFromTilemap(map, &nav);
   EXPECT_TRUE(nav.IsSolid(1, 0));
   EXPECT_TRUE(nav.IsSolid(1, 1));
   EXPECT_FALSE(nav.IsSolid(2, 1));

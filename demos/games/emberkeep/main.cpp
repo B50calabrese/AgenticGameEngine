@@ -1,11 +1,11 @@
-#include "engine/core/application.h"
+#include "engine/app/application.h"
 
 #include "emberkeep_app.h"
 
 int main(int argc, char** argv) {
-  const int max_frames = engine::core::Application::ParseMaxFrames(argc, argv);
+  const int max_frames = engine::app::Application::ParseMaxFrames(argc, argv);
 
-  engine::core::AppConfig config;
+  engine::app::AppConfig config;
   config.title = "Emberkeep - Lantern-Lit Action Roguelike Showcase";
   config.width = 1280;
   config.height = 720;

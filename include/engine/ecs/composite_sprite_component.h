@@ -4,8 +4,8 @@
 #include "engine/ecs/components.h"
 #include "engine/ecs/hierarchy.h"
 #include "engine/ecs/registry.h"
-#include "engine/renderer/composite_sprite.h"
-#include "engine/renderer/composite_sprite_renderer.h"
+#include "engine/renderer/sprites/composite_sprite.h"
+#include "engine/renderer/sprites/composite_sprite_renderer.h"
 
 #include <algorithm>
 #include <vector>
@@ -16,7 +16,7 @@ namespace engine::ecs {
  * @brief Optional ECS wrapper storing a standalone CompositeSprite on an entity.
  */
 struct CompositeSpriteComponent {
-  engine::renderer::CompositeSprite sprite;
+  engine::renderer::sprites::CompositeSprite sprite;
   float scale = 1.0f;
   float depth_offset = 0.0f;
   bool visible = true;
@@ -27,16 +27,17 @@ struct CompositeSpriteComponent {
  */
 class CompositeSpriteSystem {
  public:
-  static void Update(Registry& registry, const engine::renderer::RigRegistry& rigs, float dt) {
+  static void Update(Registry& registry, const engine::renderer::sprites::RigRegistry& rigs,
+                     float dt) {
     registry.GetView<CompositeSpriteComponent>().Each(
         [&](EntityId, CompositeSpriteComponent& comp) {
-          engine::renderer::AdvanceCompositeAnimation(&comp.sprite, rigs, dt);
+          engine::renderer::sprites::AdvanceCompositeAnimation(&comp.sprite, rigs, dt);
         });
   }
 
-  static void BuildDrawList(Registry& registry, const engine::renderer::RigRegistry& rigs,
-                            const engine::renderer::VisualCatalog& catalog,
-                            std::vector<engine::renderer::CompositeQuad>* out_quads) {
+  static void BuildDrawList(Registry& registry, const engine::renderer::sprites::RigRegistry& rigs,
+                            const engine::renderer::sprites::VisualCatalog& catalog,
+                            std::vector<engine::renderer::sprites::CompositeQuad>* out_quads) {
     if (out_quads == nullptr) {
       return;
     }
@@ -51,16 +52,17 @@ class CompositeSpriteSystem {
             world_pos = world_tf->position;
           }
           const float world_depth = -world_pos.y + comp.depth_offset;
-          engine::renderer::BuildCompositeDrawList(comp.sprite, rigs, catalog, world_pos,
-                                                   world_depth, comp.scale, out_quads);
+          engine::renderer::sprites::BuildCompositeDrawList(comp.sprite, rigs, catalog, world_pos,
+                                                            world_depth, comp.scale, out_quads);
         });
 
     if (out_quads->size() - start_idx > 1) {
-      std::stable_sort(
-          out_quads->begin() + static_cast<std::ptrdiff_t>(start_idx), out_quads->end(),
-          [](const engine::renderer::CompositeQuad& a, const engine::renderer::CompositeQuad& b) {
-            return a.sort_key < b.sort_key;
-          });
+      std::stable_sort(out_quads->begin() + static_cast<std::ptrdiff_t>(start_idx),
+                       out_quads->end(),
+                       [](const engine::renderer::sprites::CompositeQuad& a,
+                          const engine::renderer::sprites::CompositeQuad& b) {
+                         return a.sort_key < b.sort_key;
+                       });
     }
   }
 };

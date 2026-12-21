@@ -1,7 +1,7 @@
-#include "engine/renderer/font.h"
+#include "engine/renderer/draw2d/font.h"
 
-#include "engine/renderer/primitive_renderer.h"
-#include "engine/renderer/texture.h"
+#include "engine/renderer/draw2d/primitive_renderer.h"
+#include "engine/renderer/hal/texture.h"
 
 #include <algorithm>
 #include <cmath>
@@ -14,7 +14,7 @@
 // #define STB_TRUETYPE_IMPLEMENTATION
 #include "stb_truetype.h"
 
-namespace engine::renderer {
+namespace engine::renderer::draw2d {
 
 std::shared_ptr<Font> Font::Load(const std::string& path, int pixel_height, int first_char,
                                  int char_count) {
@@ -88,12 +88,12 @@ bool Font::Initialize(const std::string& path, int pixel_height, int first_char,
   }
 
   // Create the texture
-  TextureSpecification spec;
+  engine::renderer::hal::TextureSpecification spec;
   spec.width = static_cast<std::uint32_t>(atlas_width_);
   spec.height = static_cast<std::uint32_t>(atlas_height_);
-  spec.format = TextureFormat::RGBA8;
+  spec.format = engine::renderer::hal::TextureFormat::RGBA8;
   spec.generate_mips = false;
-  atlas_texture_ = Texture2D::Create(spec);
+  atlas_texture_ = engine::renderer::hal::Texture2D::Create(spec);
   if (!atlas_texture_)
     return false;
   atlas_texture_->SetData(tex_data.data(), static_cast<std::uint32_t>(tex_data.size()));
@@ -234,4 +234,4 @@ void Font::DrawStringWrapped(const std::string& text,
   }
 }
 
-}  // namespace engine::renderer
+}  // namespace engine::renderer::draw2d

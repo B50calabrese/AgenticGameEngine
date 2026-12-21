@@ -1,15 +1,15 @@
 #include "room_builder.h"
 
-#include "engine/core/asset_manager.h"
+#include "engine/assets/asset_manager.h"
 #include "engine/ecs/animation_system.h"
+#include "engine/ecs/camera_2d_system.h"
 #include "engine/ecs/components.h"
 #include "engine/ecs/hierarchy.h"
+#include "engine/ecs/lighting_2d_system.h"
+#include "engine/ecs/scene_serializer.h"
 #include "engine/ecs/tilemap_component.h"
 #include "engine/physics/physics_2d.h"
-#include "engine/renderer/camera_2d.h"
-#include "engine/renderer/lighting_2d.h"
 #include "engine/serialization/project_manifest.h"
-#include "engine/serialization/scene_serializer.h"
 
 #include <filesystem>
 #include <vector>
@@ -52,7 +52,7 @@ engine::math::Vector2 TileCenter(int tx, int ty) {
   return {(static_cast<float>(tx) + 0.5f) * kTilePx, (static_cast<float>(ty) + 0.5f) * kTilePx};
 }
 
-void CarveBorderWalls(engine::renderer::Tilemap* map) {
+void CarveBorderWalls(engine::renderer::tilemap::Tilemap* map) {
   for (int y = 0; y < kRoomH; ++y) {
     for (int x = 0; x < kRoomW; ++x) {
       const int checker = ((x * 7 + y * 13) % 5 == 0) ? 1 : (((x + y) % 6 == 0) ? 2 : 0);
@@ -99,9 +99,9 @@ engine::ecs::EntityId SpawnBrazierEntity(engine::ecs::Registry* reg, const Ember
   cc.layer = kLayerInteract;
   cc.mask = kLayerPlayer | kLayerEnemy;
 
-  auto& light = reg->AddComponent<engine::renderer::PointLight2DComponent>(brazier);
+  auto& light = reg->AddComponent<engine::ecs::PointLight2DComponent>(brazier);
   light.offset = {14.0f, 14.0f};
-  light.color = engine::renderer::Color(1.0f, 0.62f, 0.24f, 1.0f);
+  light.color = engine::renderer::draw2d::Color(1.0f, 0.62f, 0.24f, 1.0f);
   light.radius = 210.0f;
   light.intensity = initially_lit ? 1.25f : 0.0f;
   light.falloff = 1.65f;
@@ -120,7 +120,7 @@ void SpawnBarrelEntity(engine::ecs::Registry* reg, const EmberkeepAssets& assets
   auto& sp = reg->AddComponent<SpriteComponent>(barrel);
   sp.size = {28.0f, 28.0f};
   sp.texture = assets.tiles_tex ? assets.tiles_tex : assets.fallback_tex;
-  sp.color = engine::renderer::Color(0.85f, 0.55f, 0.30f, 1.0f);
+  sp.color = engine::renderer::draw2d::Color(0.85f, 0.55f, 0.30f, 1.0f);
   auto& f = sp.animation.frames.emplace_back();
   EmberkeepAssets::CellUv(2, 4, 8, 6, &f.uv_min, &f.uv_max);
   sp.animation.frame_count = 1;
@@ -155,9 +155,9 @@ void SpawnRelicEntity(engine::ecs::Registry* reg, const EmberkeepAssets& assets,
   cc.layer = kLayerTrigger;
   cc.mask = kLayerPlayer;
 
-  auto& light = reg->AddComponent<engine::renderer::PointLight2DComponent>(relic);
+  auto& light = reg->AddComponent<engine::ecs::PointLight2DComponent>(relic);
   light.offset = {14.0f, 14.0f};
-  light.color = engine::renderer::Color(1.0f, 0.85f, 0.35f, 1.0f);
+  light.color = engine::renderer::draw2d::Color(1.0f, 0.85f, 0.35f, 1.0f);
   light.radius = 95.0f;
   light.intensity = 0.85f;
   light.falloff = 1.8f;
@@ -282,7 +282,7 @@ void PopulateProceduralRoom(int room_index, const EmberkeepAssets& assets,
 
   // Apply 4-bit autotiling to wall layer
   if (!assets.tileset.autotile_rules.empty()) {
-    engine::renderer::ApplyAutotiling(&tm.map, assets.tileset);
+    engine::renderer::tilemap::ApplyAutotiling(&tm.map, assets.tileset);
   }
 
   // 2. Hero Hierarchy: Hero -> Lantern, Weapon, Shield
@@ -316,8 +316,8 @@ void PopulateProceduralRoom(int room_index, const EmberkeepAssets& assets,
   reg->AddComponent<TagComponent>(lantern, "Lantern");
   reg->AddComponent<Transform2DComponent>(lantern, engine::math::Vector2(24.0f, 18.0f));
   {
-    auto& light = reg->AddComponent<engine::renderer::PointLight2DComponent>(lantern);
-    light.color = engine::renderer::Color(1.0f, 0.72f, 0.34f, 1.0f);
+    auto& light = reg->AddComponent<engine::ecs::PointLight2DComponent>(lantern);
+    light.color = engine::renderer::draw2d::Color(1.0f, 0.72f, 0.34f, 1.0f);
     light.radius = 230.0f;
     light.intensity = 1.35f;
     light.falloff = 1.6f;
@@ -339,7 +339,7 @@ void PopulateProceduralRoom(int room_index, const EmberkeepAssets& assets,
   reg->AddComponent<TagComponent>(cam_ent, "MainCamera");
   reg->AddComponent<Transform2DComponent>(cam_ent, TileCenter(3, 8));
   {
-    auto& cam = reg->AddComponent<engine::renderer::Camera2DComponent>(cam_ent);
+    auto& cam = reg->AddComponent<engine::ecs::Camera2DComponent>(cam_ent);
     cam.position = TileCenter(3, 8);
     cam.target = hero;
     cam.zoom = 1.45f;
@@ -435,7 +435,7 @@ RoomHandles HydrateRoomEntities(int room_index, const EmberkeepAssets& assets,
         if (assets.tileset.GetTileCount() > 0) {
           tm->map.ApplyTileset(assets.tileset);
           if (!assets.tileset.autotile_rules.empty()) {
-            engine::renderer::ApplyAutotiling(&tm->map, assets.tileset);
+            engine::renderer::tilemap::ApplyAutotiling(&tm->map, assets.tileset);
           }
         }
         tm->colliders_dirty = true;
@@ -471,9 +471,9 @@ RoomHandles HydrateRoomEntities(int room_index, const EmberkeepAssets& assets,
       auto& lc = reg->AddComponent<LanternComponent>(eid);
       lc.oil = run_state.lantern_oil;
       lc.max_oil = 100.0f;
-      if (!reg->HasComponent<engine::renderer::PointLight2DComponent>(eid)) {
-        auto& light = reg->AddComponent<engine::renderer::PointLight2DComponent>(eid);
-        light.color = engine::renderer::Color(1.0f, 0.72f, 0.34f, 1.0f);
+      if (!reg->HasComponent<engine::ecs::PointLight2DComponent>(eid)) {
+        auto& light = reg->AddComponent<engine::ecs::PointLight2DComponent>(eid);
+        light.color = engine::renderer::draw2d::Color(1.0f, 0.72f, 0.34f, 1.0f);
         light.radius = 230.0f;
         light.intensity = 1.35f;
         light.falloff = 1.6f;
@@ -490,11 +490,11 @@ RoomHandles HydrateRoomEntities(int room_index, const EmberkeepAssets& assets,
       const bool lit = (tag == "BrazierLit");
       auto& bc = reg->AddComponent<BrazierComponent>(eid);
       bc.lit = lit;
-      auto& light = reg->HasComponent<engine::renderer::PointLight2DComponent>(eid)
-                        ? reg->GetComponent<engine::renderer::PointLight2DComponent>(eid)
-                        : reg->AddComponent<engine::renderer::PointLight2DComponent>(eid);
+      auto& light = reg->HasComponent<engine::ecs::PointLight2DComponent>(eid)
+                        ? reg->GetComponent<engine::ecs::PointLight2DComponent>(eid)
+                        : reg->AddComponent<engine::ecs::PointLight2DComponent>(eid);
       light.offset = {14.0f, 14.0f};
-      light.color = engine::renderer::Color(1.0f, 0.62f, 0.24f, 1.0f);
+      light.color = engine::renderer::draw2d::Color(1.0f, 0.62f, 0.24f, 1.0f);
       light.radius = 210.0f;
       light.intensity = lit ? 1.25f : 0.0f;
       light.falloff = 1.65f;
@@ -543,10 +543,10 @@ RoomHandles HydrateRoomEntities(int room_index, const EmberkeepAssets& assets,
         reg->QueueDestroy(eid);
       } else if (auto* sp = reg->TryGetComponent<SpriteComponent>(eid)) {
         sp->texture = assets.vfx_ui_tex ? assets.vfx_ui_tex : assets.fallback_tex;
-        if (!reg->HasComponent<engine::renderer::PointLight2DComponent>(eid)) {
-          auto& light = reg->AddComponent<engine::renderer::PointLight2DComponent>(eid);
+        if (!reg->HasComponent<engine::ecs::PointLight2DComponent>(eid)) {
+          auto& light = reg->AddComponent<engine::ecs::PointLight2DComponent>(eid);
           light.offset = {14.0f, 14.0f};
-          light.color = engine::renderer::Color(1.0f, 0.85f, 0.35f, 1.0f);
+          light.color = engine::renderer::draw2d::Color(1.0f, 0.85f, 0.35f, 1.0f);
           light.radius = 95.0f;
           light.intensity = 0.85f;
           light.falloff = 1.8f;
@@ -612,7 +612,7 @@ void EnsureSerializedRoomsExist(const EmberkeepAssets& assets) {
   manifest.start_scene = RoomSceneRelPath(0);
 
   const std::filesystem::path ember_root =
-      std::filesystem::path(engine::core::AssetManager::ResolvePath("demos/games/emberkeep"));
+      std::filesystem::path(engine::assets::AssetManager::ResolvePath("demos/games/emberkeep"));
 
   for (int i = 0; i < 4; ++i) {
     const std::string rel = RoomSceneRelPath(i);
@@ -622,7 +622,7 @@ void EnsureSerializedRoomsExist(const EmberkeepAssets& assets) {
 
     engine::ecs::Registry reg;
     PopulateProceduralRoom(i, assets, &reg);
-    engine::serialization::SceneSerializer::Save(abs_path.string(), reg);
+    engine::ecs::SceneSerializer::Save(abs_path.string(), reg);
   }
 
   const std::filesystem::path proj_path = ember_root / "assets/project.age";
@@ -633,11 +633,11 @@ void EnsureSerializedRoomsExist(const EmberkeepAssets& assets) {
 RoomHandles LoadEmberkeepRoom(int room_index, const EmberkeepAssets& assets,
                               const RunState& run_state, engine::ecs::Registry* registry) {
   const std::string rel = RoomSceneRelPath(room_index);
-  const std::string resolved = engine::core::AssetManager::ResolvePath(rel);
+  const std::string resolved = engine::assets::AssetManager::ResolvePath(rel);
 
   bool loaded_from_disk = false;
   if (std::filesystem::exists(resolved)) {
-    loaded_from_disk = engine::serialization::SceneSerializer::Load(resolved, *registry);
+    loaded_from_disk = engine::ecs::SceneSerializer::Load(resolved, *registry);
   }
   if (!loaded_from_disk) {
     PopulateProceduralRoom(room_index, assets, registry);

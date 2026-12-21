@@ -2,18 +2,18 @@
 
 #include "engine/audio/audio_engine.h"
 #include "engine/ecs/animation_system.h"
+#include "engine/ecs/camera_2d_system.h"
 #include "engine/ecs/components.h"
 #include "engine/ecs/hierarchy.h"
+#include "engine/ecs/lighting_2d_system.h"
+#include "engine/ecs/particle_system.h"
 #include "engine/ecs/tilemap_component.h"
 #include "engine/input/input.h"
 #include "engine/physics/physics_2d.h"
-#include "engine/renderer/camera_2d.h"
-#include "engine/renderer/lighting_2d.h"
-#include "engine/renderer/particle_system.h"
-#include "engine/renderer/primitive_renderer.h"
-#include "engine/renderer/render_command.h"
-#include "engine/renderer/render_queue.h"
-#include "engine/renderer/tilemap.h"
+#include "engine/renderer/draw2d/primitive_renderer.h"
+#include "engine/renderer/draw2d/render_queue.h"
+#include "engine/renderer/hal/render_command.h"
+#include "engine/renderer/tilemap/tilemap.h"
 #include "engine/scripting/script_system.h"
 #include "engine/ui/rect.h"
 
@@ -260,8 +260,7 @@ void DungeonScene::WireHierarchyAndRoomEvents() {
       hs->flash_timer = 0.16f;
       engine::audio::AudioEngine::PlaySfx(app_->Assets().sfx_hit, 0.85f, 0.92f);
 
-      if (auto* cam =
-              registry_->TryGetComponent<engine::renderer::Camera2DComponent>(room_.camera)) {
+      if (auto* cam = registry_->TryGetComponent<engine::ecs::Camera2DComponent>(room_.camera)) {
         cam->AddTrauma(0.42f);
       }
 
@@ -396,7 +395,7 @@ void DungeonScene::IgniteBrazier(engine::ecs::EntityId brazier) {
   }
   bc->lit = true;
   ++app_->Session().braziers_lit;
-  if (auto* light = registry_->TryGetComponent<engine::renderer::PointLight2DComponent>(brazier)) {
+  if (auto* light = registry_->TryGetComponent<engine::ecs::PointLight2DComponent>(brazier)) {
     light->enabled = true;
     light->intensity = 1.25f;
   }
@@ -425,7 +424,7 @@ void DungeonScene::ExtinguishBrazier(engine::ecs::EntityId brazier) {
     return;
   }
   bc->lit = false;
-  if (auto* light = registry_->TryGetComponent<engine::renderer::PointLight2DComponent>(brazier)) {
+  if (auto* light = registry_->TryGetComponent<engine::ecs::PointLight2DComponent>(brazier)) {
     light->enabled = false;
     light->intensity = 0.0f;
   }
@@ -453,19 +452,19 @@ void DungeonScene::DetonateBarrel(engine::ecs::EntityId barrel) {
   const engine::math::Vector2 center = tf->position + engine::math::Vector2(14.0f, 14.0f);
   engine::audio::AudioEngine::PlaySfx(app_->Assets().sfx_explosion, 0.95f, 0.95f);
 
-  if (auto* cam = registry_->TryGetComponent<engine::renderer::Camera2DComponent>(room_.camera)) {
+  if (auto* cam = registry_->TryGetComponent<engine::ecs::Camera2DComponent>(room_.camera)) {
     cam->AddTrauma(0.55f);
   }
 
   // Spawn explosion particles
   const engine::ecs::EntityId fx = registry_->CreateEntity();
   registry_->AddComponent<engine::ecs::Transform2DComponent>(fx, center);
-  auto& pe = registry_->AddComponent<engine::renderer::ParticleEmitterComponent>(fx);
+  auto& pe = registry_->AddComponent<engine::ecs::ParticleEmitterComponent>(fx);
   pe.config.min_speed = 60.0f;
   pe.config.max_speed = 210.0f;
   pe.config.start_size = 9.0f;
-  pe.config.start_color = engine::renderer::Color(1.0f, 0.65f, 0.15f, 1.0f);
-  pe.config.end_color = engine::renderer::Color(0.6f, 0.15f, 0.05f, 0.0f);
+  pe.config.start_color = engine::renderer::draw2d::Color(1.0f, 0.65f, 0.15f, 1.0f);
+  pe.config.end_color = engine::renderer::draw2d::Color(0.6f, 0.15f, 0.05f, 0.0f);
   pe.EmitBurst(28);
   registry_->AddComponent<BeamSegmentComponent>(fx).lifetime = 0.55f;
 
@@ -558,7 +557,7 @@ void DungeonScene::FireSunbeam() {
     sp.size = {28.0f, 28.0f};
     sp.texture =
         app_->Assets().vfx_ui_tex ? app_->Assets().vfx_ui_tex : app_->Assets().fallback_tex;
-    sp.color = engine::renderer::Color(1.0f, 0.88f, 0.35f, 0.95f);
+    sp.color = engine::renderer::draw2d::Color(1.0f, 0.88f, 0.35f, 0.95f);
     if (auto it = app_->Assets().vfx_clips.find("sunbeam"); it != app_->Assets().vfx_clips.end()) {
       sp.animation = it->second;
     }
@@ -602,9 +601,9 @@ void DungeonScene::FireCinderOrb() {
   if (auto it = sp.clips.find("cinder_orb"); it != sp.clips.end()) {
     sp.animation = it->second;
   }
-  auto& light = registry_->AddComponent<engine::renderer::PointLight2DComponent>(orb);
+  auto& light = registry_->AddComponent<engine::ecs::PointLight2DComponent>(orb);
   light.offset = {12.0f, 12.0f};
-  light.color = engine::renderer::Color(1.0f, 0.56f, 0.16f, 1.0f);
+  light.color = engine::renderer::draw2d::Color(1.0f, 0.56f, 0.16f, 1.0f);
   light.radius = 120.0f;
   light.intensity = 1.15f;
 
@@ -631,13 +630,13 @@ void DungeonScene::TriggerNovaFlare() {
 
   const engine::math::Vector2 center = tf->position + engine::math::Vector2(20.0f, 16.0f);
   engine::audio::AudioEngine::PlaySfx(app_->Assets().sfx_ignite, 0.9f, 0.8f);
-  if (auto* cam = registry_->TryGetComponent<engine::renderer::Camera2DComponent>(room_.camera)) {
+  if (auto* cam = registry_->TryGetComponent<engine::ecs::Camera2DComponent>(room_.camera)) {
     cam->AddTrauma(0.35f);
   }
 
   const auto fx = registry_->CreateEntity();
   registry_->AddComponent<engine::ecs::Transform2DComponent>(fx, center);
-  auto& pe = registry_->AddComponent<engine::renderer::ParticleEmitterComponent>(fx);
+  auto& pe = registry_->AddComponent<engine::ecs::ParticleEmitterComponent>(fx);
   pe.config.min_speed = 90.0f;
   pe.config.max_speed = 240.0f;
   pe.config.start_size = 10.0f;
@@ -701,7 +700,7 @@ void DungeonScene::UpdateHeroControls(float dt) {
     lc->oil = std::max(0.0f, lc->oil - drain * dt);
     app_->Session().lantern_oil = lc->oil;
     if (auto* light =
-            registry_->TryGetComponent<engine::renderer::PointLight2DComponent>(room_.lantern)) {
+            registry_->TryGetComponent<engine::ecs::PointLight2DComponent>(room_.lantern)) {
       const float oil_ratio = lc->oil / std::max(1.0f, lc->max_oil);
       const float base_r = lc->bright_mode ? 290.0f : 185.0f;
       light->radius = base_r * (0.45f + 0.55f * oil_ratio);
@@ -924,7 +923,8 @@ void DungeonScene::UpdateHazardsAndRoomClear(float dt) {
         tm->map.layers.size() > 1) {
       const int tid = tm->map.GetLayerTile(1, tile_x, tile_y);
       const std::uint32_t flags = tm->map.GetTileFlags(tid);
-      if ((flags & engine::renderer::TileFlagBits::kHazard) != 0u && hazard_tick_timer_ <= 0.0f) {
+      if ((flags & engine::renderer::tilemap::TileFlagBits::kHazard) != 0u &&
+          hazard_tick_timer_ <= 0.0f) {
         hazard_tick_timer_ = 0.55f;
         registry_->Events().EmitTo(room_.hero, "damage", "10");
       }
@@ -1005,7 +1005,7 @@ void DungeonScene::OnUpdate(engine::core::Timestep dt) {
   }
 
   engine::ecs::AnimationSystem::Update(*registry_, raw_dt);
-  engine::renderer::ParticleSystem::Update(*registry_, raw_dt);
+  engine::ecs::ParticleSystem::Update(*registry_, raw_dt);
   UpdateProjectilesAndBeams(raw_dt);
   UpdateHazardsAndRoomClear(raw_dt);
   registry_->FlushDestroyed();
@@ -1013,7 +1013,7 @@ void DungeonScene::OnUpdate(engine::core::Timestep dt) {
   if (const auto* htf = registry_->TryGetComponent<engine::ecs::Transform2DComponent>(room_.hero)) {
     engine::audio::AudioEngine::SetListenerPosition(htf->position.x, htf->position.y);
   }
-  engine::renderer::Camera2DSystem::Update(*registry_, raw_dt);
+  engine::ecs::Camera2DSystem::Update(*registry_, raw_dt);
 }
 
 void DungeonScene::RebuildNavGrid() {
@@ -1025,13 +1025,13 @@ void DungeonScene::RebuildNavGrid() {
     nav_grid_dirty_ = false;
     return;
   }
-  engine::renderer::BuildAStarGridFromTilemap(tm->map, &nav_grid_);
+  engine::renderer::tilemap::BuildAStarGridFromTilemap(tm->map, &nav_grid_);
 
   if (tm->map.layers.size() > 1) {
     for (int y = 0; y < tm->map.height; ++y) {
       for (int x = 0; x < tm->map.width; ++x) {
         const int tid = tm->map.GetLayerTile(1, x, y);
-        if ((tm->map.GetTileFlags(tid) & engine::renderer::TileFlagBits::kHazard) != 0u) {
+        if ((tm->map.GetTileFlags(tid) & engine::renderer::tilemap::TileFlagBits::kHazard) != 0u) {
           nav_grid_.SetWeight(x, y, 8.0f);
         }
       }
@@ -1174,16 +1174,16 @@ void DungeonScene::RenderEntitiesYSorted() {
   std::stable_sort(draw_scratch_.begin(), draw_scratch_.end(),
                    [](const DrawEntry& a, const DrawEntry& b) { return a.y_sort > b.y_sort; });
 
-  const engine::renderer::Material2D* active_mat = nullptr;
+  const engine::renderer::draw2d::Material2D* active_mat = nullptr;
   for (const auto& d : draw_scratch_) {
     if (d.mat.get() != active_mat) {
-      engine::renderer::PrimitiveRenderer::SetMaterial(d.mat);
+      engine::renderer::draw2d::PrimitiveRenderer::SetMaterial(d.mat);
       active_mat = d.mat.get();
     }
-    engine::renderer::PrimitiveRenderer::DrawTexturedQuad(d.pos, d.size, d.tex, d.params);
+    engine::renderer::draw2d::PrimitiveRenderer::DrawTexturedQuad(d.pos, d.size, d.tex, d.params);
   }
   if (active_mat != nullptr) {
-    engine::renderer::PrimitiveRenderer::ResetMaterial();
+    engine::renderer::draw2d::PrimitiveRenderer::ResetMaterial();
   }
 }
 
@@ -1192,29 +1192,30 @@ void DungeonScene::RenderHudAndOverlays(float w, float h) {
   const auto& assets = app_->Assets();
   const auto& run = app_->Session();
 
-  engine::renderer::PrimitiveRenderer::BeginBatch(w, h, false);
+  engine::renderer::draw2d::PrimitiveRenderer::BeginBatch(w, h, false);
   ui.BeginFrame(h);
 
   // Top-left Player Status panel
   const engine::ui::Rect hud_panel{14.0f, h - 102.0f, 300.0f, 88.0f};
-  ui.Panel(hud_panel, engine::renderer::Color(0.06f, 0.06f, 0.09f, 0.80f),
-           engine::renderer::Color(0.55f, 0.42f, 0.24f, 0.9f), 1.5f);
+  ui.Panel(hud_panel, engine::renderer::draw2d::Color(0.06f, 0.06f, 0.09f, 0.80f),
+           engine::renderer::draw2d::Color(0.55f, 0.42f, 0.24f, 0.9f), 1.5f);
 
   ui.Label(app_->Prefs().hero_name + "  [" + std::to_string(room_.room_index + 1) + "/4]",
            {hud_panel.x + 12.0f, hud_panel.y + 62.0f}, assets.ui_font);
 
   ui.Label("HP", {hud_panel.x + 12.0f, hud_panel.y + 38.0f}, assets.ui_font,
-           engine::renderer::Color(0.95f, 0.45f, 0.40f, 1.0f));
+           engine::renderer::draw2d::Color(0.95f, 0.45f, 0.40f, 1.0f));
   ui.ProgressBar({hud_panel.x + 56.0f, hud_panel.y + 36.0f, 228.0f, 16.0f},
                  run.hero_hp / std::max(1.0f, run.hero_max_hp),
-                 engine::renderer::Color(0.84f, 0.24f, 0.24f, 1.0f));
+                 engine::renderer::draw2d::Color(0.84f, 0.24f, 0.24f, 1.0f));
 
   const auto* lc = registry_->TryGetComponent<LanternComponent>(room_.lantern);
   const std::string flame_tag = (lc != nullptr && lc->bright_mode) ? "OIL*" : "OIL ";
   ui.Label(flame_tag, {hud_panel.x + 12.0f, hud_panel.y + 13.0f}, assets.ui_font,
-           engine::renderer::Color(1.0f, 0.78f, 0.30f, 1.0f));
+           engine::renderer::draw2d::Color(1.0f, 0.78f, 0.30f, 1.0f));
   ui.ProgressBar({hud_panel.x + 56.0f, hud_panel.y + 11.0f, 228.0f, 16.0f},
-                 run.lantern_oil / 100.0f, engine::renderer::Color(0.95f, 0.62f, 0.16f, 1.0f));
+                 run.lantern_oil / 100.0f,
+                 engine::renderer::draw2d::Color(0.95f, 0.62f, 0.16f, 1.0f));
 
   // Relic badge bar (top-center-left)
   if (run.relics != RelicBits::kNone) {
@@ -1228,7 +1229,7 @@ void DungeonScene::RenderHudAndOverlays(float w, float h) {
     if (run.relics & RelicBits::kMirrorBuckler)
       relic_str += " [Buckler]";
     ui.Label(relic_str, {328.0f, h - 34.0f}, assets.ui_font,
-             engine::renderer::Color(1.0f, 0.88f, 0.45f, 1.0f));
+             engine::renderer::draw2d::Color(1.0f, 0.88f, 0.45f, 1.0f));
   }
 
   // Boss HP bar
@@ -1236,9 +1237,9 @@ void DungeonScene::RenderHudAndOverlays(float w, float h) {
     if (const auto* bhp = registry_->TryGetComponent<engine::ecs::HealthComponent>(room_.warden)) {
       const engine::ui::Rect boss_bar{(w - 420.0f) * 0.5f, h - 54.0f, 420.0f, 20.0f};
       ui.Label("THE HOLLOW WARDEN", {boss_bar.x + 122.0f, boss_bar.y + 24.0f}, assets.ui_font,
-               engine::renderer::Color(1.0f, 0.70f, 0.35f, 1.0f));
+               engine::renderer::draw2d::Color(1.0f, 0.70f, 0.35f, 1.0f));
       ui.ProgressBar(boss_bar, bhp->hp / std::max(1.0f, bhp->max_hp),
-                     engine::renderer::Color(0.92f, 0.28f, 0.18f, 1.0f));
+                     engine::renderer::draw2d::Color(0.92f, 0.28f, 0.18f, 1.0f));
     }
   }
 
@@ -1247,19 +1248,19 @@ void DungeonScene::RenderHudAndOverlays(float w, float h) {
     const float slide = banner_tween_.GetValue();
     const float alpha = std::clamp(banner_hold_timer_ * 1.4f, 0.0f, 1.0f);
     const engine::ui::Rect banner{(w - 440.0f) * 0.5f, h - 135.0f * slide, 440.0f, 42.0f};
-    ui.Panel(banner, engine::renderer::Color(0.08f, 0.08f, 0.12f, 0.85f * alpha),
-             engine::renderer::Color(0.95f, 0.72f, 0.28f, alpha), 1.5f);
+    ui.Panel(banner, engine::renderer::draw2d::Color(0.08f, 0.08f, 0.12f, 0.85f * alpha),
+             engine::renderer::draw2d::Color(0.95f, 0.72f, 0.28f, alpha), 1.5f);
     ui.Label(room_.room_title, {banner.x + 65.0f, banner.y + 13.0f}, assets.ui_font,
-             engine::renderer::Color(1.0f, 0.88f, 0.56f, alpha));
+             engine::renderer::draw2d::Color(1.0f, 0.88f, 0.56f, alpha));
   }
 
   ui.Label(
       "WASD Move | J Sword | K Sunbeam | L Orb | F Nova | Space Dash | Tab Flame | Q Block | ~ "
       "Console | F3 Stats",
-      {14.0f, 14.0f}, assets.ui_font, engine::renderer::Color(0.76f, 0.78f, 0.84f, 0.90f));
+      {14.0f, 14.0f}, assets.ui_font, engine::renderer::draw2d::Color(0.76f, 0.78f, 0.84f, 0.90f));
 
   ui.EndFrame();
-  engine::renderer::PrimitiveRenderer::EndBatch();
+  engine::renderer::draw2d::PrimitiveRenderer::EndBatch();
 
   app_->Stats().Render(w, h, assets.ui_font);
   app_->Console().Render(w, h, assets.ui_font);
@@ -1273,26 +1274,25 @@ void DungeonScene::OnRender() {
   const float w = app_->ViewportWidth();
   const float h = app_->ViewportHeight();
 
-  auto* cam = registry_->TryGetComponent<engine::renderer::Camera2DComponent>(room_.camera);
+  auto* cam = registry_->TryGetComponent<engine::ecs::Camera2DComponent>(room_.camera);
   if (cam == nullptr) {
     return;
   }
   cam->viewport_width = w;
   cam->viewport_height = h;
-  const engine::math::Matrix4 vp = engine::renderer::Camera2DSystem::GetViewProjection(*cam);
-  const engine::renderer::CameraBounds2D bounds =
-      engine::renderer::Camera2DSystem::GetVisibleBounds(*cam);
+  const engine::math::Matrix4 vp = engine::ecs::Camera2DSystem::GetViewProjection(*cam);
+  const engine::ecs::CameraBounds2D bounds = engine::ecs::Camera2DSystem::GetVisibleBounds(*cam);
 
   // 1. Render off-screen lightmap BEFORE PostProcessor::BeginScene()
-  app_->Lights().RenderLightmap(vp, *registry_);
+  engine::ecs::Lighting2DSystem::RenderLightmap(app_->Lights(), vp, *registry_);
 
   // 2. Render lit scene into PostProcessor FBO
   app_->PostFx().BeginScene();
-  engine::renderer::RenderCommand::SetClearColor(
-      engine::renderer::Color(0.04f, 0.04f, 0.07f, 1.0f));
-  engine::renderer::RenderCommand::Clear();
+  engine::renderer::hal::RenderCommand::SetClearColor(
+      engine::renderer::draw2d::Color(0.04f, 0.04f, 0.07f, 1.0f));
+  engine::renderer::hal::RenderCommand::Clear();
 
-  engine::renderer::PrimitiveRenderer::BeginBatch(vp);
+  engine::renderer::draw2d::PrimitiveRenderer::BeginBatch(vp);
 
   auto* tm = registry_->TryGetComponent<engine::ecs::TilemapComponent>(room_.tilemap_entity);
   if (tm != nullptr && tm->visible) {
@@ -1319,8 +1319,8 @@ void DungeonScene::OnRender() {
     tm->map.layers[1].visible = vis1;
   }
 
-  engine::renderer::ParticleSystem::Render(*registry_);
-  engine::renderer::PrimitiveRenderer::EndBatch();
+  engine::ecs::ParticleSystem::Render(*registry_);
+  engine::renderer::draw2d::PrimitiveRenderer::EndBatch();
 
   // Optional collider overlay inside world space
   if (debug_draw_.IsEnabled()) {

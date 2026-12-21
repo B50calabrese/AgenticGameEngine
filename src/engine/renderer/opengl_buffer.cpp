@@ -7,7 +7,7 @@
 #include "engine/core/assert.h"
 #include "engine/core/log.h"
 
-namespace engine::renderer {
+namespace engine::renderer::hal {
 
 std::uint32_t ShaderDataTypeSize(ShaderDataType type) {
   switch (type) {
@@ -172,4 +172,4 @@ void OpenGLIndexBuffer::Unbind() const {
 #endif
 }
 
-}  // namespace engine::renderer
+}  // namespace engine::renderer::hal

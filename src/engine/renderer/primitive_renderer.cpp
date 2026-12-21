@@ -1,11 +1,12 @@
-#include "engine/renderer/primitive_renderer.h"
+#include "engine/renderer/draw2d/primitive_renderer.h"
 
 #include "engine/core/assert.h"
 #include "engine/core/log.h"
 #include "engine/math/matrix4.h"
 #include "engine/math/vector2.h"
-#include "engine/renderer/render_command.h"
-#include "engine/renderer/shader.h"
+#include "engine/renderer/hal/render_command.h"
+#include "engine/renderer/hal/shader.h"
+#include "engine/renderer/internal/batch_shaders.h"
 
 #include <algorithm>
 #include <array>
@@ -13,7 +14,7 @@
 #include <cstring>
 #include <vector>
 
-namespace engine::renderer {
+namespace engine::renderer::draw2d {
 
 namespace {
 
@@ -28,29 +29,6 @@ constexpr std::uint32_t kMaxQuads = 5000;
 constexpr std::uint32_t kMaxVertices = kMaxQuads * 4;
 constexpr std::uint32_t kMaxIndices = kMaxQuads * 6;
 constexpr std::uint32_t kMaxTextureSlots = 16;
-
-static const char* kPrimitiveVertexShader = R"(
-#version 330 core
-layout(location = 0) in vec2 a_Position;
-layout(location = 1) in vec4 a_Color;
-layout(location = 2) in vec2 a_TexCoord;
-layout(location = 3) in float a_TexIndex;
-
-uniform mat4 u_ViewProjection;
-
-out vec4 v_Color;
-out vec2 v_TexCoord;
-out float v_TexIndex;
-out vec2 v_WorldPos;
-
-void main() {
-    v_Color = a_Color;
-    v_TexCoord = a_TexCoord;
-    v_TexIndex = a_TexIndex;
-    v_WorldPos = a_Position;
-    gl_Position = u_ViewProjection * vec4(a_Position, 0.0, 1.0);
-}
-)";
 
 static const char* kPrimitiveFragmentShader = R"(
 #version 330 core
@@ -88,22 +66,22 @@ void main() {
 )";
 
 struct RendererData {
-  std::shared_ptr<VertexArray> vertex_array;
-  std::shared_ptr<VertexBuffer> vertex_buffer;
-  std::shared_ptr<Shader> shader;
+  std::shared_ptr<engine::renderer::hal::VertexArray> vertex_array;
+  std::shared_ptr<engine::renderer::hal::VertexBuffer> vertex_buffer;
+  std::shared_ptr<engine::renderer::hal::Shader> shader;
   std::shared_ptr<Material2D> active_material;
-  std::shared_ptr<Texture2D> white_texture;
+  std::shared_ptr<engine::renderer::hal::Texture2D> white_texture;
 
   std::vector<PrimitiveVertex> vertex_buffer_cpu;
   std::uint32_t index_count = 0;
 
-  std::array<std::shared_ptr<Texture2D>, kMaxTextureSlots> texture_slots;
+  std::array<std::shared_ptr<engine::renderer::hal::Texture2D>, kMaxTextureSlots> texture_slots;
   std::uint32_t texture_slot_index = 1;  // Slot 0 reserved for white_texture
 
   float current_view_projection[16] = {1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f,
                                        0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f};
 
-  BlendMode active_blend_mode = BlendMode::kAlpha;
+  engine::renderer::hal::BlendMode active_blend_mode = engine::renderer::hal::BlendMode::kAlpha;
   bool cull_enabled = false;
   engine::math::Vector2 cull_min{0.0f, 0.0f};
   engine::math::Vector2 cull_max{0.0f, 0.0f};
@@ -122,7 +100,7 @@ bool IsAabbOutsideCullBounds(float min_x, float min_y, float max_x, float max_y)
          min_y > s_data.cull_max.y;
 }
 
-float GetOrAssignTextureSlot(const std::shared_ptr<Texture2D>& texture) {
+float GetOrAssignTextureSlot(const std::shared_ptr<engine::renderer::hal::Texture2D>& texture) {
   if (!texture || !texture->IsLoaded()) {
     return 0.0f;
   }
@@ -158,18 +136,19 @@ bool PrimitiveRenderer::Initialize() {
     return true;
   }
 
-  if (!RenderCommand::Initialize()) {
+  if (!engine::renderer::hal::RenderCommand::Initialize()) {
     ENGINE_LOG_WARN("PrimitiveRenderer: Hardware context not available, running in fallback mode.");
     return false;
   }
 
-  s_data.vertex_array = VertexArray::Create();
+  s_data.vertex_array = engine::renderer::hal::VertexArray::Create();
 
-  s_data.vertex_buffer = VertexBuffer::Create(kMaxVertices * sizeof(PrimitiveVertex));
-  s_data.vertex_buffer->SetLayout({{ShaderDataType::Float2, "a_Position"},
-                                   {ShaderDataType::Float4, "a_Color"},
-                                   {ShaderDataType::Float2, "a_TexCoord"},
-                                   {ShaderDataType::Float, "a_TexIndex"}});
+  s_data.vertex_buffer =
+      engine::renderer::hal::VertexBuffer::Create(kMaxVertices * sizeof(PrimitiveVertex));
+  s_data.vertex_buffer->SetLayout({{engine::renderer::hal::ShaderDataType::Float2, "a_Position"},
+                                   {engine::renderer::hal::ShaderDataType::Float4, "a_Color"},
+                                   {engine::renderer::hal::ShaderDataType::Float2, "a_TexCoord"},
+                                   {engine::renderer::hal::ShaderDataType::Float, "a_TexIndex"}});
   s_data.vertex_array->AddVertexBuffer(s_data.vertex_buffer);
 
   s_data.vertex_buffer_cpu.reserve(kMaxVertices);
@@ -187,22 +166,22 @@ bool PrimitiveRenderer::Initialize() {
     offset += 4;
   }
 
-  auto index_buffer = IndexBuffer::Create(indices.data(), kMaxIndices);
+  auto index_buffer = engine::renderer::hal::IndexBuffer::Create(indices.data(), kMaxIndices);
   s_data.vertex_array->SetIndexBuffer(index_buffer);
 
   // 1x1 white texture at slot 0 for solid-colored geometry
-  TextureSpecification white_spec;
+  engine::renderer::hal::TextureSpecification white_spec;
   white_spec.width = 1;
   white_spec.height = 1;
-  white_spec.format = TextureFormat::RGBA8;
+  white_spec.format = engine::renderer::hal::TextureFormat::RGBA8;
   white_spec.generate_mips = false;
-  s_data.white_texture = Texture2D::Create(white_spec);
+  s_data.white_texture = engine::renderer::hal::Texture2D::Create(white_spec);
   std::uint32_t white_pixel = 0xFFFFFFFF;
   s_data.white_texture->SetData(&white_pixel, sizeof(white_pixel));
   s_data.texture_slots[0] = s_data.white_texture;
 
-  s_data.shader =
-      Shader::Create("PrimitiveShader", kPrimitiveVertexShader, kPrimitiveFragmentShader);
+  s_data.shader = engine::renderer::hal::Shader::Create(
+      "PrimitiveShader", internal::kBatchVertexShaderSrc, kPrimitiveFragmentShader);
   if (s_data.shader) {
     s_data.shader->Bind();
     for (std::uint32_t i = 0; i < kMaxTextureSlots; ++i) {
@@ -227,7 +206,7 @@ void PrimitiveRenderer::Shutdown() {
   s_data.vertex_buffer_cpu.clear();
   s_data.index_count = 0;
   s_data.texture_slot_index = 1;
-  s_data.active_blend_mode = BlendMode::kAlpha;
+  s_data.active_blend_mode = engine::renderer::hal::BlendMode::kAlpha;
   s_data.cull_enabled = false;
   s_data.is_initialized = false;
   ENGINE_LOG_INFO("PrimitiveRenderer shut down.");
@@ -261,9 +240,9 @@ void PrimitiveRenderer::BeginBatch(const float* projection_matrix) {
 
 void PrimitiveRenderer::EndBatch() {
   Flush();
-  if (s_data.active_blend_mode != BlendMode::kAlpha) {
-    s_data.active_blend_mode = BlendMode::kAlpha;
-    RenderCommand::SetBlendMode(BlendMode::kAlpha);
+  if (s_data.active_blend_mode != engine::renderer::hal::BlendMode::kAlpha) {
+    s_data.active_blend_mode = engine::renderer::hal::BlendMode::kAlpha;
+    engine::renderer::hal::RenderCommand::SetBlendMode(engine::renderer::hal::BlendMode::kAlpha);
   }
 }
 
@@ -293,7 +272,7 @@ void PrimitiveRenderer::Flush() {
     s_data.shader->SetMat4("u_ViewProjection", s_data.current_view_projection);
   }
 
-  RenderCommand::DrawIndexed(s_data.vertex_array, s_data.index_count);
+  engine::renderer::hal::RenderCommand::DrawIndexed(s_data.vertex_array, s_data.index_count);
   ++s_data.stats.draw_calls;
 }
 
@@ -309,16 +288,16 @@ void PrimitiveRenderer::ResetMaterial() {
   SetMaterial(nullptr);
 }
 
-void PrimitiveRenderer::SetBlendMode(BlendMode mode) {
+void PrimitiveRenderer::SetBlendMode(engine::renderer::hal::BlendMode mode) {
   if (s_data.active_blend_mode == mode) {
     return;
   }
   NextBatch();
   s_data.active_blend_mode = mode;
-  RenderCommand::SetBlendMode(mode);
+  engine::renderer::hal::RenderCommand::SetBlendMode(mode);
 }
 
-BlendMode PrimitiveRenderer::GetBlendMode() {
+engine::renderer::hal::BlendMode PrimitiveRenderer::GetBlendMode() {
   return s_data.active_blend_mode;
 }
 
@@ -512,28 +491,26 @@ void PrimitiveRenderer::DrawCircle(const engine::math::Vector2& center, float ra
   DrawCircle(center.x, center.y, radius, color, segments);
 }
 
-void PrimitiveRenderer::DrawTexturedQuad(const engine::math::Vector2& position,
-                                         const engine::math::Vector2& size,
-                                         const std::shared_ptr<Texture2D>& texture,
-                                         const Color& tint) {
+void PrimitiveRenderer::DrawTexturedQuad(
+    const engine::math::Vector2& position, const engine::math::Vector2& size,
+    const std::shared_ptr<engine::renderer::hal::Texture2D>& texture, const Color& tint) {
   DrawTexturedQuad(position, size, texture, engine::math::Vector2(0.0f, 0.0f),
                    engine::math::Vector2(1.0f, 1.0f), 0.0f, tint);
 }
 
-void PrimitiveRenderer::DrawTexturedQuad(const engine::math::Vector2& position,
-                                         const engine::math::Vector2& size,
-                                         const std::shared_ptr<Texture2D>& texture,
-                                         float rotation_radians, const Color& tint) {
+void PrimitiveRenderer::DrawTexturedQuad(
+    const engine::math::Vector2& position, const engine::math::Vector2& size,
+    const std::shared_ptr<engine::renderer::hal::Texture2D>& texture, float rotation_radians,
+    const Color& tint) {
   DrawTexturedQuad(position, size, texture, engine::math::Vector2(0.0f, 0.0f),
                    engine::math::Vector2(1.0f, 1.0f), rotation_radians, tint);
 }
 
-void PrimitiveRenderer::DrawTexturedQuad(const engine::math::Vector2& position,
-                                         const engine::math::Vector2& size,
-                                         const std::shared_ptr<Texture2D>& texture,
-                                         const engine::math::Vector2& uv_min,
-                                         const engine::math::Vector2& uv_max,
-                                         float rotation_radians, const Color& tint) {
+void PrimitiveRenderer::DrawTexturedQuad(
+    const engine::math::Vector2& position, const engine::math::Vector2& size,
+    const std::shared_ptr<engine::renderer::hal::Texture2D>& texture,
+    const engine::math::Vector2& uv_min, const engine::math::Vector2& uv_max,
+    float rotation_radians, const Color& tint) {
   SpriteDrawParams params;
   params.uv_min = uv_min;
   params.uv_max = uv_max;
@@ -542,10 +519,10 @@ void PrimitiveRenderer::DrawTexturedQuad(const engine::math::Vector2& position,
   DrawTexturedQuad(position, size, texture, params);
 }
 
-void PrimitiveRenderer::DrawTexturedQuad(const engine::math::Vector2& position,
-                                         const engine::math::Vector2& size,
-                                         const std::shared_ptr<Texture2D>& texture,
-                                         const SpriteDrawParams& params) {
+void PrimitiveRenderer::DrawTexturedQuad(
+    const engine::math::Vector2& position, const engine::math::Vector2& size,
+    const std::shared_ptr<engine::renderer::hal::Texture2D>& texture,
+    const SpriteDrawParams& params) {
   const float px = params.anchor_at_pivot ? position.x : (position.x + size.x * params.pivot.x);
   const float py = params.anchor_at_pivot ? position.y : (position.y + size.y * params.pivot.y);
   const float left = -size.x * params.pivot.x;
@@ -609,9 +586,10 @@ void PrimitiveRenderer::DrawTexturedQuad(const engine::math::Vector2& position,
 }
 
 void PrimitiveRenderer::DrawRegion(const engine::math::Vector2& position,
-                                   const engine::math::Vector2& size, const TextureAtlas& atlas,
+                                   const engine::math::Vector2& size,
+                                   const engine::renderer::sprites::TextureAtlas& atlas,
                                    const std::string& region_name, const SpriteDrawParams& params) {
-  const SpriteRegion* region = atlas.GetRegion(region_name);
+  const engine::renderer::sprites::SpriteRegion* region = atlas.GetRegion(region_name);
   const auto& tex = atlas.GetTexture();
   if (region == nullptr || !tex) {
     return;
@@ -630,4 +608,4 @@ void PrimitiveRenderer::ResetStats() {
   s_data.stats = Statistics();
 }
 
-}  // namespace engine::renderer
+}  // namespace engine::renderer::draw2d

@@ -1,7 +1,7 @@
 #ifndef DEMOS_COMMON_DEMO_ASSETS_H_
 #define DEMOS_COMMON_DEMO_ASSETS_H_
 
-#include "engine/renderer/texture.h"
+#include "engine/renderer/hal/texture.h"
 
 #include <cstdint>
 #include <memory>
@@ -9,21 +9,21 @@
 
 namespace demo_assets {
 
-inline std::shared_ptr<engine::renderer::Texture2D> MakeTex(
+inline std::shared_ptr<engine::renderer::hal::Texture2D> MakeTex(
     std::uint32_t w, std::uint32_t h, const std::vector<std::uint8_t>& pixels) {
-  engine::renderer::TextureSpecification spec;
+  engine::renderer::hal::TextureSpecification spec;
   spec.width = w;
   spec.height = h;
-  spec.format = engine::renderer::TextureFormat::RGBA8;
+  spec.format = engine::renderer::hal::TextureFormat::RGBA8;
   spec.generate_mips = false;
-  auto tex = engine::renderer::Texture2D::Create(spec);
+  auto tex = engine::renderer::hal::Texture2D::Create(spec);
   tex->SetData(pixels.data(), static_cast<std::uint32_t>(pixels.size()));
   return tex;
 }
 
 // 4-column x 3-row (128x96) procedural hero sprite sheet:
 // Row 0: Idle | Row 1: Run | Row 2: Attack
-inline std::shared_ptr<engine::renderer::Texture2D> CreateHeroSpriteSheet() {
+inline std::shared_ptr<engine::renderer::hal::Texture2D> CreateHeroSpriteSheet() {
   constexpr std::uint32_t kCell = 32;
   constexpr std::uint32_t kCols = 4;
   constexpr std::uint32_t kRows = 3;
@@ -84,7 +84,7 @@ inline std::shared_ptr<engine::renderer::Texture2D> CreateHeroSpriteSheet() {
   return MakeTex(kW, kH, pixels);
 }
 
-inline std::shared_ptr<engine::renderer::Texture2D> CreateSlimeSheet() {
+inline std::shared_ptr<engine::renderer::hal::Texture2D> CreateSlimeSheet() {
   std::vector<std::uint8_t> px(32 * 16 * 4, 0);
   auto put = [&](int x, int y, std::uint8_t r, std::uint8_t g, std::uint8_t b) {
     int i = (y * 32 + x) * 4;
@@ -108,7 +108,7 @@ inline std::shared_ptr<engine::renderer::Texture2D> CreateSlimeSheet() {
   return MakeTex(32, 16, px);
 }
 
-inline std::shared_ptr<engine::renderer::Texture2D> CreateBrazierSheet() {
+inline std::shared_ptr<engine::renderer::hal::Texture2D> CreateBrazierSheet() {
   std::vector<std::uint8_t> px(32 * 16 * 4, 0);
   auto put = [&](int x, int y, std::uint8_t r, std::uint8_t g, std::uint8_t b) {
     int i = (y * 32 + x) * 4;
@@ -133,7 +133,7 @@ inline std::shared_ptr<engine::renderer::Texture2D> CreateBrazierSheet() {
   return MakeTex(32, 16, px);
 }
 
-inline std::shared_ptr<engine::renderer::Texture2D> CreateCrateTex() {
+inline std::shared_ptr<engine::renderer::hal::Texture2D> CreateCrateTex() {
   std::vector<std::uint8_t> px(16 * 16 * 4, 0);
   for (int y = 1; y < 15; ++y) {
     for (int x = 1; x < 15; ++x) {
@@ -148,7 +148,7 @@ inline std::shared_ptr<engine::renderer::Texture2D> CreateCrateTex() {
   return MakeTex(16, 16, px);
 }
 
-inline std::shared_ptr<engine::renderer::Texture2D> CreateArrowTex() {
+inline std::shared_ptr<engine::renderer::hal::Texture2D> CreateArrowTex() {
   std::vector<std::uint8_t> px(16 * 8 * 4, 0);
   for (int x = 2; x < 12; ++x) {
     int i = (4 * 16 + x) * 4;
@@ -167,7 +167,7 @@ inline std::shared_ptr<engine::renderer::Texture2D> CreateArrowTex() {
   return MakeTex(16, 8, px);
 }
 
-inline std::shared_ptr<engine::renderer::Texture2D> CreateRelicTex() {
+inline std::shared_ptr<engine::renderer::hal::Texture2D> CreateRelicTex() {
   std::vector<std::uint8_t> px(16 * 16 * 4, 0);
   for (int y = 3; y < 13; ++y) {
     for (int x = 3; x < 13; ++x) {
@@ -181,7 +181,7 @@ inline std::shared_ptr<engine::renderer::Texture2D> CreateRelicTex() {
   return MakeTex(16, 16, px);
 }
 
-inline std::shared_ptr<engine::renderer::Texture2D> CreateSwordTex() {
+inline std::shared_ptr<engine::renderer::hal::Texture2D> CreateSwordTex() {
   std::vector<std::uint8_t> px(16 * 32 * 4, 0);
   auto put = [&](int x, int y, std::uint8_t r, std::uint8_t g, std::uint8_t b) {
     int i = (y * 16 + x) * 4;
@@ -208,7 +208,7 @@ inline std::shared_ptr<engine::renderer::Texture2D> CreateSwordTex() {
   return MakeTex(16, 32, px);
 }
 
-inline std::shared_ptr<engine::renderer::Texture2D> CreateRunningHeroSheet() {
+inline std::shared_ptr<engine::renderer::hal::Texture2D> CreateRunningHeroSheet() {
   constexpr std::uint32_t kFrameW = 16;
   constexpr std::uint32_t kFrameH = 16;
   constexpr std::uint32_t kFrames = 4;
@@ -262,7 +262,7 @@ inline std::shared_ptr<engine::renderer::Texture2D> CreateRunningHeroSheet() {
   return MakeTex(kWidth, kHeight, pixels);
 }
 
-inline std::shared_ptr<engine::renderer::Texture2D> CreateNineSliceFrameTexture() {
+inline std::shared_ptr<engine::renderer::hal::Texture2D> CreateNineSliceFrameTexture() {
   constexpr int kS = 24;
   std::vector<std::uint8_t> pixels(static_cast<std::size_t>(kS * kS * 4), 0);
   for (int y = 0; y < kS; ++y) {

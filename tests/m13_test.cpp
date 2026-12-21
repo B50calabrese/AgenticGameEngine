@@ -1,8 +1,8 @@
+#include "engine/ecs/camera_2d_system.h"
 #include "engine/ecs/components.h"
 #include "engine/ecs/registry.h"
 #include "engine/input/input.h"
 #include "engine/physics/physics_2d.h"
-#include "engine/renderer/camera_2d.h"
 #include "engine/ui/rect.h"
 #include "engine/ui/ui_context.h"
 
@@ -15,23 +15,23 @@
 TEST(UITest, AnchorRectLayoutCalculations) {
   const engine::ui::Rect viewport{0.0f, 0.0f, 1000.0f, 600.0f};
 
-  const auto tl = engine::ui::AnchorRect(viewport, engine::ui::Anchor::TopLeft, {200.0f, 50.0f},
-                                         {0.0f, 0.0f}, 10.0f);
+  const auto tl = engine::ui::ComputeAnchoredRect(viewport, engine::ui::Anchor::TopLeft,
+                                                  {200.0f, 50.0f}, {0.0f, 0.0f}, 10.0f);
   EXPECT_FLOAT_EQ(tl.x, 10.0f);
   EXPECT_FLOAT_EQ(tl.y, 540.0f);
 
-  const auto br = engine::ui::AnchorRect(viewport, engine::ui::Anchor::BottomRight, {120.0f, 40.0f},
-                                         {0.0f, 0.0f}, 15.0f);
+  const auto br = engine::ui::ComputeAnchoredRect(viewport, engine::ui::Anchor::BottomRight,
+                                                  {120.0f, 40.0f}, {0.0f, 0.0f}, 15.0f);
   EXPECT_FLOAT_EQ(br.x, 865.0f);
   EXPECT_FLOAT_EQ(br.y, 15.0f);
 
   const auto center =
-      engine::ui::AnchorRect(viewport, engine::ui::Anchor::Center, {100.0f, 100.0f});
+      engine::ui::ComputeAnchoredRect(viewport, engine::ui::Anchor::Center, {100.0f, 100.0f});
   EXPECT_FLOAT_EQ(center.x, 450.0f);
   EXPECT_FLOAT_EQ(center.y, 250.0f);
 
-  const auto stretch = engine::ui::AnchorRect(viewport, engine::ui::Anchor::Stretch, {0.0f, 0.0f},
-                                              {0.0f, 0.0f}, 20.0f);
+  const auto stretch = engine::ui::ComputeAnchoredRect(viewport, engine::ui::Anchor::Stretch,
+                                                       {0.0f, 0.0f}, {0.0f, 0.0f}, 20.0f);
   EXPECT_FLOAT_EQ(stretch.x, 20.0f);
   EXPECT_FLOAT_EQ(stretch.y, 20.0f);
   EXPECT_FLOAT_EQ(stretch.width, 960.0f);
@@ -170,7 +170,7 @@ TEST(Camera2DTest, FollowDeadzoneBoundsZoomShakeAndScreenToWorld) {
                                                       engine::math::Vector2(800.0f, 400.0f));
 
   const auto cam_entity = reg.CreateEntity();
-  auto& cam = reg.AddComponent<engine::renderer::Camera2DComponent>(cam_entity);
+  auto& cam = reg.AddComponent<engine::ecs::Camera2DComponent>(cam_entity);
   cam.viewport_width = 800.0f;
   cam.viewport_height = 600.0f;
   cam.position = {400.0f, 300.0f};
@@ -183,7 +183,7 @@ TEST(Camera2DTest, FollowDeadzoneBoundsZoomShakeAndScreenToWorld) {
   cam.zoom = 2.0f;
 
   cam.AddTrauma(0.8f);
-  engine::renderer::Camera2DSystem::Update(reg, 0.1f);
+  engine::ecs::Camera2DSystem::Update(reg, 0.1f);
 
   // Target is 800, deadzone 50 -> desired x=750, half_w=200 -> max_x=800 -> stays 750
   EXPECT_NEAR(cam.position.x, 750.0f, 1e-3f);
@@ -192,8 +192,8 @@ TEST(Camera2DTest, FollowDeadzoneBoundsZoomShakeAndScreenToWorld) {
 
   // ScreenToWorld <-> WorldToScreen round-trip
   const engine::math::Vector2 world_pt{612.5f, 290.0f};
-  const auto screen_pt = engine::renderer::Camera2DSystem::WorldToScreen(cam, world_pt);
-  const auto back = engine::renderer::Camera2DSystem::ScreenToWorld(cam, screen_pt);
+  const auto screen_pt = engine::ecs::Camera2DSystem::WorldToScreen(cam, world_pt);
+  const auto back = engine::ecs::Camera2DSystem::ScreenToWorld(cam, screen_pt);
   EXPECT_NEAR(back.x, world_pt.x, 1e-3f);
   EXPECT_NEAR(back.y, world_pt.y, 1e-3f);
 }

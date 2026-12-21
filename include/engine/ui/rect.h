@@ -115,8 +115,9 @@ inline Rect ComputeAnchoredRect(const Rect& parent, Anchor anchor,
 /**
  * @brief Compatibility alias for ComputeAnchoredRect().
  */
-inline Rect AnchorRect(const Rect& parent, Anchor anchor, const engine::math::Vector2& size,
-                       const engine::math::Vector2& offset = {0.0f, 0.0f}, float pad = 0.0f) {
+[[deprecated("Use ComputeAnchoredRect (removed in 0.3.0)")]] inline Rect AnchorRect(
+    const Rect& parent, Anchor anchor, const engine::math::Vector2& size,
+    const engine::math::Vector2& offset = {0.0f, 0.0f}, float pad = 0.0f) {
   return ComputeAnchoredRect(parent, anchor, size, offset, pad);
 }
 

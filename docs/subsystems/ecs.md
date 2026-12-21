@@ -21,7 +21,7 @@ Public headers live in `include/engine/ecs/`:
 | `hierarchy.h` | `HierarchyComponent`, `WorldTransform2DComponent`, `Hierarchy`, `TransformHierarchySystem` | Zero-allocation intrusive sibling object trees, cycle-safe reparenting, subtree traversal, and top-down local $\rightarrow$ world 2D transform propagation (`ECS-04`). |
 | `entity_events.h` | `EntityEvent`, `EntityEvents` | Per-`Registry` entity-scoped event dispatcher supporting direct delivery (`EmitTo`), ancestor bubbling (`EmitUp`), and subtree broadcast (`EmitDown`). |
 | `animation_system.h` | `AnimationSystem` | Drives multi-clip `SpriteComponent` animations, `next_clip` auto-transitions, and `"anim_finished"` `EntityEvents` (`REND-10`). |
-| `tilemap_component.h` | `TilemapComponent`, `TilemapSystem` | Attaches a standalone `engine::renderer::Tilemap` to an entity's transform (`WorldTransform2DComponent` / `Transform2DComponent`) and syncs baked static `BoxCollider2DComponent` entities (`SyncColliders`, `SyncAllDirtyColliders`, `ClearColliders`, `Render`). |
+| `tilemap_component.h` | `TilemapComponent`, `TilemapSystem` | Attaches a standalone `engine::renderer::tilemap::Tilemap` to an entity's transform (`WorldTransform2DComponent` / `Transform2DComponent`) and syncs baked static `BoxCollider2DComponent` entities (`SyncColliders`, `SyncAllDirtyColliders`, `ClearColliders`, `Render`). |
 | `render_components.h` | Render ECS Aliases | Explicit `using` aliases in `engine::ecs` for `Camera2DComponent`, `Camera2DSystem`, `ParticleEmitterComponent`, `ParticleSystem`, and `PointLight2DComponent`. |
 | `components.h` | Standard Components | Engine-provided components for tags, local transforms, sprites/animations, scripts, audio, 2D physics, colliders, and health. |
 
@@ -180,4 +180,20 @@ make tech-visuals
 ./build/demos/tech_visuals_audio --frames 10
 ```
 
-* **Related ADRs**: [ADR 0007 - ECS Object Trees & Hierarchical Entity Events](../adr/0007-ecs-hierarchy-and-entity-events.md), [ADR 0008 - Sparse-Set ECS Architecture](../adr/0008-sparse-set-ecs-architecture.md), [ADR 0013 - Materials, Particles, Tilemaps & Miniaudio](../adr/0013-materials-particles-tilemaps-and-miniaudio.md), [ADR 0015 - Header Naming & ECS Wrapper Boundaries](../adr/0015-header-naming-and-ecs-wrapper-boundaries.md)
+## v0.2.0 Sub-Packages, Const Views & Split Components
+
+* **Focused Component Headers (`components.h` umbrella)**:
+  * `transform_components.h` (`Transform2DComponent`)
+  * `sprite_component.h` (`SpriteComponent`)
+  * `physics_components.h` (`RigidBody2DComponent`, `BoxCollider2DComponent`, `CircleCollider2DComponent`)
+  * `gameplay_components.h` (`TagComponent`, `ScriptComponent`, `AudioSourceComponent`, `HealthComponent`)
+* **Layer 2 Systems Moved Into `include/engine/ecs/`**:
+  * `camera_2d_system.h` (`Camera2DComponent`, `CameraBounds2D`, `Camera2DSystem`)
+  * `lighting_2d_system.h` (`PointLight2DComponent`, `CollectLights`, `Lighting2DSystem`)
+  * `particle_system.h` (`ParticleEmitterComponent`, `ParticleSystem`)
+  * `scene_serializer.h` (`SceneSerializer` — split into `scene_serializer.cpp` + `scene_serializer_read.cpp`)
+* **Const-Correctness & Lifetime Safety**:
+  * `Registry::ConstView<Ts...>` and `Registry::GetView<Ts...>() const` allow read-only physics/debug queries without `const_cast`.
+  * `Registry::LifetimeHandle()` provides a `std::shared_ptr<Registry*>` token for safe `std::weak_ptr` external caches (used by `physics_2d.cpp`).
+
+* **Related ADRs**: [ADR 0007 - ECS Object Trees & Hierarchical Entity Events](../adr/0007-ecs-hierarchy-and-entity-events.md), [ADR 0008 - Sparse-Set ECS Architecture](../adr/0008-sparse-set-ecs-architecture.md), [ADR 0013 - Materials, Particles, Tilemaps & Miniaudio](../adr/0013-materials-particles-tilemaps-and-miniaudio.md), [ADR 0015 - Header Naming & ECS Wrapper Boundaries](../adr/0015-header-naming-and-ecs-wrapper-boundaries.md), [ADR 0019 - Repo-Wide Package Layering, Versioning & Agent Governance](../adr/0019-repo-wide-package-layering-versioning-and-governance.md)

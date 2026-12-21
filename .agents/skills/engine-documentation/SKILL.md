@@ -57,3 +57,5 @@ Before closing an `APPROVED` feature in `TASKS.md`:
 3. **Master Portal (`docs/README.md`)**: Ensure every new or renamed doc page is linked using valid **relative markdown links** (e.g., `[Core](subsystems/core.md)`).
 4. **Consumer Impact (`docs/guides/submodule_guide.md` / `README.md`)**: Update if CMake options, targets, or initialization APIs changed.
 5. **ADR Verification (`docs/adr/README.md`)**: Confirm any ADR created during `NEEDS_DESIGN` is indexed.
+6. **Changelog & Migrations (`CHANGELOG.md`, `docs/migrations/`)**: For any public API change under `include/engine/`, add the `CHANGELOG.md` entry (with `Migration (Breaking)` `Old -> New` table if applicable) and create/update `docs/migrations/vX.Y.md` on breaking or deprecation releases.
+7. **Automated Gate (`make check`)**: Run `make check` (`scripts/check_architecture.py` + `scripts/check_docs.py`) and confirm zero errors before closing the spec.

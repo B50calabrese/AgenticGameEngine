@@ -14,9 +14,9 @@ This skill is the **single source of truth** for C++17 coding conventions across
 | Entity | Convention | Example |
 | :--- | :--- | :--- |
 | **Types / Classes / Structs / Enums** | `PascalCase` | `class RenderQueue;`, `struct TransformComponent;` |
-| **Functions / Methods** | `PascalCase` | `void Initialize();`, `EntityID CreateEntity();` |
+| **Functions / Methods** | `PascalCase` | `void Initialize();`, `EntityId CreateEntity();` |
 | **Variables / Locals / Parameters** | `snake_case` | `float delta_time = 0.016f;`, `const Vector3& position` |
-| **Private / Protected Members** | `snake_case_` (trailing underscore) | `std::vector<EntityID> active_entities_;` |
+| **Private / Protected Members** | `snake_case_` (trailing underscore) | `std::vector<EntityId> active_entities_;` |
 | **Constants & Enumerators** | `kPascalCase` | `constexpr size_t kMaxBatchQuads = 10000;`, `State::kIdle` |
 | **Namespaces** | `snake_case` | `namespace engine::ecs { ... }` |
 | **Macros** | `ALL_CAPS` (keep to minimum) | `ENGINE_ASSERT`, `ENGINE_LOG_INFO` |
@@ -47,8 +47,9 @@ This skill is the **single source of truth** for C++17 coding conventions across
    1. Related engine header (`"engine/..."`)
    2. C/C++ standard library headers (`<cstdint>`, `<memory>`, `<vector>`)
    3. Third-party headers (`<glad/glad.h>`, `<GLFW/glfw3.h>` — **`src/` only, forbidden in `include/engine/`**)
-3. **Namespaces**: Encapsulate engine code in `namespace engine` (or `engine::<subsystem>`). `using namespace` directives in header files are **strictly forbidden**.
-4. **Doxygen Comments**: Public APIs in `include/engine/` must carry `/** ... */` Doxygen comments documenting parameters, return values, and ownership invariants.
+3. **Namespaces**: Encapsulate engine code in `namespace engine` matching sub-package directories (e.g., `engine::renderer::hal`, `engine::renderer::sprites`, `engine::ecs`, `engine::app`). `using namespace` directives in header files are **strictly forbidden**.
+4. **Const-Correctness & IWYU**: Zero `const_cast` in engine code (add `const` overloads instead). Explicitly include every header whose symbols are used directly (Include-What-You-Use).
+5. **Doxygen Comments**: Public APIs in `include/engine/` must carry `/** ... */` Doxygen comments documenting parameters, return values, and ownership invariants.
 
 ---
 

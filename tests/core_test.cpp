@@ -8,11 +8,11 @@
 TEST(CoreTest, VersionMatchesSemanticFormat) {
   auto version = engine::GetVersion();
   EXPECT_EQ(version.major, 0u);
-  EXPECT_EQ(version.minor, 1u);
+  EXPECT_EQ(version.minor, 2u);
   EXPECT_EQ(version.patch, 0u);
 
   std::string version_string = engine::GetVersionString();
-  EXPECT_EQ(version_string, "0.1.0");
+  EXPECT_EQ(version_string, "0.2.0");
 }
 
 TEST(CoreTest, LoggingLevelFilter) {
@@ -31,8 +31,8 @@ TEST(CoreTest, PlatformDetectionDefined) {
 }
 
 TEST(CoreTest, VirtualResolutionViewportAndMouseRemapping) {
-  using engine::core::Application;
-  using engine::core::ScaleMode;
+  using engine::app::Application;
+  using engine::app::ScaleMode;
 
   const auto none_vp = Application::ComputeViewportRect(1280, 720, 320, 180, ScaleMode::kNone);
   EXPECT_EQ(none_vp.x, 0u);
@@ -80,3 +80,26 @@ TEST(CoreTest, VirtualResolutionViewportAndMouseRemapping) {
   EXPECT_LT(bar_unclamped.x, 0.0f);
   EXPECT_LT(bar_unclamped.y, 0.0f);
 }
+
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#include "engine/core/application.h"
+#include "engine/core/asset_manager.h"
+#include "engine/renderer/color.h"
+#include "engine/renderer/texture.h"
+#include "engine/renderer/tilemap.h"
+#include "engine/serialization/scene_serializer.h"
+
+#include <type_traits>
+
+TEST(DeprecatedCompatTest, ForwardingHeadersResolveToCanonicalTypes) {
+  static_assert(std::is_same_v<engine::core::Application, engine::app::Application>);
+  static_assert(std::is_same_v<engine::core::AssetManager, engine::assets::AssetManager>);
+  static_assert(std::is_same_v<engine::renderer::Color, engine::renderer::draw2d::Color>);
+  static_assert(std::is_same_v<engine::renderer::Texture2D, engine::renderer::hal::Texture2D>);
+  static_assert(std::is_same_v<engine::renderer::Tilemap, engine::renderer::tilemap::Tilemap>);
+  static_assert(
+      std::is_same_v<engine::serialization::SceneSerializer, engine::ecs::SceneSerializer>);
+  SUCCEED();
+}
+#pragma GCC diagnostic pop

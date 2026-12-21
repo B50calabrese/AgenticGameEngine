@@ -1,13 +1,13 @@
-#include "engine/renderer/particle_system.h"
+#include "engine/ecs/particle_system.h"
 
 #include "engine/ecs/components.h"
 #include "engine/ecs/hierarchy.h"
-#include "engine/renderer/primitive_renderer.h"
+#include "engine/renderer/draw2d/primitive_renderer.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace engine::renderer {
+namespace engine::ecs {
 
 namespace {
 
@@ -113,14 +113,15 @@ void ParticleSystem::Render(engine::ecs::Registry& registry) {
           }
           const float t = std::clamp(p.age / p.lifetime, 0.0f, 1.0f);
           const float size = p.start_size + (p.end_size - p.start_size) * t;
-          const Color col(p.start_color.r + (p.end_color.r - p.start_color.r) * t,
-                          p.start_color.g + (p.end_color.g - p.start_color.g) * t,
-                          p.start_color.b + (p.end_color.b - p.start_color.b) * t,
-                          p.start_color.a + (p.end_color.a - p.start_color.a) * t);
-          PrimitiveRenderer::DrawQuad(p.position.x - size * 0.5f, p.position.y - size * 0.5f, size,
-                                      size, col);
+          const engine::renderer::draw2d::Color col(
+              p.start_color.r + (p.end_color.r - p.start_color.r) * t,
+              p.start_color.g + (p.end_color.g - p.start_color.g) * t,
+              p.start_color.b + (p.end_color.b - p.start_color.b) * t,
+              p.start_color.a + (p.end_color.a - p.start_color.a) * t);
+          engine::renderer::draw2d::PrimitiveRenderer::DrawQuad(
+              p.position.x - size * 0.5f, p.position.y - size * 0.5f, size, size, col);
         }
       });
 }
 
-}  // namespace engine::renderer
+}  // namespace engine::ecs

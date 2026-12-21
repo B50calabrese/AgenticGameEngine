@@ -13,7 +13,7 @@ inline constexpr float kScreenHeight = 540.0f;
 struct Platform {
   engine::math::Vector2 position;
   engine::math::Vector2 size;
-  engine::renderer::Color color;
+  engine::renderer::draw2d::Color color;
   bool is_moving = false;
   float move_origin_x = 0.0f;
   float move_range = 0.0f;

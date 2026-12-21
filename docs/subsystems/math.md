@@ -89,13 +89,13 @@ engine::math::Matrix4 model_matrix = player_transform.ToMatrix();
 
 The `PrimitiveRenderer` natively accepts `Matrix4` and `Vector2`:
 ```cpp
-engine::renderer::PrimitiveRenderer::BeginBatch(projection);
-engine::renderer::PrimitiveRenderer::DrawQuad(
+engine::renderer::draw2d::PrimitiveRenderer::BeginBatch(projection);
+engine::renderer::draw2d::PrimitiveRenderer::DrawQuad(
     player_transform.GetPosition2D(),
     engine::math::Vector2(64.0f, 64.0f),
-    engine::renderer::Color::Green()
+    engine::renderer::draw2d::Color::Green()
 );
-engine::renderer::PrimitiveRenderer::EndBatch();
+engine::renderer::draw2d::PrimitiveRenderer::EndBatch();
 ```
 
 ---
@@ -110,4 +110,10 @@ make tut-03
 ./build/demos/tut_03_lua_hierarchy_events --frames 10
 ```
 
-* **Related ADR**: [ADR 0005 - Linear Algebra & Spatial Transform Primitives](../adr/0005-linear-algebra-and-transform-primitives.md)
+## Tier 2 Math Utilities
+
+* **`astar_2d.h` (`engine::math`)**: `AStarGrid2D` grid pathfinding with walkability masks and `FindPath(start, goal, &out_path)`.
+* **`random.h` (`engine::math`)**: Deterministic seeded PRNG utilities (`Rng`, `Seed`).
+* **`spatial_hash.h` (`engine::math`)**: Stateless 2D hashing and smooth value noise (`Hash2D`, `Hash2DFloat01`, `ValueNoise2D`).
+
+* **Related ADR**: [ADR 0005 - Linear Algebra & Spatial Transform Primitives](../adr/0005-linear-algebra-and-transform-primitives.md), [ADR 0017 - Texture Atlas, Layered Render Queue, and World-Space Materials](../adr/0017-texture-atlas-layered-queue-and-world-space-materials.md)

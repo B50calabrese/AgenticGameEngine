@@ -40,15 +40,15 @@ int main(int argc, char** argv) {
   }
 
   engine::audio::AudioEngine::Initialize();
-  engine::renderer::PrimitiveRenderer::Initialize();
-  engine::renderer::RenderCommand::SetViewport(0, 0, window->GetWidth(), window->GetHeight());
+  engine::renderer::draw2d::PrimitiveRenderer::Initialize();
+  engine::renderer::hal::RenderCommand::SetViewport(0, 0, window->GetWidth(), window->GetHeight());
 
   engine::ecs::Registry registry;
   engine::scripting::LuaState lua_vm;
   lua_vm.RegisterEngineBindings();
   lua_vm.BindRegistry(&registry);
 
-  engine::serialization::SceneSerializer::Load(initial_scene, registry);
+  engine::ecs::SceneSerializer::Load(initial_scene, registry);
 
   engine::core::Clock clock;
   int frame = 0;
@@ -61,13 +61,13 @@ int main(int argc, char** argv) {
     const float w = static_cast<float>(window->GetWidth());
     const float h = static_cast<float>(window->GetHeight());
 
-    engine::renderer::RenderCommand::SetClearColor(
-        engine::renderer::Color(0.08f, 0.10f, 0.14f, 1.0f));
-    engine::renderer::RenderCommand::Clear();
+    engine::renderer::hal::RenderCommand::SetClearColor(
+        engine::renderer::draw2d::Color(0.08f, 0.10f, 0.14f, 1.0f));
+    engine::renderer::hal::RenderCommand::Clear();
 
     const auto view_proj =
         engine::math::Matrix4::Orthographic(-w * 0.5f, w * 0.5f, -h * 0.5f, h * 0.5f, -1.0f, 1.0f);
-    engine::renderer::PrimitiveRenderer::BeginBatch(view_proj);
+    engine::renderer::draw2d::PrimitiveRenderer::BeginBatch(view_proj);
     registry.GetView<engine::ecs::Transform2DComponent, engine::ecs::SpriteComponent>().Each(
         [&](engine::ecs::EntityId, const engine::ecs::Transform2DComponent& tf,
             engine::ecs::SpriteComponent& sp) {
@@ -77,11 +77,11 @@ int main(int argc, char** argv) {
             sp.animation.Update(dt);
             engine::math::Vector2 uv0, uv1;
             sp.animation.GetFrameUVs(&uv0, &uv1);
-            engine::renderer::PrimitiveRenderer::DrawTexturedQuad(
+            engine::renderer::draw2d::PrimitiveRenderer::DrawTexturedQuad(
                 tf.position, {sw, sh}, sp.texture, uv0, uv1, tf.rotation_radians, sp.color);
           } else {
-            engine::renderer::PrimitiveRenderer::DrawRotatedQuad(tf.position, {sw, sh},
-                                                                 tf.rotation_radians, sp.color);
+            engine::renderer::draw2d::PrimitiveRenderer::DrawRotatedQuad(
+                tf.position, {sw, sh}, tf.rotation_radians, sp.color);
           }
         });
 
@@ -92,16 +92,16 @@ int main(int argc, char** argv) {
 
     const std::string next_lvl = lua_vm.GetGlobalString("load_next_level", "");
     if (!next_lvl.empty()) {
-      engine::serialization::SceneSerializer::Load(next_lvl, registry);
+      engine::ecs::SceneSerializer::Load(next_lvl, registry);
       lua_vm.ExecuteString("load_next_level = ''");
     }
 
-    engine::renderer::PrimitiveRenderer::EndBatch();
+    engine::renderer::draw2d::PrimitiveRenderer::EndBatch();
     window->OnUpdate();
     ++frame;
   }
 
-  engine::renderer::PrimitiveRenderer::Shutdown();
+  engine::renderer::draw2d::PrimitiveRenderer::Shutdown();
   engine::audio::AudioEngine::Shutdown();
   return 0;
 }

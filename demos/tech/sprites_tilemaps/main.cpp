@@ -1,5 +1,5 @@
 #include "engine/engine.h"
-#include "engine/renderer/font.h"
+#include "engine/renderer/draw2d/font.h"
 
 #include <filesystem>
 #include <iostream>
@@ -13,15 +13,15 @@ constexpr int kTileWallBase = 1;
 constexpr int kTileHazardTrigger = 2;
 constexpr int kTileCanopy = 7;
 
-class SpritesTilemapsTechDemo : public engine::core::Application {
+class SpritesTilemapsTechDemo : public engine::app::Application {
  public:
-  explicit SpritesTilemapsTechDemo(engine::core::AppConfig config)
-      : engine::core::Application(std::move(config)) {}
+  explicit SpritesTilemapsTechDemo(engine::app::AppConfig config)
+      : engine::app::Application(std::move(config)) {}
 
  protected:
   void OnInit() override {
-    engine::core::AssetManager::SetAssetRoot(".");
-    font_ = engine::core::AssetManager::GetFont("thirdparty/fonts/Quicksand-Regular.ttf", 18);
+    engine::assets::AssetManager::SetAssetRoot(".");
+    font_ = engine::assets::AssetManager::GetFont("thirdparty/fonts/Quicksand-Regular.ttf", 18);
     scene_path_ =
         (std::filesystem::temp_directory_path() / "age_tech_sprites_tilemaps.scene").string();
 
@@ -57,13 +57,13 @@ class SpritesTilemapsTechDemo : public engine::core::Application {
       show_colliders_ = !show_colliders_;
     }
     if (Input::IsActionJustPressed("save_scene")) {
-      if (engine::serialization::SceneSerializer::Save(scene_path_, registry_)) {
+      if (engine::ecs::SceneSerializer::Save(scene_path_, registry_)) {
         status_banner_ = "Saved scene to temp (.scene)";
         event_banner_timer_ = 2.0f;
       }
     }
     if (Input::IsActionJustPressed("load_scene")) {
-      if (engine::serialization::SceneSerializer::Load(scene_path_, registry_)) {
+      if (engine::ecs::SceneSerializer::Load(scene_path_, registry_)) {
         engine::physics::ResetPhysicsContacts(registry_);
         engine::ecs::TilemapSystem::SyncAllDirtyColliders(registry_);
         LocateSceneEntities();
@@ -121,8 +121,8 @@ class SpritesTilemapsTechDemo : public engine::core::Application {
 
     const auto view_proj =
         engine::math::Matrix4::Orthographic(0.0f, width, 0.0f, height, -1.0f, 1.0f);
-    engine::renderer::RenderCommand::SetViewport(0, 0, w, h);
-    engine::renderer::PrimitiveRenderer::BeginBatch(view_proj);
+    engine::renderer::hal::RenderCommand::SetViewport(0, 0, w, h);
+    engine::renderer::draw2d::PrimitiveRenderer::BeginBatch(view_proj);
 
     // 1. Multi-layer tilemap (ground z=0, hazard triggers z=1, non-collidable canopy z=5)
     engine::ecs::TilemapSystem::Render(registry_);
@@ -130,7 +130,7 @@ class SpritesTilemapsTechDemo : public engine::core::Application {
     // 2. Hero sprite with nearest sampling, flip_x/flip_y, bottom-center pivot, and frame UVs
     if (const auto* tf = registry_.TryGetComponent<engine::ecs::Transform2DComponent>(hero_)) {
       if (const auto* sp = registry_.TryGetComponent<engine::ecs::SpriteComponent>(hero_)) {
-        engine::renderer::SpriteDrawParams draw;
+        engine::renderer::draw2d::SpriteDrawParams draw;
         sp->animation.GetFrameUVs(&draw.uv_min, &draw.uv_max);
         draw.pivot = sp->pivot;
         draw.flip_x = sp->flip_x;
@@ -139,11 +139,11 @@ class SpritesTilemapsTechDemo : public engine::core::Application {
         draw.rotation_radians = tf->rotation_radians;
 
         if (sp->texture && sp->texture->IsLoaded()) {
-          engine::renderer::PrimitiveRenderer::DrawTexturedQuad(tf->position, sp->size, sp->texture,
-                                                                draw);
+          engine::renderer::draw2d::PrimitiveRenderer::DrawTexturedQuad(tf->position, sp->size,
+                                                                        sp->texture, draw);
         } else {
-          engine::renderer::PrimitiveRenderer::DrawQuad(
-              tf->position, sp->size, engine::renderer::Color(0.95f, 0.85f, 0.35f, 1.0f));
+          engine::renderer::draw2d::PrimitiveRenderer::DrawQuad(
+              tf->position, sp->size, engine::renderer::draw2d::Color(0.95f, 0.85f, 0.35f, 1.0f));
         }
       }
     }
@@ -156,9 +156,9 @@ class SpritesTilemapsTechDemo : public engine::core::Application {
           const auto* ctf = registry_.TryGetComponent<engine::ecs::Transform2DComponent>(col_ent);
           const auto* cbc = registry_.TryGetComponent<engine::ecs::BoxCollider2DComponent>(col_ent);
           if (ctf != nullptr && cbc != nullptr) {
-            const auto col = cbc->is_trigger ? engine::renderer::Color::Yellow()
-                                             : engine::renderer::Color::Green();
-            engine::renderer::PrimitiveRenderer::DrawRectOutline(
+            const auto col = cbc->is_trigger ? engine::renderer::draw2d::Color::Yellow()
+                                             : engine::renderer::draw2d::Color::Green();
+            engine::renderer::draw2d::PrimitiveRenderer::DrawRectOutline(
                 ctf->position.x + 1.0f, ctf->position.y + 1.0f, cbc->size.x - 2.0f,
                 cbc->size.y - 2.0f, col, 2.0f);
           }
@@ -173,13 +173,13 @@ class SpritesTilemapsTechDemo : public engine::core::Application {
       if (event_banner_timer_ > 0.0f && !status_banner_.empty()) {
         top += " | Event: " + status_banner_;
       }
-      font_->DrawString(top, {16.0f, height - 28.0f}, engine::renderer::Color::White());
+      font_->DrawString(top, {16.0f, height - 28.0f}, engine::renderer::draw2d::Color::White());
       font_->DrawString(
           "WASD: Move | Space: Attack | F: FlipY | C: Colliders | F5/F9: Save/Load Scene",
-          {16.0f, 14.0f}, engine::renderer::Color::White());
+          {16.0f, 14.0f}, engine::renderer::draw2d::Color::White());
     }
 
-    engine::renderer::PrimitiveRenderer::EndBatch();
+    engine::renderer::draw2d::PrimitiveRenderer::EndBatch();
   }
 
   void OnShutdown() override {
@@ -192,10 +192,10 @@ class SpritesTilemapsTechDemo : public engine::core::Application {
 
  private:
   void BuildWorld() {
-    engine::renderer::TilesetLoadOptions load_opts;
+    engine::renderer::tilemap::TilesetLoadOptions load_opts;
     load_opts.load_texture = false;
     std::string err;
-    if (!engine::renderer::TilesetLoader::LoadFromFile(
+    if (!engine::renderer::tilemap::TilesetLoader::LoadFromFile(
             "demos/tech/sprites_tilemaps/tech_tileset.lua", &tileset_, &err, load_opts)) {
       std::cerr << "Tileset load failed: " << err << std::endl;
     }
@@ -239,7 +239,7 @@ class SpritesTilemapsTechDemo : public engine::core::Application {
       tm.map.SetLayerTile(canopy, x, 7, kTileCanopy);
     }
 
-    engine::renderer::ApplyAutotiling(&tm.map, tileset_);
+    engine::renderer::tilemap::ApplyAutotiling(&tm.map, tileset_);
 
     hero_ = registry_.CreateEntity();
     registry_.AddComponent<engine::ecs::TagComponent>(hero_, "Hero");
@@ -252,49 +252,49 @@ class SpritesTilemapsTechDemo : public engine::core::Application {
     bc.layer = 0x1u;
     bc.mask = 0xFFFFFFFFu;
 
-    engine::renderer::TextureSpecification pixel_spec;
-    pixel_spec.filter = engine::renderer::TextureFilter::kNearest;
-    pixel_spec.wrap = engine::renderer::TextureWrap::kClampToEdge;
+    engine::renderer::hal::TextureSpecification pixel_spec;
+    pixel_spec.filter = engine::renderer::hal::TextureFilter::kNearest;
+    pixel_spec.wrap = engine::renderer::hal::TextureWrap::kClampToEdge;
     pixel_spec.generate_mips = false;
 
     auto& sp = registry_.AddComponent<engine::ecs::SpriteComponent>(hero_);
     sp.size = {44.0f, 44.0f};
     sp.pivot = {0.5f, 0.0f};
-    sp.texture = engine::core::AssetManager::GetTexture("demos/assets/hero_run.png", pixel_spec);
+    sp.texture = engine::assets::AssetManager::GetTexture("demos/assets/hero_run.png", pixel_spec);
 
     // Tight 294x294 square sub-regions inside the 1376x768 hero_run.png atlas
     // (OpenGL bottom-left UV space, accounting for stbi_set_flip_vertically_on_load(1)).
-    const engine::renderer::SpriteFrame kFrame0{{71.0f / 1376.0f, 237.0f / 768.0f},
-                                                {365.0f / 1376.0f, 531.0f / 768.0f},
-                                                0.12f,
-                                                "step_left"};
-    const engine::renderer::SpriteFrame kFrame1{
+    const engine::renderer::sprites::SpriteFrame kFrame0{{71.0f / 1376.0f, 237.0f / 768.0f},
+                                                         {365.0f / 1376.0f, 531.0f / 768.0f},
+                                                         0.12f,
+                                                         "step_left"};
+    const engine::renderer::sprites::SpriteFrame kFrame1{
         {375.0f / 1376.0f, 237.0f / 768.0f}, {669.0f / 1376.0f, 531.0f / 768.0f}, 0.12f, ""};
-    const engine::renderer::SpriteFrame kFrame2{{736.0f / 1376.0f, 237.0f / 768.0f},
-                                                {1030.0f / 1376.0f, 531.0f / 768.0f},
-                                                0.12f,
-                                                "step_right"};
-    const engine::renderer::SpriteFrame kFrame3{
+    const engine::renderer::sprites::SpriteFrame kFrame2{{736.0f / 1376.0f, 237.0f / 768.0f},
+                                                         {1030.0f / 1376.0f, 531.0f / 768.0f},
+                                                         0.12f,
+                                                         "step_right"};
+    const engine::renderer::sprites::SpriteFrame kFrame3{
         {1040.0f / 1376.0f, 237.0f / 768.0f}, {1334.0f / 1376.0f, 531.0f / 768.0f}, 0.12f, ""};
 
-    engine::renderer::SpriteAnimation idle;
+    engine::renderer::sprites::SpriteAnimation idle;
     idle.fps = 4.0f;
     idle.loop = true;
     idle.frames = {kFrame1};
 
-    engine::renderer::SpriteAnimation run;
+    engine::renderer::sprites::SpriteAnimation run;
     run.fps = 8.0f;
     run.loop = true;
     run.frames = {kFrame0, kFrame1, kFrame2, kFrame3};
 
-    engine::renderer::SpriteAnimation attack;
+    engine::renderer::sprites::SpriteAnimation attack;
     attack.fps = 12.0f;
     attack.loop = false;
     attack.next_clip = "idle";
-    engine::renderer::SpriteFrame windup = kFrame1;
+    engine::renderer::sprites::SpriteFrame windup = kFrame1;
     windup.duration = 0.07f;
     windup.event_name = "windup";
-    engine::renderer::SpriteFrame slash = kFrame0;
+    engine::renderer::sprites::SpriteFrame slash = kFrame0;
     slash.duration = 0.12f;
     slash.event_name = "slash_hit";
     attack.frames = {windup, slash};
@@ -342,8 +342,8 @@ class SpritesTilemapsTechDemo : public engine::core::Application {
   engine::ecs::Registry registry_;
   engine::ecs::EntityId hero_ = engine::ecs::kNullEntity;
   engine::ecs::EntityId tilemap_entity_ = engine::ecs::kNullEntity;
-  engine::renderer::Tileset tileset_;
-  std::shared_ptr<engine::renderer::Font> font_;
+  engine::renderer::tilemap::Tileset tileset_;
+  std::shared_ptr<engine::renderer::draw2d::Font> font_;
   std::string scene_path_;
   std::string status_banner_;
   float event_banner_timer_ = 0.0f;
@@ -353,11 +353,11 @@ class SpritesTilemapsTechDemo : public engine::core::Application {
 }  // namespace
 
 int main(int argc, char** argv) {
-  engine::core::AppConfig config;
+  engine::app::AppConfig config;
   config.title = "Tech Demo - Sprite Sheets, Multi-Layer Tilemaps & Serialization";
   config.width = 960;
   config.height = 540;
-  config.max_frames = engine::core::Application::ParseMaxFrames(argc, argv);
+  config.max_frames = engine::app::Application::ParseMaxFrames(argc, argv);
 
   SpritesTilemapsTechDemo app(std::move(config));
   return app.Run();
