@@ -19,7 +19,7 @@ Reference guide for coordinate spaces, OpenGL texture UV conventions, and choosi
 const engine::math::Vector2 mouse_bl =
     engine::input::Input::GetMousePositionBottomLeft(viewport_height);
 const engine::math::Vector2 mouse_world =
-    engine::renderer::Camera2DSystem::ScreenToWorld(camera, mouse_bl);
+    engine::ecs::Camera2DSystem::ScreenToWorld(camera, mouse_bl);
 ```
 
 ---
@@ -52,22 +52,22 @@ Core math/data types do not depend on `engine::ecs::Registry`. Use standalone AP
 
 | Domain | Standalone (No `Registry`) | ECS Wrapper (`engine::ecs::Registry`) |
 | :--- | :--- | :--- |
-| **Tilemaps** | `engine::renderer::Tilemap`, `BakeTilemapColliders()`, `RenderTilemap()`, `TilesetLoader` | `engine::ecs::TilemapComponent`, `engine::ecs::TilemapSystem::Render()`, `SyncColliders()`, `SyncAllDirtyColliders()` |
-| **Sprites & Animation** | `engine::renderer::SpriteAnimation`, `SpriteFrame`, `PrimitiveRenderer::DrawTexturedQuad(..., SpriteDrawParams)` | `engine::ecs::SpriteComponent`, `engine::ecs::AnimationSystem::PlayClip()` / `Update()` |
+| **Tilemaps** | `engine::renderer::tilemap::Tilemap`, `BakeTilemapColliders()`, `RenderTilemap()`, `TilesetLoader` | `engine::ecs::TilemapComponent`, `engine::ecs::TilemapSystem::Render()`, `SyncColliders()`, `SyncAllDirtyColliders()` |
+| **Sprites & Animation** | `engine::renderer::sprites::SpriteAnimation`, `SpriteFrame`, `PrimitiveRenderer::DrawTexturedQuad(..., SpriteDrawParams)` | `engine::ecs::SpriteComponent`, `engine::ecs::AnimationSystem::PlayClip()` / `Update()` |
 | **UI & Layout** | `engine::ui::Rect`, `ComputeAnchoredRect()` | `UIContext` immediate-mode widgets (`Panel`, `NineSlicePanel`, `Button`, `Slider`, `TextInput`) |
-| **Serialization** | `engine::serialization::SaveState`, `ProjectManifest` | `engine::serialization::SceneSerializer::Save()` / `Load()` |
+| **Serialization** | `engine::serialization::SaveState`, `ProjectManifest` | `engine::ecs::SceneSerializer::Save()` / `Load()` |
 
 ### Side-by-Side Example: Standalone vs. ECS Tilemap
 
 ```cpp
 // Standalone (no Registry):
-engine::renderer::Tilemap map;
+engine::renderer::tilemap::Tilemap map;
 map.Resize(16, 10, -1);
 map.tile_size = 32.0f;
 map.solid_tiles.insert(1);
 map.SetTile(2, 0, 1);
-const auto colliders = engine::renderer::BakeTilemapColliders(map, {0.0f, 0.0f});
-engine::renderer::RenderTilemap(map, {0.0f, 0.0f});
+const auto colliders = engine::renderer::tilemap::BakeTilemapColliders(map, {0.0f, 0.0f});
+engine::renderer::tilemap::RenderTilemap(map, {0.0f, 0.0f});
 
 // ECS (with transform origin + auto-managed BoxCollider2DComponent entities):
 auto map_entity = registry.CreateEntity();

@@ -1,7 +1,7 @@
-#include "engine/renderer/socket_rig.h"
+#include "engine/renderer/sprites/socket_rig.h"
 
-#include "engine/core/asset_manager.h"
-#include "engine/renderer/mini_json.h"
+#include "engine/assets/asset_manager.h"
+#include "engine/internal/mini_json.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -10,11 +10,11 @@
 #include <unordered_set>
 #include <utility>
 
-namespace engine::renderer {
+namespace engine::renderer::sprites {
 
 namespace {
 
-using detail::JsonValue;
+using engine::internal::JsonValue;
 
 bool SetErr(std::string* out_error, const std::string& msg) {
   if (out_error != nullptr) {
@@ -130,7 +130,7 @@ const std::vector<std::uint8_t>* SocketRig::GetDrawOrder(std::uint16_t dir_idx) 
 
 bool RigRegistry::LoadSocketsFile(const std::string& path, std::uint16_t* out_rig_id,
                                   std::string* out_error) {
-  const std::string resolved = engine::core::AssetManager::ResolvePath(path);
+  const std::string resolved = engine::assets::AssetManager::ResolvePath(path);
   std::ifstream in(resolved);
   if (!in.is_open()) {
     return SetErr(out_error, "Failed to open sockets manifest: " + resolved);
@@ -143,7 +143,7 @@ bool RigRegistry::LoadSocketsFile(const std::string& path, std::uint16_t* out_ri
 bool RigRegistry::LoadSocketsJson(const std::string& json_text, std::uint16_t* out_rig_id,
                                   std::string* out_error) {
   JsonValue root;
-  if (!detail::ParseJson(json_text, &root, out_error)) {
+  if (!engine::internal::ParseJson(json_text, &root, out_error)) {
     return false;
   }
   if (!root.IsObject()) {
@@ -472,4 +472,4 @@ void RigRegistry::Clear() {
   name_to_id_.clear();
 }
 
-}  // namespace engine::renderer
+}  // namespace engine::renderer::sprites

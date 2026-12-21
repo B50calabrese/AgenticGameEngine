@@ -1,8 +1,8 @@
-#include "engine/renderer/tileset.h"
+#include "engine/renderer/tilemap/tileset.h"
 
-#include "engine/core/asset_manager.h"
-#include "engine/renderer/tilemap.h"
-#include "engine/renderer/tileset_loader.h"
+#include "engine/assets/asset_manager.h"
+#include "engine/renderer/tilemap/tilemap.h"
+#include "engine/renderer/tilemap/tileset_loader.h"
 
 #include <chrono>
 #include <filesystem>
@@ -14,13 +14,13 @@
 
 namespace {
 
-class MockTexture2D final : public engine::renderer::Texture2D {
+class MockTexture2D final : public engine::renderer::hal::Texture2D {
  public:
   MockTexture2D(std::uint32_t width, std::uint32_t height, std::string path = "")
-      : spec_{width, height, engine::renderer::TextureFormat::RGBA8, false},
+      : spec_{width, height, engine::renderer::hal::TextureFormat::RGBA8, false},
         path_(std::move(path)) {}
 
-  const engine::renderer::TextureSpecification& GetSpecification() const override {
+  const engine::renderer::hal::TextureSpecification& GetSpecification() const override {
     return spec_;
   }
   std::uint32_t GetWidth() const override {
@@ -45,7 +45,7 @@ class MockTexture2D final : public engine::renderer::Texture2D {
   }
 
  private:
-  engine::renderer::TextureSpecification spec_;
+  engine::renderer::hal::TextureSpecification spec_;
   std::string path_;
 };
 
@@ -58,13 +58,13 @@ struct TempAssetScope {
           ("age_tileset_test_" + suffix + "_" + std::to_string(stamp));
     std::filesystem::create_directories(dir / "tilesets");
     std::filesystem::create_directories(dir / "textures");
-    engine::core::AssetManager::Clear();
-    engine::core::AssetManager::SetAssetRoot(dir.string());
+    engine::assets::AssetManager::Clear();
+    engine::assets::AssetManager::SetAssetRoot(dir.string());
   }
 
   ~TempAssetScope() {
-    engine::core::AssetManager::Clear();
-    engine::core::AssetManager::SetAssetRoot("");
+    engine::assets::AssetManager::Clear();
+    engine::assets::AssetManager::SetAssetRoot("");
     std::error_code ec;
     std::filesystem::remove_all(dir, ec);
   }
@@ -73,7 +73,7 @@ struct TempAssetScope {
 }  // namespace
 
 TEST(TilesetTest, GeometryBoundsAndUvHelpersWithMarginSpacingAndInset) {
-  engine::renderer::Tileset tileset;
+  engine::renderer::tilemap::Tileset tileset;
   tileset.columns = 4;
   tileset.rows = 3;
   tileset.tile_width = 16.0f;
@@ -134,20 +134,20 @@ TEST(TilesetTest, GeometryBoundsAndUvHelpersWithMarginSpacingAndInset) {
 }
 
 TEST(TilesetTest, MetadataApplyTilesetAndSnapshotAutotiling) {
-  engine::renderer::Tileset tileset;
+  engine::renderer::tilemap::Tileset tileset;
   tileset.tile_size = 16.0f;
   tileset.tile_width = 16.0f;
   tileset.tile_height = 16.0f;
   tileset.columns = 8;
   tileset.rows = 4;
 
-  engine::renderer::TileMetadata stone;
+  engine::renderer::tilemap::TileMetadata stone;
   stone.name = "stone";
   stone.solid = true;
   stone.collision_layer = 0x2u;
   stone.collision_mask = 0x7u;
-  stone.collision_shape = engine::renderer::TileCollisionShape::kFullBox;
-  stone.tint = engine::renderer::Color(0.4f, 0.5f, 0.6f, 1.0f);
+  stone.collision_shape = engine::renderer::tilemap::TileCollisionShape::kFullBox;
+  stone.tint = engine::renderer::draw2d::Color(0.4f, 0.5f, 0.6f, 1.0f);
   stone.has_color = true;
   tileset.SetMetadata(1, stone);
 
@@ -158,23 +158,23 @@ TEST(TilesetTest, MetadataApplyTilesetAndSnapshotAutotiling) {
   EXPECT_EQ(meta->name, "stone");
   EXPECT_EQ(meta->collision_layer, 0x2u);
 
-  engine::renderer::Color queried;
+  engine::renderer::draw2d::Color queried;
   EXPECT_TRUE(tileset.GetTileColor(1, &queried));
   EXPECT_FLOAT_EQ(queried.r, 0.4f);
 
   // Cardinal autotile rule for base tile 10
-  engine::renderer::AutotileRule rule;
+  engine::renderer::tilemap::AutotileRule rule;
   rule.base_tile = 10;
   rule.default_tile = 20;
-  rule.mask_to_tile[engine::renderer::AutotileMask::kNone] = 20;
-  rule.mask_to_tile[engine::renderer::AutotileMask::kEast |
-                    engine::renderer::AutotileMask::kNorth] = 21;
-  rule.mask_to_tile[engine::renderer::AutotileMask::kWest |
-                    engine::renderer::AutotileMask::kNorth] = 22;
-  rule.mask_to_tile[engine::renderer::AutotileMask::kAll] = 25;
+  rule.mask_to_tile[engine::renderer::tilemap::AutotileMask::kNone] = 20;
+  rule.mask_to_tile[engine::renderer::tilemap::AutotileMask::kEast |
+                    engine::renderer::tilemap::AutotileMask::kNorth] = 21;
+  rule.mask_to_tile[engine::renderer::tilemap::AutotileMask::kWest |
+                    engine::renderer::tilemap::AutotileMask::kNorth] = 22;
+  rule.mask_to_tile[engine::renderer::tilemap::AutotileMask::kAll] = 25;
   tileset.SetAutotileRule(10, rule);
 
-  engine::renderer::Tilemap map;
+  engine::renderer::tilemap::Tilemap map;
   map.Resize(3, 3, -1);
   map.ApplyTileset(tileset);
   EXPECT_FLOAT_EQ(map.tile_size, 16.0f);
@@ -189,13 +189,14 @@ TEST(TilesetTest, MetadataApplyTilesetAndSnapshotAutotiling) {
   map.SetTile(0, 1, 10);
   map.SetTile(2, 2, 10);  // Isolated corner -> kNone (20)
 
-  EXPECT_EQ(engine::renderer::ComputeCardinalMask(map, 0, 0, 10),
-            engine::renderer::AutotileMask::kNorth | engine::renderer::AutotileMask::kEast);
-  EXPECT_EQ(engine::renderer::ComputeCardinalMask(map, 2, 2, 10),
-            engine::renderer::AutotileMask::kNone);
+  EXPECT_EQ(engine::renderer::tilemap::ComputeCardinalMask(map, 0, 0, 10),
+            engine::renderer::tilemap::AutotileMask::kNorth |
+                engine::renderer::tilemap::AutotileMask::kEast);
+  EXPECT_EQ(engine::renderer::tilemap::ComputeCardinalMask(map, 2, 2, 10),
+            engine::renderer::tilemap::AutotileMask::kNone);
 
   // Snapshot evaluation prevents (0,0) -> 21 from breaking (1,0)'s West neighbor check!
-  const std::size_t updated = engine::renderer::ApplyAutotiling(&map, tileset);
+  const std::size_t updated = engine::renderer::tilemap::ApplyAutotiling(&map, tileset);
   EXPECT_EQ(updated, 4u);
   EXPECT_EQ(map.GetTile(0, 0), 21);  // North + East
   EXPECT_EQ(map.GetTile(1, 0), 20);  // West only -> falls back to default_tile 20
@@ -211,7 +212,7 @@ TEST(TilesetTest, LoaderParsesLuaStringAndFileWithAssetManagerResolution) {
     tex_stub << "stub";
   }
   const auto mock_tex = std::make_shared<MockTexture2D>(128, 64, atlas_path.string());
-  engine::core::AssetManager::RegisterTexture(atlas_path.string(), mock_tex);
+  engine::assets::AssetManager::RegisterTexture(atlas_path.string(), mock_tex);
 
   const auto script_path = scope.dir / "tilesets/dungeon.lua";
   {
@@ -258,14 +259,14 @@ return {
 )lua";
   }
 
-  engine::renderer::Tileset loaded;
-  engine::renderer::TilesetLoadOptions opts;
+  engine::renderer::tilemap::Tileset loaded;
+  engine::renderer::tilemap::TilesetLoadOptions opts;
   opts.load_texture = true;
   opts.require_texture = true;
   std::string err;
 
-  ASSERT_TRUE(
-      engine::renderer::TilesetLoader::LoadFromFile("tilesets/dungeon.lua", &loaded, &err, opts))
+  ASSERT_TRUE(engine::renderer::tilemap::TilesetLoader::LoadFromFile("tilesets/dungeon.lua",
+                                                                     &loaded, &err, opts))
       << err;
   EXPECT_TRUE(err.empty());
   EXPECT_EQ(loaded.name, "dungeon");
@@ -288,20 +289,20 @@ return {
   EXPECT_EQ(meta2->name, "lava_brick");
   EXPECT_EQ(meta2->collision_layer, 4u);
   EXPECT_EQ(meta2->collision_mask, 15u);
-  EXPECT_EQ(meta2->collision_shape, engine::renderer::TileCollisionShape::kCustomBox);
+  EXPECT_EQ(meta2->collision_shape, engine::renderer::tilemap::TileCollisionShape::kCustomBox);
   EXPECT_FLOAT_EQ(meta2->collider_offset.x, 2.0f);
   EXPECT_FLOAT_EQ(meta2->collider_offset.y, 4.0f);
   EXPECT_FLOAT_EQ(meta2->collider_size.x, 12.0f);
   EXPECT_FLOAT_EQ(meta2->collider_size.y, 8.0f);
 
-  EXPECT_EQ(loaded.ResolveAutotile(10, engine::renderer::AutotileMask::kAll), 12);
-  EXPECT_EQ(loaded.ResolveAutotile(10, engine::renderer::AutotileMask::kNorth), 11);
+  EXPECT_EQ(loaded.ResolveAutotile(10, engine::renderer::tilemap::AutotileMask::kAll), 12);
+  EXPECT_EQ(loaded.ResolveAutotile(10, engine::renderer::tilemap::AutotileMask::kNorth), 11);
 
   // Also test global `tileset = { ... }` form via LoadFromString
-  engine::renderer::Tileset global_form;
+  engine::renderer::tilemap::Tileset global_form;
   opts.load_texture = false;
   opts.require_texture = false;
-  ASSERT_TRUE(engine::renderer::TilesetLoader::LoadFromString(R"lua(
+  ASSERT_TRUE(engine::renderer::tilemap::TilesetLoader::LoadFromString(R"lua(
     tileset = {
       name = "overworld",
       tile_width = 32,
@@ -310,7 +311,7 @@ return {
       rows = 2,
     }
   )lua",
-                                                              &global_form, &err, opts))
+                                                                       &global_form, &err, opts))
       << err;
   EXPECT_EQ(global_form.name, "overworld");
   EXPECT_FLOAT_EQ(global_form.tile_width, 32.0f);
@@ -319,7 +320,7 @@ return {
 }
 
 TEST(TilesetTest, LoaderFailureSafetyPreservesDestinationWithoutPartialMutation) {
-  engine::renderer::Tileset sentinel;
+  engine::renderer::tilemap::Tileset sentinel;
   sentinel.name = "keep_me";
   sentinel.tile_size = 24.0f;
   sentinel.columns = 5;
@@ -328,51 +329,52 @@ TEST(TilesetTest, LoaderFailureSafetyPreservesDestinationWithoutPartialMutation)
   std::string err;
 
   // 1. Missing file
-  EXPECT_FALSE(
-      engine::renderer::TilesetLoader::LoadFromFile("does_not_exist_12345.lua", &sentinel, &err));
+  EXPECT_FALSE(engine::renderer::tilemap::TilesetLoader::LoadFromFile("does_not_exist_12345.lua",
+                                                                      &sentinel, &err));
   EXPECT_FALSE(err.empty());
   EXPECT_EQ(sentinel.name, "keep_me");
   EXPECT_EQ(sentinel.columns, 5);
 
   // 2. Syntax error
   err.clear();
-  EXPECT_FALSE(
-      engine::renderer::TilesetLoader::LoadFromString("return { columns = }", &sentinel, &err));
+  EXPECT_FALSE(engine::renderer::tilemap::TilesetLoader::LoadFromString("return { columns = }",
+                                                                        &sentinel, &err));
   EXPECT_FALSE(err.empty());
   EXPECT_EQ(sentinel.name, "keep_me");
 
   // 3. Runtime error
   err.clear();
-  EXPECT_FALSE(engine::renderer::TilesetLoader::LoadFromString("error('boom')", &sentinel, &err));
+  EXPECT_FALSE(
+      engine::renderer::tilemap::TilesetLoader::LoadFromString("error('boom')", &sentinel, &err));
   EXPECT_FALSE(err.empty());
   EXPECT_EQ(sentinel.name, "keep_me");
 
   // 4. Sandbox blocks io/os
   err.clear();
-  EXPECT_FALSE(
-      engine::renderer::TilesetLoader::LoadFromString("return os.getenv('HOME')", &sentinel, &err));
+  EXPECT_FALSE(engine::renderer::tilemap::TilesetLoader::LoadFromString("return os.getenv('HOME')",
+                                                                        &sentinel, &err));
   EXPECT_FALSE(err.empty());
   EXPECT_EQ(sentinel.name, "keep_me");
 
   // 5. Invalid dimension / malformed autotile mask
   err.clear();
-  EXPECT_FALSE(engine::renderer::TilesetLoader::LoadFromString("return { columns = 0, rows = 2 }",
-                                                               &sentinel, &err));
+  EXPECT_FALSE(engine::renderer::tilemap::TilesetLoader::LoadFromString(
+      "return { columns = 0, rows = 2 }", &sentinel, &err));
   EXPECT_FALSE(err.empty());
   EXPECT_EQ(sentinel.name, "keep_me");
 
   err.clear();
-  EXPECT_FALSE(engine::renderer::TilesetLoader::LoadFromString(
+  EXPECT_FALSE(engine::renderer::tilemap::TilesetLoader::LoadFromString(
       "return { autotiles = { [1] = { masks = { [99] = 2 } } } }", &sentinel, &err));
   EXPECT_FALSE(err.empty());
   EXPECT_EQ(sentinel.name, "keep_me");
 
   // 6. require_texture=true fails cleanly without mutating destination
   err.clear();
-  engine::renderer::TilesetLoadOptions strict_opts;
+  engine::renderer::tilemap::TilesetLoadOptions strict_opts;
   strict_opts.load_texture = true;
   strict_opts.require_texture = true;
-  EXPECT_FALSE(engine::renderer::TilesetLoader::LoadFromString(
+  EXPECT_FALSE(engine::renderer::tilemap::TilesetLoader::LoadFromString(
       "return { name = 'partial', texture = 'missing_tex_987.png', columns = 2, rows = 2 }",
       &sentinel, &err, strict_opts));
   EXPECT_FALSE(err.empty());
@@ -382,12 +384,12 @@ TEST(TilesetTest, LoaderFailureSafetyPreservesDestinationWithoutPartialMutation)
 }
 
 TEST(TilesetTest, TileFlagsLuaParsingMultiLayerAndFlagAwareColliderBaking) {
-  engine::renderer::Tileset tileset;
-  engine::renderer::TilesetLoadOptions opts;
+  engine::renderer::tilemap::Tileset tileset;
+  engine::renderer::tilemap::TilesetLoadOptions opts;
   opts.load_texture = false;
   std::string err;
 
-  ASSERT_TRUE(engine::renderer::TilesetLoader::LoadFromString(R"lua(
+  ASSERT_TRUE(engine::renderer::tilemap::TilesetLoader::LoadFromString(R"lua(
 return {
   name = "flagged",
   tile_size = 16,
@@ -406,20 +408,21 @@ return {
   },
 }
 )lua",
-                                                              &tileset, &err, opts))
+                                                                       &tileset, &err, opts))
       << err;
 
   EXPECT_TRUE(tileset.IsSolid(1));
   EXPECT_FALSE(tileset.IsSolid(2));
   ASSERT_NE(tileset.TryGetMetadata(3), nullptr);
   EXPECT_EQ(tileset.TryGetMetadata(3)->flags,
-            engine::renderer::TileFlagBits::kHazard | engine::renderer::TileFlagBits::kTrigger);
+            engine::renderer::tilemap::TileFlagBits::kHazard |
+                engine::renderer::tilemap::TileFlagBits::kTrigger);
 
-  engine::renderer::Tilemap map;
+  engine::renderer::tilemap::Tilemap map;
   map.tile_size = 16.0f;
   map.Resize(4, 2, -1);
   map.ApplyTileset(tileset);
-  EXPECT_EQ(map.GetTileFlags(2), engine::renderer::TileFlagBits::kOneWay);
+  EXPECT_EQ(map.GetTileFlags(2), engine::renderer::tilemap::TileFlagBits::kOneWay);
 
   const std::size_t ground = map.AddLayer("ground", 0.0f, true);
   const std::size_t decor = map.AddLayer("canopy", 5.0f, false);
@@ -441,13 +444,13 @@ return {
   // Resize preserves layer count and updates layer grid sizes
   EXPECT_EQ(map.GetLayerTile(ground, 0, 0), 1);
 
-  const auto rects = engine::renderer::BakeTilemapColliders(map);
+  const auto rects = engine::renderer::tilemap::BakeTilemapColliders(map);
   ASSERT_EQ(rects.size(), 4u);
 
   // Rect 0: ground tiles (0,0)-(1,0) solid merged (32x16)
   EXPECT_FLOAT_EQ(rects[0].x, 0.0f);
   EXPECT_FLOAT_EQ(rects[0].width, 32.0f);
-  EXPECT_EQ(rects[0].flags, engine::renderer::TileFlagBits::kSolid);
+  EXPECT_EQ(rects[0].flags, engine::renderer::tilemap::TileFlagBits::kSolid);
   EXPECT_FALSE(rects[0].is_trigger);
 
   // Rect 1: ground tiles (2,0)-(3,0) one-way merged (32x16) on custom layer/mask
@@ -455,7 +458,7 @@ return {
   EXPECT_FLOAT_EQ(rects[1].width, 32.0f);
   EXPECT_EQ(rects[1].collision_layer, 8u);
   EXPECT_EQ(rects[1].collision_mask, 3u);
-  EXPECT_EQ(rects[1].collision_shape, engine::renderer::TileCollisionShape::kOneWayTop);
+  EXPECT_EQ(rects[1].collision_shape, engine::renderer::tilemap::TileCollisionShape::kOneWayTop);
   EXPECT_FALSE(rects[1].is_trigger);
 
   // Rects 2 & 3: trigger custom boxes (not merged, custom offset/size)
@@ -473,7 +476,7 @@ return {
 }
 
 TEST(TilesetTest, TopToBottomRowsFlipsUvVerticallyAndLoadsFromLua) {
-  engine::renderer::Tileset tileset;
+  engine::renderer::tilemap::Tileset tileset;
   tileset.columns = 4;
   tileset.rows = 3;
   tileset.tile_width = 16.0f;
@@ -492,11 +495,11 @@ TEST(TilesetTest, TopToBottomRowsFlipsUvVerticallyAndLoadsFromLua) {
   EXPECT_FLOAT_EQ(uv_min.y, 0.0f);
   EXPECT_FLOAT_EQ(uv_max.y, 1.0f / 3.0f);
 
-  engine::renderer::Tileset loaded;
+  engine::renderer::tilemap::Tileset loaded;
   std::string err;
-  engine::renderer::TilesetLoadOptions opts;
+  engine::renderer::tilemap::TilesetLoadOptions opts;
   opts.load_texture = false;
-  ASSERT_TRUE(engine::renderer::TilesetLoader::LoadFromString(
+  ASSERT_TRUE(engine::renderer::tilemap::TilesetLoader::LoadFromString(
       "return { columns = 4, rows = 3, tile_size = 16, top_to_bottom_rows = true }", &loaded, &err,
       opts))
       << err;

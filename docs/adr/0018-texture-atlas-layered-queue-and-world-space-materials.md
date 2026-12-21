@@ -1,4 +1,4 @@
-# 0017: Texture Atlas, Layered Render Queue, and World-Space Materials
+# 0018: Texture Atlas, Layered Render Queue, and World-Space Materials
 
 * **Status**: Accepted
 * **Date**: 2026-12-14

@@ -82,7 +82,6 @@ console_.Render(width, height, font_);
 
 * **`ProjectManifest` (`project.age`)** ([include/engine/serialization/project_manifest.h](../../include/engine/serialization/project_manifest.h)): Tracks `name`, `start_scene`, and ordered `scenes` via `SaveToFile()` / `LoadFromFile()`.
 * **`SaveState`** ([include/engine/serialization/save_state.h](../../include/engine/serialization/save_state.h)): Line-oriented `key=value` store with `SetInt`, `SetUint32`, `SetFloat`, `SetBool`, `SetString`, and corresponding typed getters. Write runtime test/save files into `std::filesystem::temp_directory_path()`.
-* **2D Editor (`tools/editor/`)**: Run `make editor` (`./build/tools/editor`) for ImGui docked Hierarchy, Inspector, Asset Browser, Sprite Editor, and FBO Scene/Game viewports.
-* **Standalone Runtime (`tools/runtime/`)**: Run `./build/tools/age_runtime <path/to/project.age|scene.scene>` to play a serialized project outside the editor.
+* **Standalone Runtime (`tools/runtime/`)**: Run `./build/tools/age_runtime <path/to/project.age|scene.scene>` to play a serialized project. (The legacy ImGui `tools/editor/` target was removed in favor of code-first workflows plus `tools/age_cli/` and `tools/sprite_pipeline/`.)
 * **Offline Developer CLI (`tools/age_cli/`)**: Run `python3 tools/age_cli/age_tool.py` (`atlas-convert`, `tilemap-inspect`, `scaffold-lua`, `validate`); see [`tools/age_cli/README.md`](../../tools/age_cli/README.md).
 * **Composite Sprite Packing CLI (`tools/sprite_pipeline/`)**: Run `python3 tools/sprite_pipeline/sprite_pack.py` (`init-rig`, `preview`, `normalize`, `pack`, `equip`, `build`); see [Composite Sprites & Packing Guide](composite_sprites_and_packing.md).

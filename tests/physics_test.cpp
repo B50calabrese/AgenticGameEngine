@@ -393,5 +393,53 @@ TEST(Physics2DTest, SpatialHashBroadphaseDetectsMultiCellAndLargeSetCollisions) 
   SetPhysicsBroadphaseCellSize(64.0f);
 }
 
+TEST(Physics2DTest, ConstQueriesAndLifetimeSafeContactCache) {
+  {
+    Registry registry;
+    const EntityId a = registry.CreateEntity();
+    registry.AddComponent<Transform2DComponent>(a, Transform2DComponent{{0.0f, 0.0f}});
+    registry.AddComponent<BoxCollider2DComponent>(
+        a, BoxCollider2DComponent{{20.0f, 20.0f}, {0.0f, 0.0f}, true});
+
+    const EntityId b = registry.CreateEntity();
+    registry.AddComponent<Transform2DComponent>(b, Transform2DComponent{{10.0f, 0.0f}});
+    registry.AddComponent<BoxCollider2DComponent>(
+        b, BoxCollider2DComponent{{20.0f, 20.0f}, {0.0f, 0.0f}, true});
+
+    int enter_count = 0;
+    registry.Events().Subscribe(a, "trigger_enter",
+                                [&](const engine::ecs::EntityEvent&) { ++enter_count; });
+
+    StepPhysics2D(registry, 0.0f);
+    EXPECT_EQ(enter_count, 1);
+
+    const Registry& const_reg = registry;
+    const RaycastHit2D hit = Raycast2D(const_reg, {-10.0f, 10.0f}, {1.0f, 0.0f}, 100.0f);
+    EXPECT_TRUE(hit.hit);
+    EXPECT_FALSE(OverlapCircle(const_reg, {15.0f, 10.0f}, 5.0f).empty());
+    EXPECT_FALSE(OverlapBox(const_reg, {0.0f, 0.0f}, {15.0f, 15.0f}).empty());
+
+    ResetPhysicsContacts(registry);
+  }
+
+  // Fresh registry after previous one was destroyed should emit trigger_enter cleanly.
+  Registry fresh;
+  const EntityId c = fresh.CreateEntity();
+  fresh.AddComponent<Transform2DComponent>(c, Transform2DComponent{{0.0f, 0.0f}});
+  fresh.AddComponent<BoxCollider2DComponent>(
+      c, BoxCollider2DComponent{{20.0f, 20.0f}, {0.0f, 0.0f}, true});
+  const EntityId d = fresh.CreateEntity();
+  fresh.AddComponent<Transform2DComponent>(d, Transform2DComponent{{10.0f, 0.0f}});
+  fresh.AddComponent<BoxCollider2DComponent>(
+      d, BoxCollider2DComponent{{20.0f, 20.0f}, {0.0f, 0.0f}, true});
+
+  int fresh_enter = 0;
+  fresh.Events().Subscribe(c, "trigger_enter",
+                           [&](const engine::ecs::EntityEvent&) { ++fresh_enter; });
+  StepPhysics2D(fresh, 0.0f);
+  EXPECT_EQ(fresh_enter, 1);
+  ResetPhysicsContacts(fresh);
+}
+
 }  // namespace
 }  // namespace engine::physics

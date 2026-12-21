@@ -167,6 +167,12 @@ class Input {
    * @brief Returns and clears all queued characters typed since the last call.
    */
   static std::string ConsumeTypedChars();
+
+  /**
+   * @brief Resets all input facade state (window pointer, actions, simulated
+   * keys, and typed character buffer).
+   */
+  static void Reset();
 };
 
 }  // namespace engine::input

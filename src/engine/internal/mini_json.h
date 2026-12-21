@@ -1,11 +1,11 @@
-#ifndef ENGINE_RENDERER_MINI_JSON_H_
-#define ENGINE_RENDERER_MINI_JSON_H_
+#ifndef ENGINE_INTERNAL_MINI_JSON_H_
+#define ENGINE_INTERNAL_MINI_JSON_H_
 
 #include <string>
 #include <unordered_map>
 #include <vector>
 
-namespace engine::renderer::detail {
+namespace engine::internal {
 
 enum class JsonType {
   kNull = 0,
@@ -51,6 +51,6 @@ struct JsonValue {
 
 bool ParseJson(const std::string& text, JsonValue* out_root, std::string* out_error);
 
-}  // namespace engine::renderer::detail
+}  // namespace engine::internal
 
-#endif  // ENGINE_RENDERER_MINI_JSON_H_
+#endif  // ENGINE_INTERNAL_MINI_JSON_H_

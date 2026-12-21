@@ -31,7 +31,7 @@ The **Input** subsystem (`engine::input`) provides a polling-based interface for
 └────────────────────────────────────────────────────────┘
 ```
 
-When a `Window` is created (such as `GlfwWindow`), it automatically registers itself as the active target for `Input`. When using `engine::core::Application`, `Input::Update()` is called automatically every frame. If no window is active or the engine is running in a headless environment, `Input` methods return safe fallback defaults (`false` or zero vectors) without crashing.
+When a `Window` is created (such as `GlfwWindow`), it automatically registers itself as the active target for `Input`. When using `engine::app::Application`, `Input::Update()` is called automatically every frame. If no window is active or the engine is running in a headless environment, `Input` methods return safe fallback defaults (`false` or zero vectors) without crashing.
 
 ---
 
@@ -156,7 +156,7 @@ using engine::input::MouseButton;
 if (Input::IsMouseButtonPressed(MouseButton::Left)) {
   const engine::math::Vector2 screen_mouse = Input::GetMousePositionBottomLeft(viewport_height);
   const engine::math::Vector2 world_mouse =
-      engine::renderer::Camera2DSystem::ScreenToWorld(camera, screen_mouse);
+      engine::ecs::Camera2DSystem::ScreenToWorld(camera, screen_mouse);
   (void)world_mouse;
 }
 ```
@@ -174,4 +174,9 @@ make tech-ui-physics
 ./build/demos/tech_ui_camera_physics --frames 10
 ```
 
-* **Related ADRs**: [ADR 0006 - Polling Input & Timestep](../adr/0006-polling-input-and-frame-timestep.md), [ADR 0014 - Responsive UI, Physics Queries & Camera2D](../adr/0014-responsive-ui-physics-queries-and-camera2d.md)
+## v0.2.0 Virtual Resolution & Reset
+
+* **`Input::RemapMouseToVirtualBottomLeft(...)`**: Maps top-left raw window pixels into bottom-left virtual coordinates inside a letterboxed/scaled viewport.
+* **`Input::Reset()`**: Deterministically clears target window pointer, bound actions, simulated keys, and typed character buffer.
+
+* **Related ADRs**: [ADR 0006 - Polling Input & Timestep](../adr/0006-polling-input-and-frame-timestep.md), [ADR 0014 - Responsive UI, Physics Queries & Camera2D](../adr/0014-responsive-ui-physics-queries-and-camera2d.md), [ADR 0019 - Repo-Wide Package Layering, Versioning & Agent Governance](../adr/0019-repo-wide-package-layering-versioning-and-governance.md)

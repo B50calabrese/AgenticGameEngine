@@ -1,15 +1,15 @@
 #include "engine/ecs/components.h"
 #include "engine/ecs/hierarchy.h"
+#include "engine/ecs/lighting_2d_system.h"
 #include "engine/ecs/registry.h"
-#include "engine/renderer/lighting_2d.h"
-#include "engine/renderer/post_processor.h"
+#include "engine/renderer/effects/post_processor.h"
 
 #include <vector>
 
 #include <gtest/gtest.h>
 
 TEST(LightingPostProcessTest, LightAttenuationEdgeCases) {
-  using engine::renderer::EvaluateLightAttenuation;
+  using engine::renderer::effects::EvaluateLightAttenuation;
 
   // Center distance yields full attenuation
   EXPECT_FLOAT_EQ(EvaluateLightAttenuation(0.0f, 100.0f, 2.0f), 1.0f);
@@ -27,9 +27,9 @@ TEST(LightingPostProcessTest, LightAttenuationEdgeCases) {
 
 TEST(LightingPostProcessTest, EvaluateLightingAtPointAccumulatesAndClamps) {
   using engine::math::Vector2;
-  using engine::renderer::Color;
-  using engine::renderer::EvaluateLightingAtPoint;
-  using engine::renderer::PointLight2D;
+  using engine::renderer::draw2d::Color;
+  using engine::renderer::effects::EvaluateLightingAtPoint;
+  using engine::renderer::effects::PointLight2D;
 
   const Color ambient(0.1f, 0.2f, 0.3f, 1.0f);
   std::vector<PointLight2D> lights;
@@ -66,12 +66,12 @@ TEST(LightingPostProcessTest, EvaluateLightingAtPointAccumulatesAndClamps) {
 }
 
 TEST(LightingPostProcessTest, CollectLightsExtractsEnabledAndReusesBuffer) {
+  using engine::ecs::CollectLights;
+  using engine::ecs::PointLight2DComponent;
   using engine::ecs::Transform2DComponent;
   using engine::math::Vector2;
-  using engine::renderer::CollectLights;
-  using engine::renderer::Color;
-  using engine::renderer::PointLight2D;
-  using engine::renderer::PointLight2DComponent;
+  using engine::renderer::draw2d::Color;
+  using engine::renderer::effects::PointLight2D;
 
   engine::ecs::Registry reg;
 
@@ -109,13 +109,13 @@ TEST(LightingPostProcessTest, CollectLightsExtractsEnabledAndReusesBuffer) {
 }
 
 TEST(LightingPostProcessTest, CollectLightsUsesWorldTransformForChildEntities) {
+  using engine::ecs::CollectLights;
   using engine::ecs::Hierarchy;
+  using engine::ecs::PointLight2DComponent;
   using engine::ecs::Transform2DComponent;
   using engine::ecs::TransformHierarchySystem;
   using engine::math::Vector2;
-  using engine::renderer::CollectLights;
-  using engine::renderer::PointLight2D;
-  using engine::renderer::PointLight2DComponent;
+  using engine::renderer::effects::PointLight2D;
 
   engine::ecs::Registry reg;
   const auto parent = reg.CreateEntity();
@@ -137,8 +137,8 @@ TEST(LightingPostProcessTest, CollectLightsUsesWorldTransformForChildEntities) {
 }
 
 TEST(LightingPostProcessTest, PostProcessorPassManagementAndPresetDefaults) {
-  using engine::renderer::PostProcessEffect;
-  using engine::renderer::PostProcessor;
+  using engine::renderer::effects::PostProcessEffect;
+  using engine::renderer::effects::PostProcessor;
 
   PostProcessor pp;
   EXPECT_FALSE(pp.IsInitialized());
@@ -181,12 +181,12 @@ TEST(LightingPostProcessTest, PostProcessorPassManagementAndPresetDefaults) {
 }
 
 TEST(LightingPostProcessTest, LightRenderer2DHeadlessDefaults) {
-  engine::renderer::LightRenderer2D lr;
+  engine::renderer::effects::LightRenderer2D lr;
   EXPECT_FALSE(lr.IsInitialized());
   EXPECT_FALSE(lr.Initialize(640, 360));
   EXPECT_EQ(lr.GetLightmapTexture(), nullptr);
 
-  const engine::renderer::Color custom_ambient(0.25f, 0.30f, 0.40f, 1.0f);
+  const engine::renderer::draw2d::Color custom_ambient(0.25f, 0.30f, 0.40f, 1.0f);
   lr.SetAmbientColor(custom_ambient);
   EXPECT_FLOAT_EQ(lr.GetAmbientColor().r, 0.25f);
   EXPECT_FLOAT_EQ(lr.GetAmbientColor().g, 0.30f);

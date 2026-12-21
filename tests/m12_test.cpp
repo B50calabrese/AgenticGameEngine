@@ -1,10 +1,10 @@
 #include "engine/audio/audio_engine.h"
 #include "engine/ecs/animation_system.h"
 #include "engine/ecs/components.h"
+#include "engine/ecs/particle_system.h"
 #include "engine/ecs/registry.h"
-#include "engine/renderer/material.h"
-#include "engine/renderer/particle_system.h"
-#include "engine/renderer/tilemap.h"
+#include "engine/renderer/draw2d/material.h"
+#include "engine/renderer/tilemap/tilemap.h"
 
 #include <string>
 #include <vector>
@@ -12,7 +12,7 @@
 #include <gtest/gtest.h>
 
 TEST(MaterialTest, UniformStorageAndDefaults) {
-  engine::renderer::Material2D mat(nullptr, "UnitTestMat");
+  engine::renderer::draw2d::Material2D mat(nullptr, "UnitTestMat");
   EXPECT_EQ(mat.GetName(), "UnitTestMat");
   EXPECT_FLOAT_EQ(mat.GetFloat("u_Missing", 1.5f), 1.5f);
 
@@ -26,23 +26,23 @@ TEST(ParticleSystemTest, BurstEmissionAndLifetimeExpiry) {
   engine::ecs::Registry reg;
   const auto e = reg.CreateEntity();
   reg.AddComponent<engine::ecs::Transform2DComponent>(e, engine::math::Vector2(100.0f, 200.0f));
-  auto& emitter = reg.AddComponent<engine::renderer::ParticleEmitterComponent>(e);
+  auto& emitter = reg.AddComponent<engine::ecs::ParticleEmitterComponent>(e);
   emitter.config.max_particles = 32;
   emitter.config.emit_rate = 0.0f;
   emitter.config.min_lifetime = 0.2f;
   emitter.config.max_lifetime = 0.2f;
 
   emitter.EmitBurst(10);
-  engine::renderer::ParticleSystem::Update(reg, 0.05f);
+  engine::ecs::ParticleSystem::Update(reg, 0.05f);
   EXPECT_EQ(emitter.active_count, 10u);
 
   // Advance past lifetime -> all particles expire
-  engine::renderer::ParticleSystem::Update(reg, 0.25f);
+  engine::ecs::ParticleSystem::Update(reg, 0.25f);
   EXPECT_EQ(emitter.active_count, 0u);
 }
 
 TEST(TilemapTest, GreedyColliderMergingReducesBoxCount) {
-  engine::renderer::TilemapComponent map;
+  engine::renderer::tilemap::Tilemap map;
   map.tile_size = 32.0f;
   map.Resize(10, 4, -1);
   map.solid_tiles.insert(1);
@@ -57,7 +57,7 @@ TEST(TilemapTest, GreedyColliderMergingReducesBoxCount) {
   map.SetTile(4, 3, 1);
   map.SetTile(5, 3, 1);
 
-  const auto boxes = engine::renderer::TilemapSystem::BakeMergedColliders(map);
+  const auto boxes = engine::renderer::tilemap::TilemapSystem::BakeMergedColliders(map);
   ASSERT_EQ(boxes.size(), 2u);
   EXPECT_FLOAT_EQ(boxes[0].x, 0.0f);
   EXPECT_FLOAT_EQ(boxes[0].y, 0.0f);
@@ -75,14 +75,14 @@ TEST(AnimationSystemTest, NonLoopingClipEmitsAnimFinishedAndTransitions) {
   const auto hero = reg.CreateEntity();
   auto& sp = reg.AddComponent<engine::ecs::SpriteComponent>(hero);
 
-  engine::renderer::SpriteAnimation idle;
+  engine::renderer::sprites::SpriteAnimation idle;
   idle.frame_count = 4;
   idle.fps = 6.0f;
   idle.loop = true;
   idle.row = 0;
   idle.total_rows = 3;
 
-  engine::renderer::SpriteAnimation attack;
+  engine::renderer::sprites::SpriteAnimation attack;
   attack.frame_count = 4;
   attack.fps = 10.0f;  // 0.1s per frame -> finishes after 0.4s
   attack.loop = false;

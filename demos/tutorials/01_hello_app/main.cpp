@@ -1,5 +1,5 @@
 #include "engine/engine.h"
-#include "engine/renderer/font.h"
+#include "engine/renderer/draw2d/font.h"
 
 #include <algorithm>
 #include <iostream>
@@ -7,16 +7,16 @@
 
 namespace {
 
-class HelloAppTutorial : public engine::core::Application {
+class HelloAppTutorial : public engine::app::Application {
  public:
-  explicit HelloAppTutorial(engine::core::AppConfig config)
-      : engine::core::Application(std::move(config)) {}
+  explicit HelloAppTutorial(engine::app::AppConfig config)
+      : engine::app::Application(std::move(config)) {}
 
  protected:
   void OnInit() override {
-    engine::core::AssetManager::SetAssetRoot(".");
-    hero_tex_ = engine::core::AssetManager::GetTexture("demos/assets/hero_run.png");
-    font_ = engine::core::AssetManager::GetFont("thirdparty/fonts/Quicksand-Regular.ttf", 18);
+    engine::assets::AssetManager::SetAssetRoot(".");
+    hero_tex_ = engine::assets::AssetManager::GetTexture("demos/assets/hero_run.png");
+    font_ = engine::assets::AssetManager::GetFont("thirdparty/fonts/Quicksand-Regular.ttf", 18);
 
     hero_anim_.frame_count = 4;
     hero_anim_.fps = 8.0f;
@@ -68,39 +68,39 @@ class HelloAppTutorial : public engine::core::Application {
     // 1. Submit unordered geometry to RenderQueue; Flush() sorts by Z-index (back-to-front).
     render_queue_.Clear();
     render_queue_.SubmitQuad({420.0f, 180.0f}, {180.0f, 180.0f},
-                             engine::renderer::Color(0.22f, 0.36f, 0.56f, 1.0f),
+                             engine::renderer::draw2d::Color(0.22f, 0.36f, 0.56f, 1.0f),
                              /*z_index=*/2.0f);
     render_queue_.SubmitQuad({0.0f, 0.0f}, {width, height},
-                             engine::renderer::Color(0.10f, 0.12f, 0.17f, 1.0f),
+                             engine::renderer::draw2d::Color(0.10f, 0.12f, 0.17f, 1.0f),
                              /*z_index=*/0.0f);
     render_queue_.SubmitQuad({80.0f, 90.0f}, {260.0f, 140.0f},
-                             engine::renderer::Color(0.18f, 0.24f, 0.34f, 1.0f),
+                             engine::renderer::draw2d::Color(0.18f, 0.24f, 0.34f, 1.0f),
                              /*z_index=*/1.0f);
     render_queue_.SubmitQuad({player_pos_.x + 6.0f, player_pos_.y - 6.0f}, {44.0f, 16.0f},
-                             engine::renderer::Color(0.03f, 0.04f, 0.06f, 0.6f),
+                             engine::renderer::draw2d::Color(0.03f, 0.04f, 0.06f, 0.6f),
                              /*z_index=*/1.5f);
     render_queue_.Flush(view_proj);
 
     // 2. Draw animated sprite and HUD overlay in a batched PrimitiveRenderer pass.
-    engine::renderer::PrimitiveRenderer::BeginBatch(view_proj);
+    engine::renderer::draw2d::PrimitiveRenderer::BeginBatch(view_proj);
     if (hero_tex_ && hero_tex_->IsLoaded()) {
       engine::math::Vector2 uv0;
       engine::math::Vector2 uv1;
       hero_anim_.GetFrameUVs(&uv0, &uv1);
-      engine::renderer::PrimitiveRenderer::DrawTexturedQuad(player_pos_, {56.0f, 56.0f}, hero_tex_,
-                                                            uv0, uv1);
+      engine::renderer::draw2d::PrimitiveRenderer::DrawTexturedQuad(player_pos_, {56.0f, 56.0f},
+                                                                    hero_tex_, uv0, uv1);
     } else {
-      engine::renderer::PrimitiveRenderer::DrawQuad(player_pos_, {48.0f, 48.0f},
-                                                    engine::renderer::Color::Cyan());
+      engine::renderer::draw2d::PrimitiveRenderer::DrawQuad(
+          player_pos_, {48.0f, 48.0f}, engine::renderer::draw2d::Color::Cyan());
     }
 
     if (font_ && font_->GetAtlasTexture()) {
       font_->DrawString("Tutorial 01: Application + AssetManager + Input + RenderQueue",
-                        {16.0f, height - 30.0f}, engine::renderer::Color::White());
+                        {16.0f, height - 30.0f}, engine::renderer::draw2d::Color::White());
       font_->DrawString("WASD / Arrows: Move across Z-layered quads", {16.0f, 18.0f},
-                        engine::renderer::Color::LightGray());
+                        engine::renderer::draw2d::Color::LightGray());
     }
-    engine::renderer::PrimitiveRenderer::EndBatch();
+    engine::renderer::draw2d::PrimitiveRenderer::EndBatch();
   }
 
   void OnShutdown() override {
@@ -109,21 +109,21 @@ class HelloAppTutorial : public engine::core::Application {
   }
 
  private:
-  std::shared_ptr<engine::renderer::Texture2D> hero_tex_;
-  std::shared_ptr<engine::renderer::Font> font_;
-  engine::renderer::SpriteAnimation hero_anim_;
-  engine::renderer::RenderQueue render_queue_;
+  std::shared_ptr<engine::renderer::hal::Texture2D> hero_tex_;
+  std::shared_ptr<engine::renderer::draw2d::Font> font_;
+  engine::renderer::sprites::SpriteAnimation hero_anim_;
+  engine::renderer::draw2d::RenderQueue render_queue_;
   engine::math::Vector2 player_pos_{220.0f, 220.0f};
 };
 
 }  // namespace
 
 int main(int argc, char** argv) {
-  engine::core::AppConfig config;
+  engine::app::AppConfig config;
   config.title = "Tutorial 01 - Hello App, Assets & RenderQueue";
   config.width = 960;
   config.height = 540;
-  config.max_frames = engine::core::Application::ParseMaxFrames(argc, argv);
+  config.max_frames = engine::app::Application::ParseMaxFrames(argc, argv);
 
   HelloAppTutorial app(std::move(config));
   return app.Run();

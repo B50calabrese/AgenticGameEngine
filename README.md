@@ -16,7 +16,7 @@ A lightweight, modern C++17 and OpenGL game engine architected for 2D games with
 
 ## Current Capabilities
 
-* **Core & Lifecycle**: `engine::core::Application` RAII runner (`AppConfig`, `--frames N`, `FixedTimestepAccumulator` / `OnFixedUpdate`), `AssetManager` (`SetAssetRoot`, `ResolvePath`, ref-counted `Texture2D`/`Font` cache with `TextureSpecification` options), `SceneManager` (`EnableSceneManager`, `AttachSceneManager`) + `Tween`/`easing`, `EventBus::Global()`, `Clock`/`Timestep`, and leveled `Log`.
+* **Core & Lifecycle**: `engine::app::Application` RAII runner (`AppConfig`, `--frames N`, `FixedTimestepAccumulator` / `OnFixedUpdate`), `engine::assets::AssetManager` (`SetAssetRoot`, `ResolvePath`, ref-counted `Texture2D`/`Font` cache with `TextureSpecification` options), `SceneManager` (`EnableSceneManager`, `AttachSceneManager`) + `Tween`/`easing`, `EventBus::Global()`, `Clock`/`Timestep`, and leveled `Log`.
 * **Renderer & 2D World**: Batched `PrimitiveRenderer` (`SpriteDrawParams` with `flip_x`/`flip_y`/`pivot`), `RenderCommand::SetBlendMode` (`kAlpha`, `kAdditive`, `kMultiply`, `kNone`), Z-sorted `RenderQueue`, off-screen `Framebuffer` (FBO), `TextureFilter::kNearest`/`kLinear` + `TextureWrap::kClampToEdge`/`kRepeat`, `Camera2DComponent`/`Camera2DSystem` (damped follow, deadzone, world bounds clamping, zoom, trauma screen shake, `ScreenToWorld`/`WorldToScreen`), `Material2D` (6 presets + fragment shader hot-reload), `LightRenderer2D`/`PointLight2DComponent` (additive lightmap + multiplicative composite), ping-pong `PostProcessor` (6 presets), pooled `ParticleSystem`, standalone & multi-layer `Tilemap` + `TileFlagBits` + `Tileset`/`TilesetLoader`, uniform & non-uniform `SpriteFrame` `SpriteAnimation`, and `stb_truetype` `Font`.
 * **ECS & Hierarchies**: Generational `EntityId` / `engine::ecs::kNullEntity`, contiguous `SparseSet<T>` pools, `Registry::View<...>` + deferred destruction, intrusive `Hierarchy` parent-child trees + `TransformHierarchySystem`, per-registry `EntityEvents` (`EmitTo`, `EmitUp`, `EmitDown`), `TilemapComponent`/`TilemapSystem` (`SyncColliders`, `SyncAllDirtyColliders`), and `AnimationSystem` (`"anim_frame"`, `"anim_finished"`).
 * **Physics (2D)**: `StepPhysics2D` with layer/mask filtering, edge-triggered `"collision_enter"`/`"collision_exit"` and `"trigger_enter"`/`"trigger_exit"` events, `ResetPhysicsContacts`, `Raycast2D`, `OverlapCircle`, and `OverlapBox`.
@@ -51,11 +51,12 @@ make test
 # Run Python developer CLI tests (tools/age_cli)
 make age-tool-test
 
-# Validate docs links and header accuracy (and generate Doxygen HTML if installed)
+# Run architecture DAG, header hygiene & strict documentation checks
+make check
 make docs-check
 make docs
 
-# Launch Tutorial 01 (tut_01_hello_app)
+# Launch Tutorial 01 (tut_01_hello_app) — tutorials 01..08 via make tut-01..tut-08
 make demo
 
 # Run clang-format across include/, src/, tests/, demos/, and tools/
@@ -65,7 +66,7 @@ make format
 make clean
 ```
 
-See [demos/README.md](demos/README.md) for the three-tier demo catalog (5 Tech Demos, 4 Guided Tutorials, and 2 End-to-End Game Demos, all supporting `--frames N` for headless smoke testing) and [docs/tutorials/](docs/tutorials/README.md) for step-by-step tutorial walkthroughs.
+See [demos/README.md](demos/README.md) for the three-tier demo catalog (7 Tech Demos, 8 Guided Tutorials `make tut-01..08`, and 3 End-to-End Game Demos, all supporting `--frames N` for headless smoke testing), [docs/tutorials/](docs/tutorials/README.md) for step-by-step tutorial walkthroughs, [CHANGELOG.md](CHANGELOG.md) for release notes, and [docs/migrations/v0.2.md](docs/migrations/v0.2.md) for upgrading from `0.1.x`.
 
 ---
 
@@ -96,19 +97,19 @@ target_link_libraries(MyGame PRIVATE engine::engine)
 ```
 
 ### 3. Write Your Game Entrypoint (`src/main.cpp`)
-Subclass `engine::core::Application` for automatic window setup, OpenGL initialization, frame timing, and clean shutdown:
+Subclass `engine::app::Application` for automatic window setup, OpenGL initialization, frame timing, and clean shutdown:
 
 ```cpp
 #include <engine/engine.h>
 
-class MyGameApp : public engine::core::Application {
+class MyGameApp : public engine::app::Application {
  public:
-  explicit MyGameApp(engine::core::AppConfig config)
-      : engine::core::Application(std::move(config)) {}
+  explicit MyGameApp(engine::app::AppConfig config)
+      : engine::app::Application(std::move(config)) {}
 
  protected:
   void OnInit() override {
-    engine::core::AssetManager::SetAssetRoot("assets");
+    engine::assets::AssetManager::SetAssetRoot("assets");
     ENGINE_LOG_INFO("MyGame started (Engine " + engine::GetVersionString() + ")");
   }
 
@@ -120,10 +121,10 @@ class MyGameApp : public engine::core::Application {
   }
 
   void OnRender(float width, float height) override {
-    engine::renderer::PrimitiveRenderer::BeginBatch(width, height);
-    engine::renderer::PrimitiveRenderer::DrawQuad(
-        x_, 230.0f, 80.0f, 80.0f, engine::renderer::Color::Cyan());
-    engine::renderer::PrimitiveRenderer::EndBatch();
+    engine::renderer::draw2d::PrimitiveRenderer::BeginBatch(width, height);
+    engine::renderer::draw2d::PrimitiveRenderer::DrawQuad(
+        x_, 230.0f, 80.0f, 80.0f, engine::renderer::draw2d::Color::Cyan());
+    engine::renderer::draw2d::PrimitiveRenderer::EndBatch();
   }
 
  private:
@@ -131,11 +132,11 @@ class MyGameApp : public engine::core::Application {
 };
 
 int main(int argc, char** argv) {
-  engine::core::AppConfig config;
+  engine::app::AppConfig config;
   config.title = "MyGame";
   config.width = 960;
   config.height = 540;
-  config.max_frames = engine::core::Application::ParseMaxFrames(argc, argv);
+  config.max_frames = engine::app::Application::ParseMaxFrames(argc, argv);
 
   MyGameApp app(std::move(config));
   return app.Run();
@@ -150,47 +151,53 @@ For full integration details, see the **[Submodule Consumer Guide](docs/guides/s
 
 ```text
 .
-├── include/engine/        # Public API headers (exposed to submodule consumers)
-│   ├── engine.h           # Convenience umbrella header
-│   ├── audio/             # AudioEngine (miniaudio wrapper)
-│   ├── core/              # Application, AssetManager, Clock, Easing, EventBus, Log, Scene
-│   ├── debug/             # DevConsole, StatsOverlay
-│   ├── ecs/               # EntityId/kNullEntity, Registry, SparseSet, Hierarchy, EntityEvents, TilemapComponent, AnimationSystem, render_components.h
-│   ├── input/             # Input polling, actions, gamepads, KeyCode, MouseButton
-│   ├── math/              # Vector2/3/4, Matrix4, Transform, math_utils
-│   ├── physics/           # StepPhysics2D, ResetPhysicsContacts, Raycast2D, OverlapCircle, OverlapBox
-│   ├── platform/          # Abstract Window interface
-│   ├── renderer/          # PrimitiveRenderer, RenderQueue, Framebuffer, Camera2D, Material2D, LightRenderer2D, PostProcessor, Particles, Tilemap, Font
-│   ├── scripting/         # LuaState, ScriptSystem
-│   ├── serialization/     # SceneSerializer, SaveState, ProjectManifest
-│   └── ui/                # UIContext, Rect, Anchor, ComputeAnchoredRect (AnchorRect), NineSliceBorder
+├── include/engine/        # Public API headers (4-layer acyclic DAG; module umbrellas + engine.h)
+│   ├── engine.h           # Top-level umbrella including all 14 module umbrellas
+│   ├── core/              # Layer 0: Clock, Timestep, Timer, Easing, EventBus, Log, Scene, Version
+│   ├── math/              # Layer 0: Vector2/3/4, Matrix4, Transform, AStarGrid2D, Random, SpatialHash
+│   ├── platform/          # Layer 0: Abstract Window interface
+│   ├── assets/            # Layer 1: AssetManager (ref-counted Texture2D/Font cache)
+│   ├── audio/             # Layer 1: AudioEngine (miniaudio mixer + spatial panning)
+│   ├── input/             # Layer 1: Input polling, virtual mouse remap, actions, gamepads
+│   ├── renderer/          # Layer 1: hal/, draw2d/, effects/, sprites/, tilemap/ (+ 0.2.x shims)
+│   ├── serialization/     # Layer 1: SaveState, ProjectManifest
+│   ├── ui/                # Layer 1: UIContext, Rect, Anchor, ComputeAnchoredRect, NineSliceBorder
+│   ├── debug/             # Layer 2: DebugDraw2D, DevConsole, StatsOverlay
+│   ├── ecs/               # Layer 2: Registry (ConstView), Hierarchy, EntityEvents, split components,
+│   │                      #          Camera2DSystem, Lighting2DSystem, ParticleSystem, SceneSerializer
+│   ├── physics/           # Layer 2: StepPhysics2D (lifetime-safe cache), Raycast2D, Overlap*
+│   ├── scripting/         # Layer 2: LuaState, ScriptSystem
+│   └── app/               # Layer 3: Application, AppConfig, ScaleMode, ViewportRect
 ├── src/engine/            # Internal engine implementation (private)
 ├── tests/                 # Unit test suite using Google Test
-├── demos/                 # Three-tier demos, shared assets, and editor sample scenes
+├── demos/                 # Three-tier demos and shared assets
 │   ├── README.md          # Three-tier demo catalog & Makefile targets
-│   ├── assets/            # Shared demo sprite sheets (hero_run.png, enemy_run.png)
+│   ├── assets/            # Shared demo sprite sheets & world textures
 │   ├── common/demo_assets.h
-│   ├── editor_samples/    # Sample .scene and .lua files for editor / runtime testing
-│   ├── tech/              # 5 focused feature sandboxes (lighting, visuals_audio, ui_camera_physics, sprites_tilemaps, gameplay_sandbox)
-│   ├── tutorials/         # 4 progressive multi-system tutorials (paired with docs/tutorials/)
-│   └── games/             # 2 modular C++ games (action_adventure, platformer)
-├── tools/                 # Standalone authoring, CLI & runtime tools (ENGINE_BUILD_TOOLS)
+│   ├── editor_samples/    # Sample .scene and .lua files for age_runtime testing
+│   ├── tech/              # 7 focused feature sandboxes
+│   ├── tutorials/         # 8 progressive 1:1 paired tutorials (make tut-01..tut-08)
+│   └── games/             # 3 modular C++ games (action_adventure, platformer, emberkeep)
+├── tools/                 # Standalone CLI & runtime tools (ENGINE_BUILD_TOOLS)
 │   ├── CMakeLists.txt
-│   ├── age_cli/           # Offline Python CLI plugin (atlas-convert, tilemap-inspect, scaffold-lua, validate)
-│   ├── editor/            # ImGui 2D editor (EditorApp, menu_bar.*, FBO Scene/Game viewports, Asset Browser, panels)
+│   ├── age_cli/           # Stdlib-only Python CLI (atlas-convert, tilemap-inspect, scaffold-lua, validate)
+│   ├── sprite_pipeline/   # Python 3 + Pillow composite sprite rig/packing CLI
 │   └── runtime/           # Standalone .age project / .scene runtime (age_runtime)
 ├── docs/                  # Living Engine Documentation Wiki (docs/README.md)
 │   ├── specs/             # Feature spec state machine (README.md, TEMPLATE.md)
-│   ├── architecture/      # High-level architecture and system design
-│   ├── tutorials/         # Step-by-step guides paired with demos/tutorials/ + end-to-end systems guide
+│   ├── migrations/        # Versioned downstream submodule upgrade checklists (v0.2.md)
+│   ├── architecture/      # High-level 4-layer DAG architecture overview
+│   ├── tutorials/         # 8 step-by-step guides paired 1:1 with demos/tutorials/
 │   ├── subsystems/        # Deep dives into each engine subsystem
-│   ├── guides/            # Submodule, coordinates/patterns, visuals/audio/physics, UI/tools, and Lua guides
+│   ├── guides/            # API Decision Matrix, Frame Loop & Render Passes, Submodule, Lua, Tools
 │   ├── standards/         # Pointers to canonical skills & REVIEW.md
 │   ├── archive/           # Archived milestones and session logs
-│   └── adr/               # Architecture Decision Records (ADRs)
+│   └── adr/               # Architecture Decision Records (0001–0019)
 ├── scripts/
-│   ├── check_docs.py      # Documentation link, staleness & header-symbol validation (`make docs-check`)
+│   ├── check_architecture.py # 4-layer DAG, vendor isolation, const_cast & cache check (`make check`)
+│   ├── check_docs.py      # Strict doc links, stale tokens, 100% header coverage & CHANGELOG gate
 │   └── check_spec_gate.sh # Validates spec APPROVED state & allowed_paths scope
+├── CHANGELOG.md           # Keep a Changelog + SemVer + Breaking Migration Old -> New mappings
 ├── Doxyfile               # Optional Doxygen API documentation configuration (`make docs`)
 ├── .agents/
 │   ├── agents/            # 4-agent pipeline (orchestrator, systems, coding, reviewer)

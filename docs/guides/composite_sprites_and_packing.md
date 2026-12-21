@@ -89,28 +89,28 @@ All core composite sprite APIs live in `namespace engine::renderer` as plain val
 ```cpp
 #include <engine/engine.h>
 
-engine::renderer::RigRegistry rigs;
+engine::renderer::sprites::RigRegistry rigs;
 std::uint16_t rig_id = 0;
 rigs.LoadSocketsFile("assets/hero/packed/iso_4way_48x48.sockets.json", &rig_id);
 
-engine::renderer::VisualCatalog catalog;
+engine::renderer::sprites::VisualCatalog catalog;
 catalog.LoadAtlasFile("assets/hero/packed/iso_4way_48x48_atlas.atlas.json");
 catalog.LoadCatalogFile("assets/hero/packed/visual_catalog.json", nullptr, &rigs);
 
-engine::renderer::CompositeSprite hero;
+engine::renderer::sprites::CompositeSprite hero;
 hero.rig_id = rig_id;
-engine::renderer::EquipVisualByName(&hero, rigs, catalog, "knight_body", /*palette=*/2);
-engine::renderer::EquipVisualByName(&hero, rigs, catalog, "iron_sword");
-engine::renderer::SetAnimationByName(&hero, rigs, "idle");
+engine::renderer::sprites::EquipVisualByName(&hero, rigs, catalog, "knight_body", /*palette=*/2);
+engine::renderer::sprites::EquipVisualByName(&hero, rigs, catalog, "iron_sword");
+engine::renderer::sprites::SetAnimationByName(&hero, rigs, "idle");
 
-std::vector<engine::renderer::CompositeQuad> quads;
+std::vector<engine::renderer::sprites::CompositeQuad> quads;
 quads.reserve(64);  // Pre-allocate once for zero per-frame heap allocations
 
 // Each frame:
-engine::renderer::AdvanceCompositeAnimation(&hero, rigs, dt);
+engine::renderer::sprites::AdvanceCompositeAnimation(&hero, rigs, dt);
 quads.clear();
-engine::renderer::BuildCompositeDrawList(hero, rigs, catalog, {400.0f, 300.0f}, -300.0f, 1.0f, &quads);
-engine::renderer::SubmitCompositeQuads(quads);
+engine::renderer::sprites::BuildCompositeDrawList(hero, rigs, catalog, {400.0f, 300.0f}, -300.0f, 1.0f, &quads);
+engine::renderer::sprites::SubmitCompositeQuads(quads);
 ```
 
 ### Optional ECS Adapter

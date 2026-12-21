@@ -1,7 +1,7 @@
 #include "engine/ecs/animation_system.h"
 #include "engine/ecs/components.h"
 #include "engine/ecs/registry.h"
-#include "engine/renderer/sprite_animation.h"
+#include "engine/renderer/sprites/sprite_animation.h"
 
 #include <string>
 #include <vector>
@@ -9,7 +9,7 @@
 #include <gtest/gtest.h>
 
 TEST(SpriteSheetTest, UniformGridAndAxisFlipUVs) {
-  engine::renderer::SpriteAnimation anim;
+  engine::renderer::sprites::SpriteAnimation anim;
   anim.frame_count = 4;
   anim.row = 1;
   anim.total_rows = 2;
@@ -33,7 +33,7 @@ TEST(SpriteSheetTest, UniformGridAndAxisFlipUVs) {
 }
 
 TEST(SpriteSheetTest, NonUniformFramesPerFrameDurationAndMultiStepEvents) {
-  engine::renderer::SpriteAnimation anim;
+  engine::renderer::sprites::SpriteAnimation anim;
   anim.loop = false;
   anim.fps = 10.0f;  // fallback = 0.1s
   anim.frames = {
@@ -80,14 +80,14 @@ TEST(SpriteSheetTest, AnimationSystemEmitsFrameEventsBeforeFinishAndTransition) 
   sprite.flip_x = true;
   sprite.pivot = {0.5f, 0.0f};
 
-  engine::renderer::SpriteAnimation attack;
+  engine::renderer::sprites::SpriteAnimation attack;
   attack.loop = false;
   attack.next_clip = "idle";
   attack.frames = {
       {{0.0f, 0.0f}, {0.5f, 1.0f}, 0.10f, "start"},
       {{0.5f, 0.0f}, {1.0f, 1.0f}, 0.10f, "strike"},
   };
-  engine::renderer::SpriteAnimation idle;
+  engine::renderer::sprites::SpriteAnimation idle;
   idle.frame_count = 2;
   idle.fps = 4.0f;
   idle.loop = true;

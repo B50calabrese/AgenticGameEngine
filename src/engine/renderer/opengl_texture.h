@@ -1,12 +1,12 @@
 #ifndef ENGINE_RENDERER_OPENGL_TEXTURE_H_
 #define ENGINE_RENDERER_OPENGL_TEXTURE_H_
 
-#include "engine/renderer/texture.h"
+#include "engine/renderer/hal/texture.h"
 
 #include <cstdint>
 #include <string>
 
-namespace engine::renderer {
+namespace engine::renderer::hal {
 
 class OpenGLTexture2D : public Texture2D {
  public:
@@ -52,6 +52,6 @@ class OpenGLTexture2D : public Texture2D {
   bool is_loaded_ = false;
 };
 
-}  // namespace engine::renderer
+}  // namespace engine::renderer::hal
 
 #endif  // ENGINE_RENDERER_OPENGL_TEXTURE_H_

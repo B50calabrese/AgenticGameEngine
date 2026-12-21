@@ -157,113 +157,113 @@ Public headers live exclusively in `include/engine/renderer/`:
 #include <engine/engine.h>
 
 // In Application::OnUpdate(float dt):
-engine::renderer::Camera2DSystem::Update(registry, dt);
-const auto& cam = registry.GetComponent<engine::renderer::Camera2DComponent>(cam_entity);
+engine::ecs::Camera2DSystem::Update(registry, dt);
+const auto& cam = registry.GetComponent<engine::ecs::Camera2DComponent>(cam_entity);
 const auto mouse_screen = engine::input::Input::GetMousePositionBottomLeft(cam.viewport_height);
-const auto mouse_world = engine::renderer::Camera2DSystem::ScreenToWorld(cam, mouse_screen);
+const auto mouse_world = engine::ecs::Camera2DSystem::ScreenToWorld(cam, mouse_screen);
 (void)mouse_world;
 
 // In Application::OnRender(float width, float height):
-engine::renderer::PrimitiveRenderer::BeginBatch(
-    engine::renderer::Camera2DSystem::GetViewProjection(cam));
-engine::renderer::PrimitiveRenderer::DrawQuad(
-    {100.0f, 100.0f}, {200.0f, 150.0f}, engine::renderer::Color::Red());
-engine::renderer::PrimitiveRenderer::DrawCircle(
-    {480.0f, 270.0f}, 60.0f, engine::renderer::Color::Cyan());
-engine::renderer::PrimitiveRenderer::EndBatch();
+engine::renderer::draw2d::PrimitiveRenderer::BeginBatch(
+    engine::ecs::Camera2DSystem::GetViewProjection(cam));
+engine::renderer::draw2d::PrimitiveRenderer::DrawQuad(
+    {100.0f, 100.0f}, {200.0f, 150.0f}, engine::renderer::draw2d::Color::Red());
+engine::renderer::draw2d::PrimitiveRenderer::DrawCircle(
+    {480.0f, 270.0f}, 60.0f, engine::renderer::draw2d::Color::Cyan());
+engine::renderer::draw2d::PrimitiveRenderer::EndBatch();
 ```
 
 ### Material2D, Particles & Tilemap Rendering
 ```cpp
-auto hit_flash = engine::renderer::Material2D::CreatePreset(
-    engine::renderer::MaterialPreset::HitFlash);
+auto hit_flash = engine::renderer::draw2d::Material2D::CreatePreset(
+    engine::renderer::draw2d::MaterialPreset::HitFlash);
 hit_flash->SetFloat("u_FlashAmount", 0.75f);
 
-engine::renderer::PrimitiveRenderer::BeginBatch(width, height);
-engine::renderer::TilemapSystem::Render(tilemap, {64.0f, 70.0f});
+engine::renderer::draw2d::PrimitiveRenderer::BeginBatch(width, height);
+engine::renderer::tilemap::TilemapSystem::Render(tilemap, {64.0f, 70.0f});
 
-engine::renderer::PrimitiveRenderer::SetMaterial(hit_flash);
-engine::renderer::PrimitiveRenderer::DrawTexturedQuad(
+engine::renderer::draw2d::PrimitiveRenderer::SetMaterial(hit_flash);
+engine::renderer::draw2d::PrimitiveRenderer::DrawTexturedQuad(
     {400.0f, 220.0f}, {64.0f, 64.0f}, sprite_tex, uv_min, uv_max);
-engine::renderer::PrimitiveRenderer::ResetMaterial();
+engine::renderer::draw2d::PrimitiveRenderer::ResetMaterial();
 
-engine::renderer::ParticleSystem::Render(registry);
-engine::renderer::PrimitiveRenderer::EndBatch();
+engine::ecs::ParticleSystem::Render(registry);
+engine::renderer::draw2d::PrimitiveRenderer::EndBatch();
 ```
 
 ### Textures, Z-Sorted `RenderQueue` & TrueType `Font`
 ```cpp
-auto sprite = engine::core::AssetManager::GetTexture("assets/textures/card.png");
-auto font = engine::core::AssetManager::GetFont("thirdparty/fonts/Quicksand-Regular.ttf", 24);
+auto sprite = engine::assets::AssetManager::GetTexture("assets/textures/card.png");
+auto font = engine::assets::AssetManager::GetFont("thirdparty/fonts/Quicksand-Regular.ttf", 24);
 
-engine::renderer::RenderQueue queue;
+engine::renderer::draw2d::RenderQueue queue;
 queue.SubmitQuad({100.0f, 100.0f}, {200.0f, 150.0f},
-                 engine::renderer::Color::DarkGray(), /*z_index=*/0.0f);
+                 engine::renderer::draw2d::Color::DarkGray(), /*z_index=*/0.0f);
 queue.SubmitTexturedQuad({120.0f, 120.0f}, {128.0f, 128.0f}, sprite,
-                         engine::renderer::Color::White(), /*z_index=*/1.0f);
+                         engine::renderer::draw2d::Color::White(), /*z_index=*/1.0f);
 queue.Flush(engine::math::Matrix4::Orthographic(0.0f, 960.0f, 0.0f, 540.0f, -1.0f, 1.0f));
 
-engine::renderer::PrimitiveRenderer::BeginBatch(960.0f, 540.0f);
+engine::renderer::draw2d::PrimitiveRenderer::BeginBatch(960.0f, 540.0f);
 if (font) {
-  font->DrawString("Score: 100", {20.0f, 500.0f}, engine::renderer::Color::White());
-  font->DrawString("Rotated!", {480.0f, 270.0f}, engine::renderer::Color::Yellow(), 0.25f);
+  font->DrawString("Score: 100", {20.0f, 500.0f}, engine::renderer::draw2d::Color::White());
+  font->DrawString("Rotated!", {480.0f, 270.0f}, engine::renderer::draw2d::Color::Yellow(), 0.25f);
 }
-engine::renderer::PrimitiveRenderer::EndBatch();
+engine::renderer::draw2d::PrimitiveRenderer::EndBatch();
 ```
 
 ### Off-Screen Render-to-Texture (`Framebuffer`)
 ```cpp
-engine::renderer::FramebufferSpecification fbo_spec;
+engine::renderer::hal::FramebufferSpecification fbo_spec;
 fbo_spec.width = 320;
 fbo_spec.height = 180;
-auto fbo = engine::renderer::Framebuffer::Create(fbo_spec);
+auto fbo = engine::renderer::hal::Framebuffer::Create(fbo_spec);
 
 if (fbo->IsComplete()) {
   fbo->Bind();
-  engine::renderer::RenderCommand::SetClearColor(engine::renderer::Color(0.08f, 0.1f, 0.14f, 1.0f));
-  engine::renderer::RenderCommand::Clear();
-  engine::renderer::PrimitiveRenderer::BeginBatch(320.0f, 180.0f);
-  engine::renderer::PrimitiveRenderer::DrawCircle(160.0f, 90.0f, 40.0f, engine::renderer::Color::Cyan());
-  engine::renderer::PrimitiveRenderer::EndBatch();
+  engine::renderer::hal::RenderCommand::SetClearColor(engine::renderer::draw2d::Color(0.08f, 0.1f, 0.14f, 1.0f));
+  engine::renderer::hal::RenderCommand::Clear();
+  engine::renderer::draw2d::PrimitiveRenderer::BeginBatch(320.0f, 180.0f);
+  engine::renderer::draw2d::PrimitiveRenderer::DrawCircle(160.0f, 90.0f, 40.0f, engine::renderer::draw2d::Color::Cyan());
+  engine::renderer::draw2d::PrimitiveRenderer::EndBatch();
   fbo->Unbind();
 
   // Composite FBO color attachment onto the main backbuffer
-  engine::renderer::RenderCommand::SetViewport(0, 0, window->GetWidth(), window->GetHeight());
-  engine::renderer::PrimitiveRenderer::BeginBatch(960.0f, 540.0f);
-  engine::renderer::PrimitiveRenderer::DrawTexturedQuad(
+  engine::renderer::hal::RenderCommand::SetViewport(0, 0, window->GetWidth(), window->GetHeight());
+  engine::renderer::draw2d::PrimitiveRenderer::BeginBatch(960.0f, 540.0f);
+  engine::renderer::draw2d::PrimitiveRenderer::DrawTexturedQuad(
       {600.0f, 320.0f}, {320.0f, 180.0f}, fbo->GetColorAttachmentTexture());
-  engine::renderer::PrimitiveRenderer::EndBatch();
+  engine::renderer::draw2d::PrimitiveRenderer::EndBatch();
 }
 ```
 
 ### 2D Point Lighting & Post-Processing (`LightRenderer2D`, `PostProcessor`)
 ```cpp
 // Initialize once in OnInit()
-engine::renderer::LightRenderer2D light_renderer;
+engine::renderer::effects::LightRenderer2D light_renderer;
 light_renderer.Initialize(960, 540);
 light_renderer.SetAmbientColor({0.10f, 0.11f, 0.18f, 1.0f});
 
-engine::renderer::PostProcessor post_processor;
+engine::renderer::effects::PostProcessor post_processor;
 post_processor.Initialize(960, 540);
-post_processor.AddPass(engine::renderer::PostProcessEffect::kBloom);
-post_processor.AddPass(engine::renderer::PostProcessEffect::kVignette);
+post_processor.AddPass(engine::renderer::effects::PostProcessEffect::kBloom);
+post_processor.AddPass(engine::renderer::effects::PostProcessEffect::kVignette);
 
 // Attach PointLight2DComponent to an entity
 auto torch = registry.CreateEntity();
 registry.AddComponent<engine::ecs::Transform2DComponent>(torch, engine::math::Vector2(480.0f, 270.0f));
-auto& light = registry.AddComponent<engine::renderer::PointLight2DComponent>(torch);
+auto& light = registry.AddComponent<engine::ecs::PointLight2DComponent>(torch);
 light.color = {1.0f, 0.72f, 0.35f, 1.0f};
 light.radius = 220.0f;
 light.intensity = 1.25f;
 
 // Per-frame render pipeline (render lightmap before binding scene FBO)
 const auto view_proj = engine::math::Matrix4::Orthographic(0.0f, 960.0f, 0.0f, 540.0f, -1.0f, 1.0f);
-light_renderer.RenderLightmap(view_proj, registry);
+engine::ecs::Lighting2DSystem::RenderLightmap(light_renderer, view_proj, registry);
 
 post_processor.BeginScene();
-engine::renderer::PrimitiveRenderer::BeginBatch(view_proj);
+engine::renderer::draw2d::PrimitiveRenderer::BeginBatch(view_proj);
 // ... draw world sprites/tiles ...
-engine::renderer::PrimitiveRenderer::EndBatch();
+engine::renderer::draw2d::PrimitiveRenderer::EndBatch();
 light_renderer.CompositeMultiply(960.0f, 540.0f);
 post_processor.EndSceneAndPresent(960, 540);
 
@@ -295,4 +295,28 @@ For automated headless testing:
 ./build/demos/tech_sprites_tilemaps --frames 5
 ```
 
-* **Related ADRs**: [ADR 0004 - Rendering Primitives & HAL](../adr/0004-rendering-primitives-and-hardware-abstraction.md), [ADR 0013 - Materials, Particles, Tilemaps & Miniaudio](../adr/0013-materials-particles-tilemaps-and-miniaudio.md), [ADR 0014 - Responsive UI, Physics Queries & Camera2D](../adr/0014-responsive-ui-physics-queries-and-camera2d.md), [ADR 0015 - Header Naming & ECS Wrapper Boundaries](../adr/0015-header-naming-and-ecs-wrapper-boundaries.md), [ADR 0016 - Tileset Utilities & Sandboxed Lua Data Loader](../adr/0016-tileset-utilities-and-lua-data-loader.md), [ADR 0017 - ECS-Agnostic Composite Sprites & Packing Pipeline](../adr/0017-ecs-agnostic-composite-sprites-and-packing-pipeline.md)
+## v0.2.0 Nested Sub-Packages & `TextureAtlas`
+
+All standalone Layer 1 renderer headers now live under 5 sub-packages with matching nested namespaces (with `[[deprecated]]` forwarding headers retained at `include/engine/renderer/*.h` for `0.2.x`; umbrella `include/engine/renderer.h`):
+
+| Sub-Package | Namespace | Headers |
+| :--- | :--- | :--- |
+| `renderer/hal/` | `engine::renderer::hal` | `buffer.h`, `framebuffer.h`, `render_command.h`, `shader.h`, `texture.h`, `vertex_array.h` |
+| `renderer/draw2d/` | `engine::renderer::draw2d` | `color.h`, `font.h`, `material.h`, `primitive_renderer.h`, `render_queue.h` |
+| `renderer/effects/` | `engine::renderer::effects` | `lighting_2d.h`, `particle_system.h`, `post_processor.h` |
+| `renderer/sprites/` | `engine::renderer::sprites` | `composite_sprite.h`, `composite_sprite_renderer.h`, `socket_rig.h`, `sprite_animation.h`, `texture_atlas.h`, `visual_catalog.h` |
+| `renderer/tilemap/` | `engine::renderer::tilemap` | `tilemap.h`, `tileset.h`, `tileset_loader.h` |
+
+* **`texture_atlas.h` (`engine::renderer::sprites`)**: `TextureAtlas` and `SpriteRegion` convert top-left pixel rects (`AddPixelRect` with optional `half_texel_inset`) to bottom-left OpenGL UVs for `PrimitiveRenderer::DrawRegion`.
+* **`RenderCommand::Shutdown()`**: Deterministically resets graphics facade initialization state.
+* **ECS-Coupled Systems Moved to Layer 2**: `Camera2D*`, `PointLight2DComponent`/`CollectLights`/`Lighting2DSystem`, and `ParticleEmitterComponent`/`ParticleSystem` live in `include/engine/ecs/`.
+
+* **Related ADRs**:
+  * [ADR 0004 - Rendering Primitives & HAL](../adr/0004-rendering-primitives-and-hardware-abstraction.md)
+  * [ADR 0013 - Materials, Particles, Tilemaps & Miniaudio](../adr/0013-materials-particles-tilemaps-and-miniaudio.md)
+  * [ADR 0014 - Responsive UI, Physics Queries & Camera2D](../adr/0014-responsive-ui-physics-queries-and-camera2d.md)
+  * [ADR 0015 - Header Naming & ECS Wrapper Boundaries](../adr/0015-header-naming-and-ecs-wrapper-boundaries.md)
+  * [ADR 0016 - Tileset Utilities & Sandboxed Lua Data Loader](../adr/0016-tileset-utilities-and-lua-data-loader.md)
+  * [ADR 0017 - ECS-Agnostic Composite Sprites & Packing Pipeline](../adr/0017-ecs-agnostic-composite-sprites-and-packing-pipeline.md)
+  * [ADR 0018 - Texture Atlas, Layered Render Queue, and World-Space Materials](../adr/0018-texture-atlas-layered-queue-and-world-space-materials.md)
+  * [ADR 0019 - Repo-Wide Package Layering, Versioning & Agent Governance](../adr/0019-repo-wide-package-layering-versioning-and-governance.md)

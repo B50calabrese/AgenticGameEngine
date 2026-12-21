@@ -1,13 +1,13 @@
-#include "engine/renderer/tilemap.h"
+#include "engine/renderer/tilemap/tilemap.h"
 
-#include "engine/renderer/primitive_renderer.h"
+#include "engine/renderer/draw2d/primitive_renderer.h"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <numeric>
 
-namespace engine::renderer {
+namespace engine::renderer::tilemap {
 
 namespace {
 
@@ -166,7 +166,7 @@ void RenderTileGrid(const Tilemap& map, const std::vector<int>& grid,
 
   const bool has_tileset_def =
       map.tileset_def != nullptr && map.tileset_def->columns > 0 && map.tileset_def->rows > 0;
-  std::shared_ptr<Texture2D> active_texture = map.tileset;
+  std::shared_ptr<engine::renderer::hal::Texture2D> active_texture = map.tileset;
   if (!active_texture && has_tileset_def) {
     active_texture = map.tileset_def->texture;
   }
@@ -194,25 +194,26 @@ void RenderTileGrid(const Tilemap& map, const std::vector<int>& grid,
           uv_min = {static_cast<float>(col) * inv_cols, static_cast<float>(row) * inv_rows};
           uv_max = {uv_min.x + inv_cols, uv_min.y + inv_rows};
         }
-        Color tint = Color::White();
+        engine::renderer::draw2d::Color tint = engine::renderer::draw2d::Color::White();
         if (has_tileset_def) {
           if (const TileMetadata* meta = map.tileset_def->TryGetMetadata(id);
               meta != nullptr && meta->has_color) {
             tint = meta->tint;
           }
         }
-        PrimitiveRenderer::DrawTexturedQuad(engine::math::Vector2(wx, wy),
-                                            engine::math::Vector2(map.tile_size, map.tile_size),
-                                            active_texture, uv_min, uv_max, 0.0f, tint);
+        engine::renderer::draw2d::PrimitiveRenderer::DrawTexturedQuad(
+            engine::math::Vector2(wx, wy), engine::math::Vector2(map.tile_size, map.tile_size),
+            active_texture, uv_min, uv_max, 0.0f, tint);
       } else {
-        Color col(0.35f, 0.42f, 0.52f, 1.0f);
+        engine::renderer::draw2d::Color col(0.35f, 0.42f, 0.52f, 1.0f);
         auto it = map.tile_colors.find(id);
         if (it != map.tile_colors.end()) {
           col = it->second;
         } else if (has_tileset_def) {
           map.tileset_def->GetTileColor(id, &col);
         }
-        PrimitiveRenderer::DrawQuad(wx, wy, map.tile_size - 1.0f, map.tile_size - 1.0f, col);
+        engine::renderer::draw2d::PrimitiveRenderer::DrawQuad(wx, wy, map.tile_size - 1.0f,
+                                                              map.tile_size - 1.0f, col);
       }
     }
   }
@@ -612,4 +613,4 @@ void TilemapSystem::Render(const Tilemap& map, const engine::math::Vector2& orig
   RenderTilemap(map, origin);
 }
 
-}  // namespace engine::renderer
+}  // namespace engine::renderer::tilemap

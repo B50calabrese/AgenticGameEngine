@@ -1,5 +1,5 @@
 #include "engine/engine.h"
-#include "engine/renderer/font.h"
+#include "engine/renderer/draw2d/font.h"
 
 #include <cmath>
 #include <cstddef>
@@ -9,14 +9,14 @@
 
 namespace {
 
-class LightingDemoApp : public engine::core::Application {
+class LightingDemoApp : public engine::app::Application {
  public:
-  explicit LightingDemoApp(engine::core::AppConfig config)
-      : engine::core::Application(std::move(config)) {}
+  explicit LightingDemoApp(engine::app::AppConfig config)
+      : engine::app::Application(std::move(config)) {}
 
  protected:
   void OnInit() override {
-    font_ = engine::core::AssetManager::GetFont("thirdparty/fonts/Quicksand-Regular.ttf", 16);
+    font_ = engine::assets::AssetManager::GetFont("thirdparty/fonts/Quicksand-Regular.ttf", 16);
 
     using engine::input::Input;
     using engine::input::KeyCode;
@@ -32,17 +32,18 @@ class LightingDemoApp : public engine::core::Application {
     const std::uint32_t h = GetConfig().height;
 
     light_renderer_.Initialize(w, h);
-    light_renderer_.SetAmbientColor(engine::renderer::Color(0.10f, 0.11f, 0.18f, 1.0f));
+    light_renderer_.SetAmbientColor(engine::renderer::draw2d::Color(0.10f, 0.11f, 0.18f, 1.0f));
 
     post_processor_.Initialize(w, h);
-    bloom_pass_ = post_processor_.AddPass(engine::renderer::PostProcessEffect::kBloom, "Bloom");
-    vignette_pass_ =
-        post_processor_.AddPass(engine::renderer::PostProcessEffect::kVignette, "Vignette");
-    crt_pass_ = post_processor_.AddPass(engine::renderer::PostProcessEffect::kCrt, "CRT");
+    bloom_pass_ =
+        post_processor_.AddPass(engine::renderer::effects::PostProcessEffect::kBloom, "Bloom");
+    vignette_pass_ = post_processor_.AddPass(
+        engine::renderer::effects::PostProcessEffect::kVignette, "Vignette");
+    crt_pass_ = post_processor_.AddPass(engine::renderer::effects::PostProcessEffect::kCrt, "CRT");
     chromatic_pass_ = post_processor_.AddPass(
-        engine::renderer::PostProcessEffect::kChromaticAberration, "ChromaticAberration");
-    fade_pass_ =
-        post_processor_.AddPass(engine::renderer::PostProcessEffect::kScreenFade, "ScreenFade");
+        engine::renderer::effects::PostProcessEffect::kChromaticAberration, "ChromaticAberration");
+    fade_pass_ = post_processor_.AddPass(engine::renderer::effects::PostProcessEffect::kScreenFade,
+                                         "ScreenFade");
 
     post_processor_.SetPassEnabled(bloom_pass_, true);
     post_processor_.SetPassEnabled(vignette_pass_, true);
@@ -55,8 +56,8 @@ class LightingDemoApp : public engine::core::Application {
     registry_.AddComponent<engine::ecs::TagComponent>(player_, "TorchBearer");
     registry_.AddComponent<engine::ecs::Transform2DComponent>(
         player_, engine::math::Vector2(480.0f, 270.0f));
-    auto& player_light = registry_.AddComponent<engine::renderer::PointLight2DComponent>(player_);
-    player_light.color = engine::renderer::Color(1.0f, 0.72f, 0.35f, 1.0f);
+    auto& player_light = registry_.AddComponent<engine::ecs::PointLight2DComponent>(player_);
+    player_light.color = engine::renderer::draw2d::Color(1.0f, 0.72f, 0.35f, 1.0f);
     player_light.radius = 240.0f;
     player_light.intensity = 1.25f;
     player_light.falloff = 1.8f;
@@ -66,8 +67,8 @@ class LightingDemoApp : public engine::core::Application {
     registry_.AddComponent<engine::ecs::TagComponent>(crystal_, "CyanCrystal");
     registry_.AddComponent<engine::ecs::Transform2DComponent>(
         crystal_, engine::math::Vector2(660.0f, 270.0f));
-    auto& crystal_light = registry_.AddComponent<engine::renderer::PointLight2DComponent>(crystal_);
-    crystal_light.color = engine::renderer::Color(0.25f, 0.88f, 1.0f, 1.0f);
+    auto& crystal_light = registry_.AddComponent<engine::ecs::PointLight2DComponent>(crystal_);
+    crystal_light.color = engine::renderer::draw2d::Color(0.25f, 0.88f, 1.0f, 1.0f);
     crystal_light.radius = 210.0f;
     crystal_light.intensity = 1.15f;
     crystal_light.falloff = 2.0f;
@@ -77,8 +78,8 @@ class LightingDemoApp : public engine::core::Application {
     registry_.AddComponent<engine::ecs::TagComponent>(brazier_, "MagentaBrazier");
     registry_.AddComponent<engine::ecs::Transform2DComponent>(
         brazier_, engine::math::Vector2(240.0f, 320.0f));
-    auto& brazier_light = registry_.AddComponent<engine::renderer::PointLight2DComponent>(brazier_);
-    brazier_light.color = engine::renderer::Color(1.0f, 0.32f, 0.78f, 1.0f);
+    auto& brazier_light = registry_.AddComponent<engine::ecs::PointLight2DComponent>(brazier_);
+    brazier_light.color = engine::renderer::draw2d::Color(1.0f, 0.32f, 0.78f, 1.0f);
     brazier_light.radius = 195.0f;
     brazier_light.intensity = 1.10f;
     brazier_light.falloff = 2.2f;
@@ -115,7 +116,7 @@ class LightingDemoApp : public engine::core::Application {
       tf->position.y = 270.0f + std::sin(elapsed_ * 1.4f) * 110.0f;
     }
 
-    if (auto* bl = registry_.TryGetComponent<engine::renderer::PointLight2DComponent>(brazier_)) {
+    if (auto* bl = registry_.TryGetComponent<engine::ecs::PointLight2DComponent>(brazier_)) {
       bl->intensity = 1.0f + 0.2f * std::sin(elapsed_ * 9.0f);
     }
 
@@ -166,15 +167,15 @@ class LightingDemoApp : public engine::core::Application {
         engine::math::Matrix4::Orthographic(0.0f, width, 0.0f, height, -1.0f, 1.0f);
 
     if (lighting_enabled_) {
-      light_renderer_.RenderLightmap(view_proj, registry_);
+      engine::ecs::Lighting2DSystem::RenderLightmap(light_renderer_, view_proj, registry_);
     }
 
     post_processor_.BeginScene();
-    engine::renderer::RenderCommand::SetClearColor(
-        engine::renderer::Color(0.08f, 0.09f, 0.13f, 1.0f));
-    engine::renderer::RenderCommand::Clear();
+    engine::renderer::hal::RenderCommand::SetClearColor(
+        engine::renderer::draw2d::Color(0.08f, 0.09f, 0.13f, 1.0f));
+    engine::renderer::hal::RenderCommand::Clear();
 
-    engine::renderer::PrimitiveRenderer::BeginBatch(view_proj);
+    engine::renderer::draw2d::PrimitiveRenderer::BeginBatch(view_proj);
 
     // Checkerboard dungeon floor
     const float tile = 48.0f;
@@ -183,37 +184,38 @@ class LightingDemoApp : public engine::core::Application {
     for (int y = 0; y < rows; ++y) {
       for (int x = 0; x < cols; ++x) {
         const bool even = ((x + y) % 2) == 0;
-        const engine::renderer::Color c = even ? engine::renderer::Color(0.22f, 0.24f, 0.30f, 1.0f)
-                                               : engine::renderer::Color(0.18f, 0.20f, 0.26f, 1.0f);
-        engine::renderer::PrimitiveRenderer::DrawQuad(x * tile, y * tile, tile - 1.0f, tile - 1.0f,
-                                                      c);
+        const engine::renderer::draw2d::Color c =
+            even ? engine::renderer::draw2d::Color(0.22f, 0.24f, 0.30f, 1.0f)
+                 : engine::renderer::draw2d::Color(0.18f, 0.20f, 0.26f, 1.0f);
+        engine::renderer::draw2d::PrimitiveRenderer::DrawQuad(x * tile, y * tile, tile - 1.0f,
+                                                              tile - 1.0f, c);
       }
     }
 
     // Colored stone pillars
-    engine::renderer::PrimitiveRenderer::DrawQuad(
-        180.0f, 140.0f, 56.0f, 56.0f, engine::renderer::Color(0.65f, 0.45f, 0.35f, 1.0f));
-    engine::renderer::PrimitiveRenderer::DrawQuad(
-        440.0f, 380.0f, 64.0f, 64.0f, engine::renderer::Color(0.45f, 0.65f, 0.55f, 1.0f));
-    engine::renderer::PrimitiveRenderer::DrawQuad(
-        740.0f, 160.0f, 56.0f, 56.0f, engine::renderer::Color(0.60f, 0.50f, 0.72f, 1.0f));
+    engine::renderer::draw2d::PrimitiveRenderer::DrawQuad(
+        180.0f, 140.0f, 56.0f, 56.0f, engine::renderer::draw2d::Color(0.65f, 0.45f, 0.35f, 1.0f));
+    engine::renderer::draw2d::PrimitiveRenderer::DrawQuad(
+        440.0f, 380.0f, 64.0f, 64.0f, engine::renderer::draw2d::Color(0.45f, 0.65f, 0.55f, 1.0f));
+    engine::renderer::draw2d::PrimitiveRenderer::DrawQuad(
+        740.0f, 160.0f, 56.0f, 56.0f, engine::renderer::draw2d::Color(0.60f, 0.50f, 0.72f, 1.0f));
 
     // Light emitters & player marker
     if (const auto* tf = registry_.TryGetComponent<engine::ecs::Transform2DComponent>(player_)) {
-      engine::renderer::PrimitiveRenderer::DrawQuad(
+      engine::renderer::draw2d::PrimitiveRenderer::DrawQuad(
           tf->position.x - 16.0f, tf->position.y - 16.0f, 32.0f, 32.0f,
-          engine::renderer::Color(0.95f, 0.85f, 0.45f, 1.0f));
+          engine::renderer::draw2d::Color(0.95f, 0.85f, 0.45f, 1.0f));
     }
     if (const auto* tf = registry_.TryGetComponent<engine::ecs::Transform2DComponent>(crystal_)) {
-      engine::renderer::PrimitiveRenderer::DrawCircle(
-          tf->position, 12.0f, engine::renderer::Color(0.45f, 0.95f, 1.0f, 1.0f), 20);
+      engine::renderer::draw2d::PrimitiveRenderer::DrawCircle(
+          tf->position, 12.0f, engine::renderer::draw2d::Color(0.45f, 0.95f, 1.0f, 1.0f), 20);
     }
     if (const auto* tf = registry_.TryGetComponent<engine::ecs::Transform2DComponent>(brazier_)) {
-      engine::renderer::PrimitiveRenderer::DrawCircle(
-          tf->position, 14.0f, engine::renderer::Color(1.0f, 0.45f, 0.82f, 1.0f), 20);
+      engine::renderer::draw2d::PrimitiveRenderer::DrawCircle(
+          tf->position, 14.0f, engine::renderer::draw2d::Color(1.0f, 0.45f, 0.82f, 1.0f), 20);
     }
 
-    engine::renderer::PrimitiveRenderer::EndBatch();
+    engine::renderer::draw2d::PrimitiveRenderer::EndBatch();
 
     if (lighting_enabled_) {
       light_renderer_.CompositeMultiply(width, height);
@@ -222,12 +224,12 @@ class LightingDemoApp : public engine::core::Application {
     post_processor_.EndSceneAndPresent(w, h);
 
     if (font_ && font_->GetAtlasTexture()) {
-      engine::renderer::PrimitiveRenderer::BeginBatch(width, height, false);
+      engine::renderer::draw2d::PrimitiveRenderer::BeginBatch(width, height, false);
       font_->DrawString(
           "REND-11 Lighting & Post-Processing | WASD: Move | L: Lights | 1:Bloom 2:Vignette "
           "3:CRT 4:Chromatic 5:Fade",
-          {16.0f, height - 28.0f}, engine::renderer::Color::White());
-      engine::renderer::PrimitiveRenderer::EndBatch();
+          {16.0f, height - 28.0f}, engine::renderer::draw2d::Color::White());
+      engine::renderer::draw2d::PrimitiveRenderer::EndBatch();
     }
   }
 
@@ -243,9 +245,9 @@ class LightingDemoApp : public engine::core::Application {
   engine::ecs::EntityId crystal_ = engine::ecs::kNullEntity;
   engine::ecs::EntityId brazier_ = engine::ecs::kNullEntity;
 
-  engine::renderer::LightRenderer2D light_renderer_;
-  engine::renderer::PostProcessor post_processor_;
-  std::shared_ptr<engine::renderer::Font> font_;
+  engine::renderer::effects::LightRenderer2D light_renderer_;
+  engine::renderer::effects::PostProcessor post_processor_;
+  std::shared_ptr<engine::renderer::draw2d::Font> font_;
 
   std::size_t bloom_pass_ = 0;
   std::size_t vignette_pass_ = 0;
@@ -259,11 +261,11 @@ class LightingDemoApp : public engine::core::Application {
 }  // namespace
 
 int main(int argc, char** argv) {
-  engine::core::AppConfig config;
+  engine::app::AppConfig config;
   config.title = "Agentic Game Engine - 2D Lighting & Post-Processing";
   config.width = 960;
   config.height = 540;
-  config.max_frames = engine::core::Application::ParseMaxFrames(argc, argv);
+  config.max_frames = engine::app::Application::ParseMaxFrames(argc, argv);
 
   LightingDemoApp app(std::move(config));
   return app.Run();

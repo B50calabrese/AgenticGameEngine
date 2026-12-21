@@ -2,7 +2,7 @@
 #define DEMOS_GAMES_ACTION_ADVENTURE_RENDERER_H_
 
 #include "engine/engine.h"
-#include "engine/renderer/font.h"
+#include "engine/renderer/draw2d/font.h"
 
 #include <memory>
 
@@ -11,18 +11,18 @@
 namespace action_adventure {
 
 struct GameAssets {
-  std::shared_ptr<engine::renderer::Font> font;
-  std::shared_ptr<engine::renderer::Texture2D> hero_tex;
-  std::shared_ptr<engine::renderer::Texture2D> slime_tex;
-  std::shared_ptr<engine::renderer::Texture2D> brazier_tex;
-  std::shared_ptr<engine::renderer::Texture2D> crate_tex;
-  std::shared_ptr<engine::renderer::Texture2D> arrow_tex;
-  std::shared_ptr<engine::renderer::Texture2D> relic_tex;
-  std::shared_ptr<engine::renderer::Texture2D> sword_tex;
+  std::shared_ptr<engine::renderer::draw2d::Font> font;
+  std::shared_ptr<engine::renderer::hal::Texture2D> hero_tex;
+  std::shared_ptr<engine::renderer::hal::Texture2D> slime_tex;
+  std::shared_ptr<engine::renderer::hal::Texture2D> brazier_tex;
+  std::shared_ptr<engine::renderer::hal::Texture2D> crate_tex;
+  std::shared_ptr<engine::renderer::hal::Texture2D> arrow_tex;
+  std::shared_ptr<engine::renderer::hal::Texture2D> relic_tex;
+  std::shared_ptr<engine::renderer::hal::Texture2D> sword_tex;
 
-  engine::renderer::SpriteAnimation hero_anim{4, 8.0f};
-  engine::renderer::SpriteAnimation slime_anim{4, 6.0f};
-  engine::renderer::SpriteAnimation brazier_anim{2, 6.0f};
+  engine::renderer::sprites::SpriteAnimation hero_anim{4, 8.0f};
+  engine::renderer::sprites::SpriteAnimation slime_anim{4, 6.0f};
+  engine::renderer::sprites::SpriteAnimation brazier_anim{2, 6.0f};
 
   void Load();
   void UpdateAnimations(float dt);

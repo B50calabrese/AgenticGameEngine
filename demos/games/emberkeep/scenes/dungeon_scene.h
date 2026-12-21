@@ -6,9 +6,9 @@
 #include "engine/debug/debug_draw_2d.h"
 #include "engine/ecs/registry.h"
 #include "engine/math/astar_2d.h"
-#include "engine/renderer/material.h"
-#include "engine/renderer/primitive_renderer.h"
-#include "engine/renderer/texture.h"
+#include "engine/renderer/draw2d/material.h"
+#include "engine/renderer/draw2d/primitive_renderer.h"
+#include "engine/renderer/hal/texture.h"
 #include "engine/scripting/lua_state.h"
 
 #include <memory>
@@ -58,10 +58,10 @@ class DungeonScene : public engine::core::Scene {
   struct DrawEntry {
     engine::math::Vector2 pos;
     engine::math::Vector2 size;
-    std::shared_ptr<engine::renderer::Texture2D> tex;
-    engine::renderer::SpriteDrawParams params;
+    std::shared_ptr<engine::renderer::hal::Texture2D> tex;
+    engine::renderer::draw2d::SpriteDrawParams params;
     float y_sort = 0.0f;
-    std::shared_ptr<engine::renderer::Material2D> mat;
+    std::shared_ptr<engine::renderer::draw2d::Material2D> mat;
   };
 
   EmberkeepApp* app_ = nullptr;

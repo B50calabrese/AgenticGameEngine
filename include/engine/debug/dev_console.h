@@ -1,7 +1,7 @@
 #ifndef ENGINE_DEBUG_DEV_CONSOLE_H_
 #define ENGINE_DEBUG_DEV_CONSOLE_H_
 
-#include "engine/renderer/font.h"
+#include "engine/renderer/draw2d/font.h"
 
 #include <functional>
 #include <memory>
@@ -49,7 +49,7 @@ class DevConsole {
   }
 
   void Render(float viewport_width, float viewport_height,
-              const std::shared_ptr<engine::renderer::Font>& font) const;
+              const std::shared_ptr<engine::renderer::draw2d::Font>& font) const;
 
  private:
   struct CommandEntry {

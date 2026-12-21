@@ -195,7 +195,7 @@ end
 make tut-03
 ./build/demos/tut_03_lua_hierarchy_events --frames 10
 
-make editor
+make tut-03
 ./build/tools/age_runtime --scene demos/editor_samples/level1.scene --frames 10
 ```
 

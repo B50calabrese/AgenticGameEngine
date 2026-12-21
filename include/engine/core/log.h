@@ -12,6 +12,7 @@ enum class LogLevel { kTrace, kInfo, kWarn, kError, kFatal };
 class Log {
  public:
   static void Initialize();
+  static void Reset();
   static void SetLevel(LogLevel level);
   static LogLevel GetLevel();
 

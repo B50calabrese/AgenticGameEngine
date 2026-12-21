@@ -1,14 +1,13 @@
-#include "engine/renderer/lighting_2d.h"
+#include "engine/renderer/effects/lighting_2d.h"
 
-#include "engine/ecs/hierarchy.h"
-#include "engine/renderer/primitive_renderer.h"
-#include "engine/renderer/render_command.h"
-#include "engine/renderer/shader.h"
+#include "engine/renderer/draw2d/primitive_renderer.h"
+#include "engine/renderer/hal/render_command.h"
+#include "engine/renderer/hal/shader.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace engine::renderer {
+namespace engine::renderer::effects {
 
 namespace {
 
@@ -87,8 +86,9 @@ float EvaluateLightAttenuation(float distance, float radius, float falloff) {
   return std::pow(t, std::max(falloff, 0.01f));
 }
 
-Color EvaluateLightingAtPoint(const engine::math::Vector2& point, const Color& ambient,
-                              const std::vector<PointLight2D>& lights) {
+engine::renderer::draw2d::Color EvaluateLightingAtPoint(
+    const engine::math::Vector2& point, const engine::renderer::draw2d::Color& ambient,
+    const std::vector<PointLight2D>& lights) {
   float r = ambient.r;
   float g = ambient.g;
   float b = ambient.b;
@@ -107,54 +107,32 @@ Color EvaluateLightingAtPoint(const engine::math::Vector2& point, const Color& a
     b += light.color.b * contribution;
   }
 
-  return Color(std::clamp(r, 0.0f, 1.0f), std::clamp(g, 0.0f, 1.0f), std::clamp(b, 0.0f, 1.0f),
-               1.0f);
-}
-
-void CollectLights(engine::ecs::Registry& registry, std::vector<PointLight2D>* out_lights) {
-  if (!out_lights) {
-    return;
-  }
-  out_lights->clear();
-  registry.GetView<engine::ecs::Transform2DComponent, PointLight2DComponent>().Each(
-      [&](engine::ecs::EntityId eid, const engine::ecs::Transform2DComponent& tf,
-          const PointLight2DComponent& light) {
-        if (!light.enabled) {
-          return;
-        }
-        const auto* world_tf =
-            registry.TryGetComponent<engine::ecs::WorldTransform2DComponent>(eid);
-        const engine::math::Vector2 base_pos = world_tf ? world_tf->position : tf.position;
-        PointLight2D resolved;
-        resolved.position = base_pos + light.offset;
-        resolved.color = light.color;
-        resolved.radius = light.radius;
-        resolved.intensity = light.intensity;
-        resolved.falloff = light.falloff;
-        out_lights->push_back(resolved);
-      });
+  return engine::renderer::draw2d::Color(std::clamp(r, 0.0f, 1.0f), std::clamp(g, 0.0f, 1.0f),
+                                         std::clamp(b, 0.0f, 1.0f), 1.0f);
 }
 
 bool LightRenderer2D::Initialize(std::uint32_t width, std::uint32_t height) {
-  if (!RenderCommand::IsInitialized() || width == 0 || height == 0) {
+  if (!engine::renderer::hal::RenderCommand::IsInitialized() || width == 0 || height == 0) {
     return false;
   }
 
-  FramebufferSpecification spec;
+  engine::renderer::hal::FramebufferSpecification spec;
   spec.width = width;
   spec.height = height;
-  lightmap_fbo_ = Framebuffer::Create(spec);
+  lightmap_fbo_ = engine::renderer::hal::Framebuffer::Create(spec);
   if (!lightmap_fbo_ || !lightmap_fbo_->IsComplete()) {
     lightmap_fbo_.reset();
     return false;
   }
 
-  auto shader = Shader::Create("PointLight2D", kLightVertexShaderSrc, kLightFragmentShaderSrc);
+  auto shader = engine::renderer::hal::Shader::Create("PointLight2D", kLightVertexShaderSrc,
+                                                      kLightFragmentShaderSrc);
   if (!shader) {
     lightmap_fbo_.reset();
     return false;
   }
-  light_material_ = std::make_shared<Material2D>(std::move(shader), "PointLight2D");
+  light_material_ =
+      std::make_shared<engine::renderer::draw2d::Material2D>(std::move(shader), "PointLight2D");
   light_material_->SetFloat("u_Falloff", 2.0f);
   return true;
 }
@@ -174,11 +152,11 @@ void LightRenderer2D::Shutdown() {
   lightmap_fbo_.reset();
 }
 
-void LightRenderer2D::SetAmbientColor(const Color& color) {
+void LightRenderer2D::SetAmbientColor(const engine::renderer::draw2d::Color& color) {
   ambient_ = color;
 }
 
-const Color& LightRenderer2D::GetAmbientColor() const {
+const engine::renderer::draw2d::Color& LightRenderer2D::GetAmbientColor() const {
   return ambient_;
 }
 
@@ -189,12 +167,13 @@ void LightRenderer2D::RenderLightmap(const engine::math::Matrix4& view_projectio
   }
 
   lightmap_fbo_->Bind();
-  RenderCommand::SetClearColor(Color(ambient_.r, ambient_.g, ambient_.b, 1.0f));
-  RenderCommand::Clear();
+  engine::renderer::hal::RenderCommand::SetClearColor(
+      engine::renderer::draw2d::Color(ambient_.r, ambient_.g, ambient_.b, 1.0f));
+  engine::renderer::hal::RenderCommand::Clear();
 
-  RenderCommand::SetBlendMode(BlendMode::kAdditive);
-  PrimitiveRenderer::BeginBatch(view_projection);
-  PrimitiveRenderer::SetMaterial(light_material_);
+  engine::renderer::hal::RenderCommand::SetBlendMode(engine::renderer::hal::BlendMode::kAdditive);
+  engine::renderer::draw2d::PrimitiveRenderer::BeginBatch(view_projection);
+  engine::renderer::draw2d::PrimitiveRenderer::SetMaterial(light_material_);
 
   float current_falloff = light_material_->GetFloat("u_Falloff", 2.0f);
   for (const auto& light : lights) {
@@ -202,27 +181,23 @@ void LightRenderer2D::RenderLightmap(const engine::math::Matrix4& view_projectio
       continue;
     }
     if (std::abs(light.falloff - current_falloff) > 1e-4f) {
-      PrimitiveRenderer::EndBatch();
-      PrimitiveRenderer::BeginBatch(view_projection);
+      engine::renderer::draw2d::PrimitiveRenderer::EndBatch();
+      engine::renderer::draw2d::PrimitiveRenderer::BeginBatch(view_projection);
       light_material_->SetFloat("u_Falloff", light.falloff);
       current_falloff = light.falloff;
     }
-    const Color scaled(light.color.r * light.intensity, light.color.g * light.intensity,
-                       light.color.b * light.intensity, 1.0f);
-    PrimitiveRenderer::DrawQuad(light.position.x - light.radius, light.position.y - light.radius,
-                                light.radius * 2.0f, light.radius * 2.0f, scaled);
+    const engine::renderer::draw2d::Color scaled(light.color.r * light.intensity,
+                                                 light.color.g * light.intensity,
+                                                 light.color.b * light.intensity, 1.0f);
+    engine::renderer::draw2d::PrimitiveRenderer::DrawQuad(
+        light.position.x - light.radius, light.position.y - light.radius, light.radius * 2.0f,
+        light.radius * 2.0f, scaled);
   }
 
-  PrimitiveRenderer::EndBatch();
-  PrimitiveRenderer::ResetMaterial();
-  RenderCommand::SetBlendMode(BlendMode::kAlpha);
+  engine::renderer::draw2d::PrimitiveRenderer::EndBatch();
+  engine::renderer::draw2d::PrimitiveRenderer::ResetMaterial();
+  engine::renderer::hal::RenderCommand::SetBlendMode(engine::renderer::hal::BlendMode::kAlpha);
   lightmap_fbo_->Unbind();
-}
-
-void LightRenderer2D::RenderLightmap(const engine::math::Matrix4& view_projection,
-                                     engine::ecs::Registry& registry) {
-  CollectLights(registry, &scratch_lights_);
-  RenderLightmap(view_projection, scratch_lights_);
 }
 
 void LightRenderer2D::CompositeMultiply(float viewport_width, float viewport_height) const {
@@ -230,15 +205,16 @@ void LightRenderer2D::CompositeMultiply(float viewport_width, float viewport_hei
     return;
   }
 
-  RenderCommand::SetBlendMode(BlendMode::kMultiply);
-  PrimitiveRenderer::BeginBatch(viewport_width, viewport_height, false);
-  PrimitiveRenderer::DrawTexturedQuad({0.0f, 0.0f}, {viewport_width, viewport_height},
-                                      lightmap_fbo_->GetColorAttachmentTexture(), Color::White());
-  PrimitiveRenderer::EndBatch();
-  RenderCommand::SetBlendMode(BlendMode::kAlpha);
+  engine::renderer::hal::RenderCommand::SetBlendMode(engine::renderer::hal::BlendMode::kMultiply);
+  engine::renderer::draw2d::PrimitiveRenderer::BeginBatch(viewport_width, viewport_height, false);
+  engine::renderer::draw2d::PrimitiveRenderer::DrawTexturedQuad(
+      {0.0f, 0.0f}, {viewport_width, viewport_height}, lightmap_fbo_->GetColorAttachmentTexture(),
+      engine::renderer::draw2d::Color::White());
+  engine::renderer::draw2d::PrimitiveRenderer::EndBatch();
+  engine::renderer::hal::RenderCommand::SetBlendMode(engine::renderer::hal::BlendMode::kAlpha);
 }
 
-std::shared_ptr<Texture2D> LightRenderer2D::GetLightmapTexture() const {
+std::shared_ptr<engine::renderer::hal::Texture2D> LightRenderer2D::GetLightmapTexture() const {
   return lightmap_fbo_ ? lightmap_fbo_->GetColorAttachmentTexture() : nullptr;
 }
 
@@ -246,4 +222,4 @@ bool LightRenderer2D::IsInitialized() const {
   return lightmap_fbo_ != nullptr && lightmap_fbo_->IsComplete() && light_material_ != nullptr;
 }
 
-}  // namespace engine::renderer
+}  // namespace engine::renderer::effects

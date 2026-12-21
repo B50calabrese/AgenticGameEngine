@@ -53,7 +53,7 @@ Public headers live in `include/engine/ui/`:
 #include <engine/engine.h>
 
 // Inside Application::OnRender(float width, float height):
-engine::renderer::PrimitiveRenderer::BeginBatch(width, height);
+engine::renderer::draw2d::PrimitiveRenderer::BeginBatch(width, height);
 ui_.BeginFrame(height);
 
 const engine::ui::Rect viewport{0.0f, 0.0f, width, height};
@@ -63,8 +63,8 @@ const auto hud_panel = engine::ui::ComputeAnchoredRect(
 if (panel_tex_) {
   ui_.NineSlicePanel(hud_panel, panel_tex_, {12.0f, 12.0f, 12.0f, 12.0f});
 } else {
-  ui_.Panel(hud_panel, engine::renderer::Color(0.13f, 0.15f, 0.21f, 0.95f),
-            engine::renderer::Color(0.35f, 0.40f, 0.52f, 1.0f), 2.0f);
+  ui_.Panel(hud_panel, engine::renderer::draw2d::Color(0.13f, 0.15f, 0.21f, 0.95f),
+            engine::renderer::draw2d::Color(0.35f, 0.40f, 0.52f, 1.0f), 2.0f);
 }
 
 ui_.Label("Player HUD", {hud_panel.x + 16.0f, hud_panel.y + 224.0f}, font_);
@@ -82,7 +82,7 @@ if (ui_.Button("play", {hud_panel.x + 16.0f, hud_panel.y + 8.0f, 140.0f, 30.0f},
 }
 
 ui_.EndFrame();
-engine::renderer::PrimitiveRenderer::EndBatch();
+engine::renderer::draw2d::PrimitiveRenderer::EndBatch();
 ```
 
 ---
@@ -94,4 +94,9 @@ make tech-ui-physics
 ./build/demos/tech_ui_camera_physics --frames 10
 ```
 
-* **Related ADRs**: [ADR 0012 - Immediate-Mode UI & Debug Overlay](../adr/0012-immediate-mode-ui-and-debug-overlay.md), [ADR 0014 - Responsive UI, Physics Queries & Camera2D](../adr/0014-responsive-ui-physics-queries-and-camera2d.md)
+## v0.2.0 Notes
+
+* Prefer `engine::ui::ComputeAnchoredRect(...)` over the `[[deprecated]]` `AnchorRect(...)` alias (scheduled for removal in `0.3.0`).
+* Uses `engine::renderer::draw2d::{Color, Font}` and `engine::renderer::hal::Texture2D`.
+
+* **Related ADRs**: [ADR 0012 - Immediate-Mode UI & Debug Overlay](../adr/0012-immediate-mode-ui-and-debug-overlay.md), [ADR 0014 - Responsive UI, Physics Queries & Camera2D](../adr/0014-responsive-ui-physics-queries-and-camera2d.md), [ADR 0019 - Repo-Wide Package Layering, Versioning & Agent Governance](../adr/0019-repo-wide-package-layering-versioning-and-governance.md)

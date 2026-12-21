@@ -6,11 +6,11 @@
 
 #include "engine/core/assert.h"
 #include "engine/core/log.h"
-#include "engine/renderer/render_command.h"
+#include "engine/renderer/hal/render_command.h"
 
 #include <stb_image.h>
 
-namespace engine::renderer {
+namespace engine::renderer::hal {
 
 namespace {
 
@@ -223,4 +223,4 @@ void OpenGLTexture2D::Bind(std::uint32_t slot) const {
 #endif
 }
 
-}  // namespace engine::renderer
+}  // namespace engine::renderer::hal

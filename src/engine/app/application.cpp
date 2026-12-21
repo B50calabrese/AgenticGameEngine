@@ -1,11 +1,11 @@
-#include "engine/core/application.h"
+#include "engine/app/application.h"
 
+#include "engine/assets/asset_manager.h"
 #include "engine/audio/audio_engine.h"
-#include "engine/core/asset_manager.h"
 #include "engine/core/clock.h"
 #include "engine/input/input.h"
-#include "engine/renderer/primitive_renderer.h"
-#include "engine/renderer/render_command.h"
+#include "engine/renderer/draw2d/primitive_renderer.h"
+#include "engine/renderer/hal/render_command.h"
 
 #include <algorithm>
 #include <cmath>
@@ -13,7 +13,7 @@
 #include <iostream>
 #include <utility>
 
-namespace engine::core {
+namespace engine::app {
 
 Application::Application(AppConfig config) : config_(std::move(config)) {}
 
@@ -27,15 +27,15 @@ int Application::ParseMaxFrames(int argc, char** argv) {
   return max_frames;
 }
 
-SceneManager& Application::EnableSceneManager() {
+engine::core::SceneManager& Application::EnableSceneManager() {
   if (!owned_scene_manager_) {
-    owned_scene_manager_ = std::make_unique<SceneManager>();
+    owned_scene_manager_ = std::make_unique<engine::core::SceneManager>();
   }
   active_scene_manager_ = owned_scene_manager_.get();
   return *owned_scene_manager_;
 }
 
-void Application::AttachSceneManager(SceneManager* manager) {
+void Application::AttachSceneManager(engine::core::SceneManager* manager) {
   owned_scene_manager_.reset();
   active_scene_manager_ = manager;
 }
@@ -117,12 +117,12 @@ int Application::Run() {
   if (config_.enable_audio) {
     engine::audio::AudioEngine::Initialize();
   }
-  engine::renderer::PrimitiveRenderer::Initialize();
+  engine::renderer::draw2d::PrimitiveRenderer::Initialize();
   active_viewport_ =
       ComputeViewportRect(window_->GetWidth(), window_->GetHeight(), config_.virtual_width,
                           config_.virtual_height, config_.scale_mode);
-  engine::renderer::RenderCommand::SetViewport(active_viewport_.x, active_viewport_.y,
-                                               active_viewport_.width, active_viewport_.height);
+  engine::renderer::hal::RenderCommand::SetViewport(
+      active_viewport_.x, active_viewport_.y, active_viewport_.width, active_viewport_.height);
 
   fixed_accumulator_.fixed_dt = config_.fixed_dt;
   fixed_accumulator_.max_frame_dt = config_.max_frame_dt;
@@ -136,7 +136,7 @@ int Application::Run() {
 
   OnInit();
 
-  Clock clock;
+  engine::core::Clock clock;
   int frame = 0;
   while (!window_->ShouldClose()) {
     if (config_.max_frames >= 0 && frame >= config_.max_frames) {
@@ -152,7 +152,7 @@ int Application::Run() {
         scaled_raw_dt,
         [&](float step_dt) {
           if (active_scene_manager_ != nullptr && config_.auto_update_scene_manager) {
-            active_scene_manager_->FixedUpdate(Timestep(step_dt));
+            active_scene_manager_->FixedUpdate(engine::core::Timestep(step_dt));
           }
           OnFixedUpdate(step_dt);
         },
@@ -160,7 +160,7 @@ int Application::Run() {
 
     timers_.Update(frame_dt);
     if (active_scene_manager_ != nullptr && config_.auto_update_scene_manager) {
-      active_scene_manager_->Update(Timestep(frame_dt));
+      active_scene_manager_->Update(engine::core::Timestep(frame_dt));
     }
     OnUpdate(frame_dt);
 
@@ -175,22 +175,22 @@ int Application::Run() {
                         active_viewport_.width != win_w || active_viewport_.height != win_h);
 
     if (letterboxed) {
-      engine::renderer::RenderCommand::DisableScissor();
-      engine::renderer::RenderCommand::SetViewport(0, 0, win_w, win_h);
-      engine::renderer::RenderCommand::SetClearColor(config_.letterbox_color);
-      engine::renderer::RenderCommand::Clear();
-      engine::renderer::RenderCommand::SetViewport(active_viewport_.x, active_viewport_.y,
-                                                   active_viewport_.width, active_viewport_.height);
-      engine::renderer::RenderCommand::SetScissor(active_viewport_.x, active_viewport_.y,
-                                                  active_viewport_.width, active_viewport_.height);
-      engine::renderer::RenderCommand::SetClearColor(config_.clear_color);
-      engine::renderer::RenderCommand::Clear();
-      engine::renderer::RenderCommand::DisableScissor();
+      engine::renderer::hal::RenderCommand::DisableScissor();
+      engine::renderer::hal::RenderCommand::SetViewport(0, 0, win_w, win_h);
+      engine::renderer::hal::RenderCommand::SetClearColor(config_.letterbox_color);
+      engine::renderer::hal::RenderCommand::Clear();
+      engine::renderer::hal::RenderCommand::SetViewport(
+          active_viewport_.x, active_viewport_.y, active_viewport_.width, active_viewport_.height);
+      engine::renderer::hal::RenderCommand::SetScissor(
+          active_viewport_.x, active_viewport_.y, active_viewport_.width, active_viewport_.height);
+      engine::renderer::hal::RenderCommand::SetClearColor(config_.clear_color);
+      engine::renderer::hal::RenderCommand::Clear();
+      engine::renderer::hal::RenderCommand::DisableScissor();
     } else {
-      engine::renderer::RenderCommand::SetViewport(active_viewport_.x, active_viewport_.y,
-                                                   active_viewport_.width, active_viewport_.height);
-      engine::renderer::RenderCommand::SetClearColor(config_.clear_color);
-      engine::renderer::RenderCommand::Clear();
+      engine::renderer::hal::RenderCommand::SetViewport(
+          active_viewport_.x, active_viewport_.y, active_viewport_.width, active_viewport_.height);
+      engine::renderer::hal::RenderCommand::SetClearColor(config_.clear_color);
+      engine::renderer::hal::RenderCommand::Clear();
     }
 
     const float render_w =
@@ -214,8 +214,8 @@ int Application::Run() {
     owned_scene_manager_.reset();
   }
   active_scene_manager_ = nullptr;
-  engine::renderer::PrimitiveRenderer::Shutdown();
-  AssetManager::Clear();
+  engine::renderer::draw2d::PrimitiveRenderer::Shutdown();
+  engine::assets::AssetManager::Clear();
   if (config_.enable_audio) {
     engine::audio::AudioEngine::Shutdown();
   }
@@ -223,4 +223,4 @@ int Application::Run() {
   return 0;
 }
 
-}  // namespace engine::core
+}  // namespace engine::app

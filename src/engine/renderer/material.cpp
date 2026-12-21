@@ -1,41 +1,21 @@
-#include "engine/renderer/material.h"
+#include "engine/renderer/draw2d/material.h"
 
 #include "engine/core/log.h"
-#include "engine/renderer/render_command.h"
+#include "engine/renderer/hal/render_command.h"
+#include "engine/renderer/internal/batch_shaders.h"
 
 #include <filesystem>
 #include <fstream>
 #include <sstream>
 #include <utility>
 
-namespace engine::renderer {
+namespace engine::renderer::draw2d {
 
 namespace {
 
 constexpr int kMaterialTextureSlots = 16;
 
-const char* kBatchVertexShaderSrc = R"(
-#version 330 core
-layout(location = 0) in vec2 a_Position;
-layout(location = 1) in vec4 a_Color;
-layout(location = 2) in vec2 a_TexCoord;
-layout(location = 3) in float a_TexIndex;
-
-uniform mat4 u_ViewProjection;
-
-out vec4 v_Color;
-out vec2 v_TexCoord;
-out float v_TexIndex;
-out vec2 v_WorldPos;
-
-void main() {
-    v_Color = a_Color;
-    v_TexCoord = a_TexCoord;
-    v_TexIndex = a_TexIndex;
-    v_WorldPos = a_Position;
-    gl_Position = u_ViewProjection * vec4(a_Position, 0.0, 1.0);
-}
-)";
+using internal::kBatchVertexShaderSrc;
 
 const char* kTextureSampleHelper = R"(
 vec4 SampleBatchTexture(vec2 uv, float tex_idx) {
@@ -207,7 +187,7 @@ std::string ReadTextFile(const std::string& path) {
 
 }  // namespace
 
-Material2D::Material2D(std::shared_ptr<Shader> shader, std::string name)
+Material2D::Material2D(std::shared_ptr<engine::renderer::hal::Shader> shader, std::string name)
     : shader_(std::move(shader)), name_(std::move(name)) {}
 
 void Material2D::SetFloat(const std::string& name, float value) {
@@ -226,14 +206,16 @@ void Material2D::SetInt(const std::string& name, int value) {
   int_uniforms_[name] = value;
 }
 
-void Material2D::SetAuxTexture(std::uint32_t aux_slot, std::shared_ptr<Texture2D> texture) {
+void Material2D::SetAuxTexture(std::uint32_t aux_slot,
+                               std::shared_ptr<engine::renderer::hal::Texture2D> texture) {
   if (aux_slot >= kMaxAuxTextures) {
     return;
   }
   aux_textures_[aux_slot] = std::move(texture);
 }
 
-std::shared_ptr<Texture2D> Material2D::GetAuxTexture(std::uint32_t aux_slot) const {
+std::shared_ptr<engine::renderer::hal::Texture2D> Material2D::GetAuxTexture(
+    std::uint32_t aux_slot) const {
   if (aux_slot >= kMaxAuxTextures) {
     return nullptr;
   }
@@ -311,7 +293,7 @@ bool Material2D::ReloadIfModified() {
   if (frag_src.empty()) {
     return false;
   }
-  auto reloaded = Shader::Create(name_, kBatchVertexShaderSrc, frag_src);
+  auto reloaded = engine::renderer::hal::Shader::Create(name_, kBatchVertexShaderSrc, frag_src);
   if (!reloaded) {
     ENGINE_LOG_ERROR("[Material2D] Failed to reload shader: " + fragment_path_);
     return false;
@@ -355,9 +337,9 @@ std::shared_ptr<Material2D> Material2D::CreatePreset(MaterialPreset preset) {
   }
 
   const std::string frag = BuildPresetFragmentSource(preset);
-  std::shared_ptr<Shader> shader;
-  if (RenderCommand::IsInitialized()) {
-    shader = Shader::Create(name, kBatchVertexShaderSrc, frag);
+  std::shared_ptr<engine::renderer::hal::Shader> shader;
+  if (engine::renderer::hal::RenderCommand::IsInitialized()) {
+    shader = engine::renderer::hal::Shader::Create(name, kBatchVertexShaderSrc, frag);
   }
   auto mat = std::make_shared<Material2D>(std::move(shader), name);
 
@@ -415,9 +397,9 @@ std::shared_ptr<Material2D> Material2D::CreateFromFragmentFile(const std::string
     return nullptr;
   }
   const std::string mat_name = name.empty() ? fragment_path : name;
-  std::shared_ptr<Shader> shader;
-  if (RenderCommand::IsInitialized()) {
-    shader = Shader::Create(mat_name, kBatchVertexShaderSrc, frag_src);
+  std::shared_ptr<engine::renderer::hal::Shader> shader;
+  if (engine::renderer::hal::RenderCommand::IsInitialized()) {
+    shader = engine::renderer::hal::Shader::Create(mat_name, kBatchVertexShaderSrc, frag_src);
   }
   auto mat = std::make_shared<Material2D>(std::move(shader), mat_name);
   mat->fragment_path_ = fragment_path;
@@ -428,4 +410,4 @@ std::shared_ptr<Material2D> Material2D::CreateFromFragmentFile(const std::string
   return mat;
 }
 
-}  // namespace engine::renderer
+}  // namespace engine::renderer::draw2d

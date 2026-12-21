@@ -1,12 +1,12 @@
 # AgenticGameEngine Demos
 
-Demos are organized into **three tiers** in [CMakeLists.txt](CMakeLists.txt) and built into `./build/demos/` (with editor and runtime tools built separately into `./build/tools/` via [tools/CMakeLists.txt](../tools/CMakeLists.txt)). Every C++ demo supports `--frames N` for automated headless smoke testing (e.g. `./build/demos/tut_01_hello_app --frames 5`).
+Demos are organized into **three tiers** in [CMakeLists.txt](CMakeLists.txt) and built into `./build/demos/` (with the standalone runtime built separately into `./build/tools/` via [tools/CMakeLists.txt](../tools/CMakeLists.txt)). Every C++ demo supports `--frames N` for automated headless smoke testing (e.g. `./build/demos/tut_01_hello_app --frames 5`).
 
 ---
 
 ## 1. Quick Tech Demos (`demos/tech/`)
 
-Focused, interactive sandboxes demonstrating specific high-impact engine subsystems. All subclass `engine::core::Application`.
+Focused, interactive sandboxes demonstrating specific high-impact engine subsystems. All subclass `engine::app::Application`.
 
 | Target | `Makefile` | Source | Features Showcased |
 | :--- | :--- | :--- | :--- |
@@ -30,6 +30,10 @@ Progressive multi-system examples showing how to structure real engine applicati
 | `tut_02_ecs_physics_camera` | `make tut-02` | [02: ECS, Physics2D & Camera2D](../docs/tutorials/02_ecs_physics_camera.md) | `Registry`, `StepPhysics2D` layers/masks, trigger `EntityEvents`, `Camera2D` follow/shake, `StatsOverlay` |
 | `tut_03_lua_hierarchy_events` | `make tut-03` | [03: Hierarchy, Lua `_ENV` & EntityEvents](../docs/tutorials/03_lua_hierarchy_events.md) | `Hierarchy` trees, `TransformHierarchySystem`, Lua 5.4 `_ENV`, `EmitUp`/`EmitDown`, cascade destroy |
 | `tut_04_tilemap_and_lighting` | `make tut-04` | [04: Tilemap, Greedy Colliders & 2D Lighting](../docs/tutorials/04_tilemap_and_lighting.md) | `TilemapComponent`, `TilemapSystem::BakeMergedColliders`, `StepPhysics2D`, `LightRenderer2D` |
+| `tut_05_virtual_res_and_ui` | `make tut-05` | [05: Virtual Resolution & `UIContext`](../docs/tutorials/05_virtual_res_and_ui.md) | `ScaleMode::kFitAspect`, `GetVirtualMousePosition()`, `UIContext`, `ComputeAnchoredRect`, widgets & focus nav |
+| `tut_06_composite_sprites_audio` | `make tut-06` | [06: `CompositeSprite` & Spatial `AudioEngine`](../docs/tutorials/06_composite_sprites_audio.md) | ECS-agnostic `CompositeSprite`, `RigRegistry`, `VisualCatalog`, `AudioEngine::SetListenerPosition` / `ComputeSpatialAudioParams` |
+| `tut_07_astar_and_serialization` | `make tut-07` | [07: `AStarGrid2D` & `SceneSerializer`](../docs/tutorials/07_astar_and_serialization.md) | `BuildAStarGridFromTilemap`, `AStarGrid2D::FindPath`, `SaveState`, `ecs::SceneSerializer` round-trip |
+| `tut_08_debug_draw_and_console` | `make tut-08` | [08: `DebugDraw2D` & `DevConsole`](../docs/tutorials/08_debug_draw_and_console.md) | `DebugDraw2D`, `Raycast2D` (const-safe), `DevConsole::RegisterCommand`, `StatsOverlay` |
 
 ---
 
@@ -48,7 +52,7 @@ Full playable games showcasing the engine end-to-end from title/gameplay to win/
 ## 4. Shared Assets & Authoring Tools
 
 * `demos/assets/`: Shared sprite sheets (`hero_run.png`, `enemy_run.png`), world atlas/surface textures (`world_atlas.png`, `water_tile.jpeg`, `macro_noise.jpeg`, `canopy_shadow.jpeg`, `glow.png`), and `demos/common/demo_assets.h`.
-* `demos/editor_samples/`: Sample `.scene` and `.lua` files for testing the editor (`make editor`) and `age_runtime`.
+* `demos/editor_samples/`: Sample `.scene` and `.lua` files for testing `age_runtime`.
 * `tools/age_cli/` (`python3 tools/age_cli/age_tool.py`, `make age-tool-test`): offline CLI for sprite atlas conversion, tilemap/collider inspection, Lua script scaffolding, and `.age`/`.scene` validation ([tools/age_cli/README.md](../tools/age_cli/README.md)).
 * `tools/sprite_pipeline/` (`python3 tools/sprite_pipeline/sprite_pack.py`, `make sprite-pipeline-test`): Python 3 + Pillow CLI for composite rig scaffolding (`init-rig`), messy-sheet normalization (`preview`/`normalize`), socket extraction (`pack`), one-command `equip`, and declarative `sprite_pack.json` builds ([tools/sprite_pipeline/README.md](../tools/sprite_pipeline/README.md)).
-* `tools/editor/` (`make editor`, `./build/tools/editor`) and `tools/runtime/` (`./build/tools/age_runtime`).
+* `tools/runtime/` (`./build/tools/age_runtime`) — standalone `.age` / `.scene` runtime.

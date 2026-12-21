@@ -1,6 +1,6 @@
-#include "engine/renderer/tileset.h"
+#include "engine/renderer/tilemap/tileset.h"
 
-namespace engine::renderer {
+namespace engine::renderer::tilemap {
 
 int Tileset::GetTileCount() const {
   if (columns <= 0 || rows <= 0) {
@@ -124,7 +124,7 @@ bool Tileset::IsSolid(int tile_id) const {
   return meta != nullptr && (meta->solid || (meta->flags & TileFlagBits::kSolid) != 0u);
 }
 
-bool Tileset::GetTileColor(int tile_id, Color* out_color) const {
+bool Tileset::GetTileColor(int tile_id, engine::renderer::draw2d::Color* out_color) const {
   const TileMetadata* meta = TryGetMetadata(tile_id);
   if (meta == nullptr || !meta->has_color) {
     return false;
@@ -160,4 +160,4 @@ int Tileset::ResolveAutotile(int base_tile, std::uint8_t cardinal_mask) const {
   return base_tile;
 }
 
-}  // namespace engine::renderer
+}  // namespace engine::renderer::tilemap

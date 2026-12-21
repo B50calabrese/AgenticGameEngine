@@ -49,21 +49,21 @@ target_link_libraries(SuperSpaceShooter
 
 ---
 
-## 3. Minimal Game Loop Example (`engine::core::Application`)
+## 3. Minimal Game Loop Example (`engine::app::Application`)
 
-Subclass `engine::core::Application` for automatic window creation, OpenGL context setup, input edge-tracking (`Input::Update()`), frame delta timing, and deterministic teardown:
+Subclass `engine::app::Application` for automatic window creation, OpenGL context setup, input edge-tracking (`Input::Update()`), frame delta timing, and deterministic teardown:
 
 ```cpp
 #include <engine/engine.h>
 
-class ShooterApp : public engine::core::Application {
+class ShooterApp : public engine::app::Application {
  public:
-  explicit ShooterApp(engine::core::AppConfig config)
-      : engine::core::Application(std::move(config)) {}
+  explicit ShooterApp(engine::app::AppConfig config)
+      : engine::app::Application(std::move(config)) {}
 
  protected:
   void OnInit() override {
-    engine::core::AssetManager::SetAssetRoot("assets");
+    engine::assets::AssetManager::SetAssetRoot("assets");
     ENGINE_LOG_INFO("SuperSpaceShooter started on Engine " + engine::GetVersionString());
   }
 
@@ -78,10 +78,10 @@ class ShooterApp : public engine::core::Application {
   }
 
   void OnRender(float width, float height) override {
-    engine::renderer::PrimitiveRenderer::BeginBatch(width, height);
-    engine::renderer::PrimitiveRenderer::DrawQuad(
-        player_pos_, {48.0f, 48.0f}, engine::renderer::Color::Cyan());
-    engine::renderer::PrimitiveRenderer::EndBatch();
+    engine::renderer::draw2d::PrimitiveRenderer::BeginBatch(width, height);
+    engine::renderer::draw2d::PrimitiveRenderer::DrawQuad(
+        player_pos_, {48.0f, 48.0f}, engine::renderer::draw2d::Color::Cyan());
+    engine::renderer::draw2d::PrimitiveRenderer::EndBatch();
   }
 
  private:
@@ -89,12 +89,12 @@ class ShooterApp : public engine::core::Application {
 };
 
 int main(int argc, char** argv) {
-  engine::core::AppConfig config;
+  engine::app::AppConfig config;
   config.title = "SuperSpaceShooter";
   config.width = 960;
   config.height = 540;
   config.enable_audio = true;  // Initializes AudioEngine automatically
-  config.max_frames = engine::core::Application::ParseMaxFrames(argc, argv);
+  config.max_frames = engine::app::Application::ParseMaxFrames(argc, argv);
 
   ShooterApp app(std::move(config));
   return app.Run();
@@ -109,16 +109,16 @@ int main(int argc, char** argv) {
    Always include public headers using the namespaced prefix:
    ```cpp
    #include <engine/engine.h>
-   #include <engine/core/application.h>
-   #include <engine/core/asset_manager.h>
+   #include <engine/app/application.h>
+   #include <engine/assets/asset_manager.h>
    ```
 2. **Configure Asset Root Once**:
-   Call `engine::core::AssetManager::SetAssetRoot("assets")` in `OnInit()`. `AssetManager::GetTexture()`, `AssetManager::GetFont()`, and `AssetManager::ResolvePath()` will resolve relative paths cleanly across working directories without custom path-resolution helpers.
+   Call `engine::assets::AssetManager::SetAssetRoot("assets")` in `OnInit()`. `AssetManager::GetTexture()`, `AssetManager::GetFont()`, and `AssetManager::ResolvePath()` will resolve relative paths cleanly across working directories without custom path-resolution helpers.
 3. **Bottom-Left Screen & UI Coordinates**:
    `PrimitiveRenderer`, `UIContext`, and `Camera2DSystem::ScreenToWorld` all share a bottom-left origin `(0, 0)`. Always call `engine::input::Input::GetMousePositionBottomLeft(viewport_height)` instead of manually flipping `Y`.
 4. **ECS Entities & Scene Persistence**:
    - Use `engine::ecs::kNullEntity` (`engine::ecs::EntityId`) for null entity handles.
-   - Use `engine::serialization::SceneSerializer::Save()` and `SceneSerializer::Load()` for `.scene` persistence, and `std::filesystem::temp_directory_path()` for temporary test files.
+   - Use `engine::ecs::SceneSerializer::Save()` and `SceneSerializer::Load()` for `.scene` persistence, and `std::filesystem::temp_directory_path()` for temporary test files.
 5. **Never Touch Engine Internals**:
    Do not include headers from `src/engine/`. If you need functionality not yet exposed, submit an issue or feature request to add a clean public interface under `include/engine/`.
 6. **Updating the Engine**:

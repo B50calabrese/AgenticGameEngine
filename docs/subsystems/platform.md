@@ -6,7 +6,7 @@ The **Platform Subsystem** abstracts operating system facilities, display window
 * **Public Headers**: `include/engine/platform/window.h`
 * **Internal Source**: `src/engine/platform/`
 * **Tests**: `tests/window_test.cpp`
-* **Demos**: `demos/tutorials/01_hello_app/main.cpp` (`make tut-01`); raw `Window::Create` example in `tools/editor/` (`make editor`)
+* **Demos**: `demos/tutorials/01_hello_app/main.cpp` (`make tut-01`); raw `Window::Create` used internally by `engine::app::Application` (`src/engine/app/application.cpp`)
 
 ---
 
@@ -16,7 +16,7 @@ In keeping with our consumer-first and cross-platform architecture:
 * The core engine and downstream games interact strictly with the abstract `engine::platform::Window` interface.
 * Low-level window handles (`GLFWwindow*`) and backend-specific calls (`glfwPollEvents()`, `glfwSwapBuffers()`) are completely encapsulated within `GlfwWindow` in `src/engine/platform/`.
 * Allows seamless support for alternative windowing backends (e.g., SDL2, Win32, Wayland native, or Headless mock) without breaking downstream game logic.
-* **Recommended Entrypoint**: For standard games and demos, prefer subclassing [`engine::core::Application`](core.md), which wraps `Window::Create()`, `PrimitiveRenderer`, `Input::Update()`, and shutdown automatically. Use `Window::Create()` directly only when building custom event loops or tools such as the Dear ImGui editor.
+* **Recommended Entrypoint**: For standard games and demos, prefer subclassing [`engine::app::Application`](core.md), which wraps `Window::Create()`, `PrimitiveRenderer`, `Input::Update()`, and shutdown automatically. Use `Window::Create()` directly only when building custom event loops or tools such as the Dear ImGui editor.
 
 ---
 

@@ -6,7 +6,7 @@
 
 #include "engine/core/assert.h"
 
-namespace engine::renderer {
+namespace engine::renderer::hal {
 
 #if defined(ENGINE_ENABLE_OPENGL) || defined(ENGINE_ENABLE_GLFW)
 static GLenum ShaderDataTypeToOpenGLBaseType(ShaderDataType type) {
@@ -93,4 +93,4 @@ void OpenGLVertexArray::SetIndexBuffer(const std::shared_ptr<IndexBuffer>& index
   index_buffer_ = index_buffer;
 }
 
-}  // namespace engine::renderer
+}  // namespace engine::renderer::hal

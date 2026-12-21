@@ -1,12 +1,12 @@
 #ifndef ENGINE_RENDERER_OPENGL_FRAMEBUFFER_H_
 #define ENGINE_RENDERER_OPENGL_FRAMEBUFFER_H_
 
-#include "engine/renderer/framebuffer.h"
+#include "engine/renderer/hal/framebuffer.h"
 
 #include <cstdint>
 #include <memory>
 
-namespace engine::renderer {
+namespace engine::renderer::hal {
 
 class OpenGLFramebuffer : public Framebuffer {
  public:
@@ -45,6 +45,6 @@ class OpenGLFramebuffer : public Framebuffer {
   std::shared_ptr<Texture2D> color_texture_view_;
 };
 
-}  // namespace engine::renderer
+}  // namespace engine::renderer::hal
 
 #endif  // ENGINE_RENDERER_OPENGL_FRAMEBUFFER_H_

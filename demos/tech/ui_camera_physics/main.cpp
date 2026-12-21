@@ -1,5 +1,5 @@
 #include "engine/engine.h"
-#include "engine/renderer/font.h"
+#include "engine/renderer/draw2d/font.h"
 
 #include <algorithm>
 #include <cmath>
@@ -18,14 +18,14 @@ constexpr std::uint32_t kLayerGhost = 0x02u;
 constexpr std::uint32_t kLayerTrigger = 0x04u;
 constexpr std::uint32_t kLayerPickup = 0x08u;
 
-class Milestone13App : public engine::core::Application {
+class Milestone13App : public engine::app::Application {
  public:
-  explicit Milestone13App(engine::core::AppConfig config)
-      : engine::core::Application(std::move(config)) {}
+  explicit Milestone13App(engine::app::AppConfig config)
+      : engine::app::Application(std::move(config)) {}
 
  protected:
   void OnInit() override {
-    font_ = engine::core::AssetManager::GetFont("thirdparty/fonts/Quicksand-Regular.ttf", 16);
+    font_ = engine::assets::AssetManager::GetFont("thirdparty/fonts/Quicksand-Regular.ttf", 16);
     nine_slice_tex_ = demo_assets::CreateNineSliceFrameTexture();
 
     using engine::input::Input;
@@ -73,7 +73,7 @@ class Milestone13App : public engine::core::Application {
     add_box("Crystal3", 1220.0f, 650.0f, 24.0f, 24.0f, true, kLayerPickup, 0u);
 
     cam_entity_ = registry_.CreateEntity();
-    auto& cam = registry_.AddComponent<engine::renderer::Camera2DComponent>(cam_entity_);
+    auto& cam = registry_.AddComponent<engine::ecs::Camera2DComponent>(cam_entity_);
     cam.position = {420.0f, 480.0f};
     cam.viewport_width = static_cast<float>(GetWindow()->GetWidth());
     cam.viewport_height = static_cast<float>(GetWindow()->GetHeight());
@@ -108,7 +108,7 @@ class Milestone13App : public engine::core::Application {
       ui_.ActivateFocused();
     }
 
-    auto& cam = registry_.GetComponent<engine::renderer::Camera2DComponent>(cam_entity_);
+    auto& cam = registry_.GetComponent<engine::ecs::Camera2DComponent>(cam_entity_);
     cam.viewport_width = static_cast<float>(GetWindow()->GetWidth());
     cam.viewport_height = static_cast<float>(GetWindow()->GetHeight());
     if (Input::IsActionJustPressed("shake")) {
@@ -136,7 +136,7 @@ class Milestone13App : public engine::core::Application {
     pcol.mask = kLayerSolid | kLayerTrigger | kLayerPickup | (pass_ghost_wall_ ? 0u : kLayerGhost);
 
     engine::physics::StepPhysics2D(registry_, dt);
-    engine::renderer::Camera2DSystem::Update(registry_, dt);
+    engine::ecs::Camera2DSystem::Update(registry_, dt);
 
     if (in_heal_zone_) {
       hero_hp_ = std::min(1.0f, hero_hp_ + 0.25f * dt);
@@ -145,11 +145,11 @@ class Milestone13App : public engine::core::Application {
   }
 
   void OnRender(float w, float h) override {
-    auto& cam = registry_.GetComponent<engine::renderer::Camera2DComponent>(cam_entity_);
+    auto& cam = registry_.GetComponent<engine::ecs::Camera2DComponent>(cam_entity_);
     const auto& ptf = registry_.GetComponent<engine::ecs::Transform2DComponent>(player_);
     const engine::math::Vector2 player_center(ptf.position.x + 18.0f, ptf.position.y + 18.0f);
     const auto screen_mouse = engine::input::Input::GetMousePositionBottomLeft(h);
-    const auto world_mouse = engine::renderer::Camera2DSystem::ScreenToWorld(cam, screen_mouse);
+    const auto world_mouse = engine::ecs::Camera2DSystem::ScreenToWorld(cam, screen_mouse);
     const engine::math::Vector2 ray_dir(world_mouse.x - player_center.x,
                                         world_mouse.y - player_center.y);
     const auto ray_hit = engine::physics::Raycast2D(registry_, player_center, ray_dir, 420.0f,
@@ -158,17 +158,19 @@ class Milestone13App : public engine::core::Application {
         engine::physics::OverlapCircle(registry_, player_center, 130.0f, kLayerPickup);
 
     // Pass 1: World space
-    engine::renderer::PrimitiveRenderer::ResetStats();
-    engine::renderer::PrimitiveRenderer::BeginBatch(
-        engine::renderer::Camera2DSystem::GetViewProjection(cam));
+    engine::renderer::draw2d::PrimitiveRenderer::ResetStats();
+    engine::renderer::draw2d::PrimitiveRenderer::BeginBatch(
+        engine::ecs::Camera2DSystem::GetViewProjection(cam));
 
     for (float gx = 0.0f; gx <= 1600.0f; gx += 100.0f) {
-      engine::renderer::PrimitiveRenderer::DrawLine(
-          {gx, 0.0f}, {gx, 1000.0f}, engine::renderer::Color(0.14f, 0.17f, 0.24f, 0.6f), 1.0f);
+      engine::renderer::draw2d::PrimitiveRenderer::DrawLine(
+          {gx, 0.0f}, {gx, 1000.0f}, engine::renderer::draw2d::Color(0.14f, 0.17f, 0.24f, 0.6f),
+          1.0f);
     }
     for (float gy = 0.0f; gy <= 1000.0f; gy += 100.0f) {
-      engine::renderer::PrimitiveRenderer::DrawLine(
-          {0.0f, gy}, {1600.0f, gy}, engine::renderer::Color(0.14f, 0.17f, 0.24f, 0.6f), 1.0f);
+      engine::renderer::draw2d::PrimitiveRenderer::DrawLine(
+          {0.0f, gy}, {1600.0f, gy}, engine::renderer::draw2d::Color(0.14f, 0.17f, 0.24f, 0.6f),
+          1.0f);
     }
 
     registry_.GetView<engine::ecs::Transform2DComponent, engine::ecs::BoxCollider2DComponent>()
@@ -176,25 +178,25 @@ class Milestone13App : public engine::core::Application {
                   const engine::ecs::BoxCollider2DComponent& bc) {
           if (eid == player_)
             return;
-          engine::renderer::Color col(0.28f, 0.34f, 0.45f, 1.0f);
+          engine::renderer::draw2d::Color col(0.28f, 0.34f, 0.45f, 1.0f);
           if (bc.layer == kLayerGhost) {
-            col = pass_ghost_wall_ ? engine::renderer::Color(0.45f, 0.35f, 0.85f, 0.38f)
-                                   : engine::renderer::Color(0.65f, 0.30f, 0.95f, 0.92f);
+            col = pass_ghost_wall_ ? engine::renderer::draw2d::Color(0.45f, 0.35f, 0.85f, 0.38f)
+                                   : engine::renderer::draw2d::Color(0.65f, 0.30f, 0.95f, 0.92f);
           } else if (bc.layer == kLayerTrigger) {
-            col = in_heal_zone_ ? engine::renderer::Color(0.20f, 0.85f, 0.45f, 0.42f)
-                                : engine::renderer::Color(0.20f, 0.65f, 0.40f, 0.22f);
+            col = in_heal_zone_ ? engine::renderer::draw2d::Color(0.20f, 0.85f, 0.45f, 0.42f)
+                                : engine::renderer::draw2d::Color(0.20f, 0.65f, 0.40f, 0.22f);
           } else if (bc.layer == kLayerPickup) {
             const bool detected = std::find(nearby_pickups.begin(), nearby_pickups.end(), eid) !=
                                   nearby_pickups.end();
-            col = detected ? engine::renderer::Color(1.0f, 0.92f, 0.25f, 1.0f)
-                           : engine::renderer::Color(0.25f, 0.65f, 0.85f, 0.85f);
+            col = detected ? engine::renderer::draw2d::Color(1.0f, 0.92f, 0.25f, 1.0f)
+                           : engine::renderer::draw2d::Color(0.25f, 0.65f, 0.85f, 0.85f);
           }
-          engine::renderer::PrimitiveRenderer::DrawQuad(
+          engine::renderer::draw2d::PrimitiveRenderer::DrawQuad(
               tf.position.x + bc.offset.x, tf.position.y + bc.offset.y, bc.size.x, bc.size.y, col);
         });
 
-    engine::renderer::PrimitiveRenderer::DrawCircle(
-        player_center, 130.0f, engine::renderer::Color(0.25f, 0.85f, 1.0f, 0.10f));
+    engine::renderer::draw2d::PrimitiveRenderer::DrawCircle(
+        player_center, 130.0f, engine::renderer::draw2d::Color(0.25f, 0.85f, 1.0f, 0.10f));
 
     const float rlen = std::sqrt(ray_dir.x * ray_dir.x + ray_dir.y * ray_dir.y);
     const engine::math::Vector2 ray_end =
@@ -203,47 +205,47 @@ class Milestone13App : public engine::core::Application {
             : (rlen > 1e-4f ? engine::math::Vector2(player_center.x + (ray_dir.x / rlen) * 420.0f,
                                                     player_center.y + (ray_dir.y / rlen) * 420.0f)
                             : player_center);
-    engine::renderer::PrimitiveRenderer::DrawLine(
+    engine::renderer::draw2d::PrimitiveRenderer::DrawLine(
         player_center, ray_end,
-        ray_hit.hit ? engine::renderer::Color(1.0f, 0.30f, 0.25f, 0.95f)
-                    : engine::renderer::Color(0.35f, 0.90f, 1.0f, 0.7f),
+        ray_hit.hit ? engine::renderer::draw2d::Color(1.0f, 0.30f, 0.25f, 0.95f)
+                    : engine::renderer::draw2d::Color(0.35f, 0.90f, 1.0f, 0.7f),
         2.5f);
     if (ray_hit.hit) {
-      engine::renderer::PrimitiveRenderer::DrawCircle(
-          ray_hit.point, 6.0f, engine::renderer::Color(1.0f, 0.9f, 0.2f, 1.0f));
-      engine::renderer::PrimitiveRenderer::DrawLine(
+      engine::renderer::draw2d::PrimitiveRenderer::DrawCircle(
+          ray_hit.point, 6.0f, engine::renderer::draw2d::Color(1.0f, 0.9f, 0.2f, 1.0f));
+      engine::renderer::draw2d::PrimitiveRenderer::DrawLine(
           ray_hit.point,
           {ray_hit.point.x + ray_hit.normal.x * 24.0f, ray_hit.point.y + ray_hit.normal.y * 24.0f},
-          engine::renderer::Color(0.2f, 1.0f, 0.4f, 1.0f), 2.5f);
+          engine::renderer::draw2d::Color(0.2f, 1.0f, 0.4f, 1.0f), 2.5f);
     }
 
-    engine::renderer::PrimitiveRenderer::DrawQuad(
+    engine::renderer::draw2d::PrimitiveRenderer::DrawQuad(
         ptf.position.x, ptf.position.y, 36.0f, 36.0f,
-        engine::renderer::Color(0.20f, 0.88f, 0.98f, 1.0f));
-    engine::renderer::PrimitiveRenderer::DrawRectOutline(
+        engine::renderer::draw2d::Color(0.20f, 0.88f, 0.98f, 1.0f));
+    engine::renderer::draw2d::PrimitiveRenderer::DrawRectOutline(
         cam.position.x - cam.deadzone.x, cam.position.y - cam.deadzone.y, cam.deadzone.x * 2.0f,
-        cam.deadzone.y * 2.0f, engine::renderer::Color(1.0f, 0.85f, 0.25f, 0.35f), 1.5f);
-    engine::renderer::PrimitiveRenderer::EndBatch();
+        cam.deadzone.y * 2.0f, engine::renderer::draw2d::Color(1.0f, 0.85f, 0.25f, 0.35f), 1.5f);
+    engine::renderer::draw2d::PrimitiveRenderer::EndBatch();
 
     // Pass 2: Screen-space Anchored UI
-    engine::renderer::PrimitiveRenderer::BeginBatch(w, h);
+    engine::renderer::draw2d::PrimitiveRenderer::BeginBatch(w, h);
     ui_.BeginFrame(h);
 
     const engine::ui::Rect viewport{0.0f, 0.0f, w, h};
-    const auto top_left = engine::ui::AnchorRect(viewport, engine::ui::Anchor::TopLeft,
-                                                 {310.0f, 138.0f}, {0, 0}, 14.0f);
+    const auto top_left = engine::ui::ComputeAnchoredRect(viewport, engine::ui::Anchor::TopLeft,
+                                                          {310.0f, 138.0f}, {0, 0}, 14.0f);
     ui_.NineSlicePanel(top_left, nine_slice_tex_, {6, 6, 6, 6});
     ui_.Label(player_name_ + "  (M13 UI/Physics/Camera)", {top_left.x + 14.0f, top_left.y + 108.0f},
-              font_, engine::renderer::Color(0.35f, 0.92f, 1.0f, 1.0f));
+              font_, engine::renderer::draw2d::Color(0.35f, 0.92f, 1.0f, 1.0f));
     ui_.ProgressBar({top_left.x + 14.0f, top_left.y + 76.0f, 280.0f, 20.0f}, hero_hp_);
     ui_.Label("OverlapCircle Pickups: " + std::to_string(nearby_pickups.size()) +
                   " | Ray: " + (ray_hit.hit ? "HIT" : "MISS"),
               {top_left.x + 14.0f, top_left.y + 44.0f}, font_);
     ui_.Label("[SPACE] Shake | [TAB/ENTER] UI Focus", {top_left.x + 14.0f, top_left.y + 16.0f},
-              font_, engine::renderer::Color(1.0f, 0.82f, 0.35f, 1.0f));
+              font_, engine::renderer::draw2d::Color(1.0f, 0.82f, 0.35f, 1.0f));
 
-    const auto top_right = engine::ui::AnchorRect(viewport, engine::ui::Anchor::TopRight,
-                                                  {270.0f, 176.0f}, {0, 0}, 14.0f);
+    const auto top_right = engine::ui::ComputeAnchoredRect(viewport, engine::ui::Anchor::TopRight,
+                                                           {270.0f, 176.0f}, {0, 0}, 14.0f);
     ui_.NineSlicePanel(top_right, nine_slice_tex_, {6, 6, 6, 6});
     ui_.Slider("zoom_slider", {top_right.x + 14.0f, top_right.y + 132.0f, 242.0f, 26.0f}, &cam.zoom,
                0.6f, 2.0f, "Zoom", font_);
@@ -256,8 +258,8 @@ class Milestone13App : public engine::core::Application {
       cam.AddTrauma(0.9f);
     }
 
-    const auto bottom_bar = engine::ui::AnchorRect(viewport, engine::ui::Anchor::BottomCenter,
-                                                   {560.0f, 92.0f}, {0, 0}, 12.0f);
+    const auto bottom_bar = engine::ui::ComputeAnchoredRect(
+        viewport, engine::ui::Anchor::BottomCenter, {560.0f, 92.0f}, {0, 0}, 12.0f);
     ui_.NineSlicePanel(bottom_bar, nine_slice_tex_, {6, 6, 6, 6});
     float ly = bottom_bar.y + 68.0f;
     for (auto it = event_log_.rbegin(); it != event_log_.rend(); ++it) {
@@ -266,7 +268,7 @@ class Milestone13App : public engine::core::Application {
     }
 
     ui_.EndFrame();
-    engine::renderer::PrimitiveRenderer::EndBatch();
+    engine::renderer::draw2d::PrimitiveRenderer::EndBatch();
   }
 
   void OnShutdown() override {
@@ -287,8 +289,8 @@ class Milestone13App : public engine::core::Application {
   engine::ecs::Registry registry_;
   engine::ecs::EntityId player_ = engine::ecs::kNullEntity;
   engine::ecs::EntityId cam_entity_ = engine::ecs::kNullEntity;
-  std::shared_ptr<engine::renderer::Font> font_;
-  std::shared_ptr<engine::renderer::Texture2D> nine_slice_tex_;
+  std::shared_ptr<engine::renderer::draw2d::Font> font_;
+  std::shared_ptr<engine::renderer::hal::Texture2D> nine_slice_tex_;
   engine::ui::UIContext ui_;
   std::deque<std::string> event_log_;
   float hero_hp_ = 0.65f;
@@ -301,11 +303,11 @@ class Milestone13App : public engine::core::Application {
 }  // namespace
 
 int main(int argc, char** argv) {
-  engine::core::AppConfig cfg;
+  engine::app::AppConfig cfg;
   cfg.title = "Agentic Game Engine - Milestone 13 UI, Physics & Camera2D Demo";
   cfg.width = 1024;
   cfg.height = 640;
-  cfg.max_frames = engine::core::Application::ParseMaxFrames(argc, argv);
+  cfg.max_frames = engine::app::Application::ParseMaxFrames(argc, argv);
   Milestone13App app(cfg);
   return app.Run();
 }

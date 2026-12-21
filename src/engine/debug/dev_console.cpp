@@ -2,8 +2,8 @@
 
 #include "engine/input/input.h"
 #include "engine/input/key_codes.h"
-#include "engine/renderer/color.h"
-#include "engine/renderer/primitive_renderer.h"
+#include "engine/renderer/draw2d/color.h"
+#include "engine/renderer/draw2d/primitive_renderer.h"
 
 #include <algorithm>
 #include <sstream>
@@ -109,29 +109,30 @@ void DevConsole::Update() {
 }
 
 void DevConsole::Render(float viewport_width, float viewport_height,
-                        const std::shared_ptr<engine::renderer::Font>& font) const {
+                        const std::shared_ptr<engine::renderer::draw2d::Font>& font) const {
   if (!is_open_) {
     return;
   }
 
   const float bar_height = 180.0f;
   const float y = viewport_height - bar_height;
-  engine::renderer::PrimitiveRenderer::DrawQuad(
-      0.0f, y, viewport_width, bar_height, engine::renderer::Color(0.05f, 0.06f, 0.09f, 0.90f));
-  engine::renderer::PrimitiveRenderer::DrawRectOutline(
-      0.0f, y, viewport_width, bar_height, engine::renderer::Color(0.35f, 0.55f, 0.85f, 1.0f),
-      1.5f);
+  engine::renderer::draw2d::PrimitiveRenderer::DrawQuad(
+      0.0f, y, viewport_width, bar_height,
+      engine::renderer::draw2d::Color(0.05f, 0.06f, 0.09f, 0.90f));
+  engine::renderer::draw2d::PrimitiveRenderer::DrawRectOutline(
+      0.0f, y, viewport_width, bar_height,
+      engine::renderer::draw2d::Color(0.35f, 0.55f, 0.85f, 1.0f), 1.5f);
 
   if (font) {
     const std::size_t max_lines = 5;
     const std::size_t start = output_log_.size() > max_lines ? output_log_.size() - max_lines : 0;
     float line_y = viewport_height - 30.0f;
     for (std::size_t i = start; i < output_log_.size(); ++i) {
-      font->DrawString(output_log_[i], {16.0f, line_y}, engine::renderer::Color::White());
+      font->DrawString(output_log_[i], {16.0f, line_y}, engine::renderer::draw2d::Color::White());
       line_y -= 26.0f;
     }
     font->DrawString("> " + input_buffer_ + "_", {16.0f, y + 14.0f},
-                     engine::renderer::Color::Cyan());
+                     engine::renderer::draw2d::Color::Cyan());
   }
 }
 

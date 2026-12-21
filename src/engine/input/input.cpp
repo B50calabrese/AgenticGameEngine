@@ -258,4 +258,11 @@ engine::math::Vector2 Input::RemapMouseToVirtualBottomLeft(
   return {nx * virtual_w, ny * virtual_h};
 }
 
+void Input::Reset() {
+  g_target_window = nullptr;
+  g_actions.clear();
+  g_simulated_keys.clear();
+  g_typed_chars.clear();
+}
+
 }  // namespace engine::input

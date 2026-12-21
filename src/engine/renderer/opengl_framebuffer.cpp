@@ -2,9 +2,11 @@
 
 #include "engine/core/log.h"
 
+#if defined(ENGINE_ENABLE_OPENGL) || defined(ENGINE_ENABLE_GLFW)
 #include <glad/glad.h>
+#endif
 
-namespace engine::renderer {
+namespace engine::renderer::hal {
 
 namespace {
 
@@ -43,8 +45,12 @@ class FramebufferColorTexture : public Texture2D {
   void SetData(const void*, std::uint32_t) override {}
 
   void Bind(std::uint32_t slot) const override {
+#if defined(ENGINE_ENABLE_OPENGL) || defined(ENGINE_ENABLE_GLFW)
     glActiveTexture(GL_TEXTURE0 + slot);
     glBindTexture(GL_TEXTURE_2D, renderer_id_);
+#else
+    (void)slot;
+#endif
   }
 
   bool IsLoaded() const override {
@@ -78,6 +84,7 @@ OpenGLFramebuffer::~OpenGLFramebuffer() {
 }
 
 void OpenGLFramebuffer::Release() {
+#if defined(ENGINE_ENABLE_OPENGL) || defined(ENGINE_ENABLE_GLFW)
   if (renderer_id_ != 0) {
     glDeleteFramebuffers(1, &renderer_id_);
     renderer_id_ = 0;
@@ -90,11 +97,17 @@ void OpenGLFramebuffer::Release() {
     glDeleteRenderbuffers(1, &depth_attachment_);
     depth_attachment_ = 0;
   }
+#else
+  renderer_id_ = 0;
+  color_attachment_ = 0;
+  depth_attachment_ = 0;
+#endif
   color_texture_view_.reset();
   is_complete_ = false;
 }
 
 void OpenGLFramebuffer::Invalidate() {
+#if defined(ENGINE_ENABLE_OPENGL) || defined(ENGINE_ENABLE_GLFW)
   if (glGenFramebuffers == nullptr) {
     is_complete_ = false;
     return;
@@ -140,21 +153,28 @@ void OpenGLFramebuffer::Invalidate() {
   }
 
   glBindFramebuffer(GL_FRAMEBUFFER, 0);
+#else
+  Release();
+#endif
 }
 
 void OpenGLFramebuffer::Bind() {
+#if defined(ENGINE_ENABLE_OPENGL) || defined(ENGINE_ENABLE_GLFW)
   if (renderer_id_ == 0) {
     return;
   }
   glBindFramebuffer(GL_FRAMEBUFFER, renderer_id_);
   glViewport(0, 0, static_cast<GLsizei>(spec_.width), static_cast<GLsizei>(spec_.height));
+#endif
 }
 
 void OpenGLFramebuffer::Unbind() {
+#if defined(ENGINE_ENABLE_OPENGL) || defined(ENGINE_ENABLE_GLFW)
   if (glBindFramebuffer == nullptr) {
     return;
   }
   glBindFramebuffer(GL_FRAMEBUFFER, 0);
+#endif
 }
 
 void OpenGLFramebuffer::Resize(std::uint32_t width, std::uint32_t height) {
@@ -166,4 +186,4 @@ void OpenGLFramebuffer::Resize(std::uint32_t width, std::uint32_t height) {
   Invalidate();
 }
 
-}  // namespace engine::renderer
+}  // namespace engine::renderer::hal

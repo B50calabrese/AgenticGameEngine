@@ -46,7 +46,7 @@ registry_.Events().Subscribe(
       if (registry_.IsAlive(other)) {
         registry_.QueueDestroy(other);
         ++gems_collected_;
-        if (auto* cam = registry_.TryGetComponent<engine::renderer::Camera2DComponent>(camera_)) {
+        if (auto* cam = registry_.TryGetComponent<engine::ecs::Camera2DComponent>(camera_)) {
           cam->AddTrauma(0.55f);
         }
       }
@@ -57,7 +57,7 @@ registry_.Events().Subscribe(
 Attach `Camera2DComponent` to a dedicated camera entity (`camera_`) targeting `player_`:
 
 ```cpp
-auto& cam = registry_.AddComponent<engine::renderer::Camera2DComponent>(camera_);
+auto& cam = registry_.AddComponent<engine::ecs::Camera2DComponent>(camera_);
 cam.position = {480.0f, 270.0f};
 cam.target = player_;
 cam.follow_smoothing = 6.0f;
@@ -73,7 +73,7 @@ Keep the frame update order strict so the camera tracks the resolved post-collis
 ```cpp
 engine::physics::StepPhysics2D(registry_, dt);
 registry_.FlushDestroyed();
-engine::renderer::Camera2DSystem::Update(registry_, dt);
+engine::ecs::Camera2DSystem::Update(registry_, dt);
 ```
 
 In `OnRender(width, height)`, update `cam->viewport_width` / `viewport_height`, begin a world-space batch with `Camera2DSystem::GetViewProjection(*cam)`, and then switch to screen-space `BeginBatch(width, height, false)` for the HUD and `stats_.Render(width, height, font_)`.

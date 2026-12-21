@@ -16,13 +16,16 @@ docs/
 │   └── TEMPLATE.md                # Canonical feature spec template
 ├── architecture/                  # High-level architecture & system design
 │   └── overview.md                # System topology, layers, and data flow
-├── tutorials/                     # Guided multi-system walkthroughs (paired with demos/tutorials/)
-│   ├── README.md                  # Tutorial learning-path index
-│   ├── 01_hello_app.md            # Application, AssetManager, Input Actions & RenderQueue
-│   ├── 02_ecs_physics_camera.md   # ECS Registry, Physics2D Triggers & Camera2D
+├── tutorials/                 # 1:1 paired walkthroughs with demos/tutorials/ (01..08)
+│   ├── README.md              # Tutorial learning-path index
+│   ├── 01_hello_app.md        # Application, AssetManager, Input Actions & RenderQueue
+│   ├── 02_ecs_physics_camera.md # ECS Registry, Physics2D Triggers & Camera2D
 │   ├── 03_lua_hierarchy_events.md # Hierarchy trees, Lua _ENV & EntityEvents
 │   ├── 04_tilemap_and_lighting.md # TilemapComponent, Greedy Colliders & LightRenderer2D
-│   └── 05_end_to_end_systems.md   # Production Multi-System Architecture & CLI Workflow
+│   ├── 05_virtual_res_and_ui.md # Virtual Resolution, GetVirtualMousePosition & UIContext
+│   ├── 06_composite_sprites_audio.md # ECS-Agnostic CompositeSprite & Spatial Audio
+│   ├── 07_astar_and_serialization.md # AStarGrid2D, SaveState & SceneSerializer
+│   └── 08_debug_draw_and_console.md # DebugDraw2D, DevConsole & StatsOverlay
 ├── subsystems/                    # Living documentation for each subsystem
 │   ├── core.md                    # Application (fixed timestep), AssetManager, EventBus, SceneManager, Tween, Clock, Log
 │   ├── input.md                   # Keyboard/mouse/gamepad polling, GetMousePositionBottomLeft & actions
@@ -36,6 +39,9 @@ docs/
 │   ├── physics.md                 # 2D Physics, layer/mask contacts, Raycast2D, OverlapCircle & OverlapBox
 │   └── scripting.md               # Lua 5.4 integration, isolated _ENV, on_update(dt) & Hot-Reload
 ├── guides/                        # Practical guides for consumers & developers
+│   ├── api_decision_matrix.md     # "Which system do I use?" quick-reference matrix
+│   ├── frame_loop_and_render_passes.md # Canonical frame loop & render pass ordering
+│   ├── end_to_end_systems_guide.md# Production multi-system architecture & CLI workflow
 │   ├── submodule_guide.md         # Embedding the engine via git submodule & Application quick-start
 │   ├── coordinates_and_patterns.md# Coordinate spaces, OpenGL UVs, and Standalone vs. ECS patterns
 │   ├── composite_sprites_and_packing.md # ECS-agnostic CompositeSprite API & sprite_pack.py workflow
@@ -47,6 +53,8 @@ docs/
 │   └── wiki_maintenance.md        # Pointer to engine-documentation skill
 ├── archive/                       # Historical project records
 │   └── tasks_archive.md           # Completed Milestones 0-11 & session handoff archive
+├── migrations/                    # Versioned downstream submodule upgrade checklists
+│   └── v0.2.md                    # v0.1.x -> v0.2.0 migration guide
 └── adr/                           # Architecture Decision Records
     ├── README.md                  # ADR Index
     ├── 0001-record-architecture-decisions.md
@@ -65,7 +73,9 @@ docs/
     ├── 0014-responsive-ui-physics-queries-and-camera2d.md
     ├── 0015-header-naming-and-ecs-wrapper-boundaries.md
     ├── 0016-tileset-utilities-and-lua-data-loader.md
-    └── 0017-ecs-agnostic-composite-sprites-and-packing-pipeline.md
+    ├── 0017-ecs-agnostic-composite-sprites-and-packing-pipeline.md
+    ├── 0018-texture-atlas-layered-queue-and-world-space-materials.md
+    └── 0019-repo-wide-package-layering-versioning-and-governance.md
 ```
 
 ---
@@ -73,8 +83,9 @@ docs/
 ## 🗺️ Quick Links by Role
 
 ### 🎮 Downstream Game Creators (Submodule Consumers)
-* [Guided Tutorials](tutorials/README.md): Progressive hands-on walkthroughs paired with `demos/tutorials/` (`make tut-01` .. `make tut-04`) plus the [End-to-End Systems Guide](tutorials/05_end_to_end_systems.md).
-* [Submodule Consumer Guide](guides/submodule_guide.md): How to embed the engine via `git submodule`, CMake, and `engine::core::Application`.
+* [API Decision Matrix](guides/api_decision_matrix.md) & [Canonical Frame Loop & Render Passes](guides/frame_loop_and_render_passes.md): Start here to pick the right subsystem and wire passes in order.
+* [Guided Tutorials](tutorials/README.md): Progressive hands-on walkthroughs paired with `demos/tutorials/` plus the [End-to-End Systems Guide](guides/end_to_end_systems_guide.md).
+* [Submodule Consumer Guide](guides/submodule_guide.md): How to embed the engine via `git submodule`, CMake, and `engine::app::Application`.
 * [Coordinates & Usage Patterns](guides/coordinates_and_patterns.md): Bottom-left vs. top-left coordinate spaces, `stbi_set_flip_vertically_on_load(1)` UV math, `Camera2D` transforms, and Standalone vs. ECS APIs.
 * [Composite Sprites & Packing Toolchain](guides/composite_sprites_and_packing.md): Standalone `CompositeSprite` / `RigRegistry` / `VisualCatalog` runtime API and `tools/sprite_pipeline/sprite_pack.py` (`init-rig`, `preview`, `equip`, `build`).
 * [Visuals, Audio, Input & Spatial Physics](guides/visuals_audio_physics_guide.md): `Material2D` presets/hot-reload, `ParticleSystem`, `Raycast2D`/`OverlapCircle`/`OverlapBox`, `AudioEngine`, and gamepad actions.

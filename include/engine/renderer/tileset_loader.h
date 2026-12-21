@@ -1,38 +1,17 @@
+// @deprecated-forwarding-header
 #ifndef ENGINE_RENDERER_TILESET_LOADER_H_
 #define ENGINE_RENDERER_TILESET_LOADER_H_
 
-#include "engine/renderer/tileset.h"
-
-#include <string>
+#include "engine/renderer/tilemap/tileset_loader.h"
 
 namespace engine::renderer {
 
-/**
- * @brief Options controlling texture resolution when loading a Tileset from
- * a Lua data/config definition.
- */
-struct TilesetLoadOptions {
-  bool load_texture = true;
-  bool require_texture = false;
-};
-
-/**
- * @brief Loads Tileset definitions from sandboxed `.lua` data/config scripts.
- *
- * Asset and texture paths are resolved through `AssetManager::ResolvePath` and
- * `AssetManager::GetTexture`. On failure, `out_tileset` is never partially
- * mutated.
- */
-class TilesetLoader {
- public:
-  static bool LoadFromFile(const std::string& path, Tileset* out_tileset,
-                           std::string* out_error = nullptr,
-                           const TilesetLoadOptions& options = {});
-
-  static bool LoadFromString(const std::string& lua_source, Tileset* out_tileset,
-                             std::string* out_error = nullptr,
-                             const TilesetLoadOptions& options = {});
-};
+using TilesetLoadOptions
+    [[deprecated("Use engine::renderer::tilemap::TilesetLoadOptions (removed in 0.3.0)")]] =
+        engine::renderer::tilemap::TilesetLoadOptions;
+using TilesetLoader
+    [[deprecated("Use engine::renderer::tilemap::TilesetLoader (removed in 0.3.0)")]] =
+        engine::renderer::tilemap::TilesetLoader;
 
 }  // namespace engine::renderer
 

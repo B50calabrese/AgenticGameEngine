@@ -137,7 +137,7 @@ end
 
 ## 4. `.lua` Tileset Data Definitions (`TilesetLoader`)
 
-`engine::renderer::TilesetLoader` (`include/engine/renderer/tileset_loader.h`) can load reusable tileset metadata, atlas UV slicing parameters, and cardinal autotile rules from standalone `.lua` data scripts via `TilesetLoader::LoadFromFile(path, &tileset, &error, options)` or `TilesetLoader::LoadFromString(...)`.
+`engine::renderer::tilemap::TilesetLoader` (`include/engine/renderer/tileset_loader.h`) can load reusable tileset metadata, atlas UV slicing parameters, and cardinal autotile rules from standalone `.lua` data scripts via `TilesetLoader::LoadFromFile(path, &tileset, &error, options)` or `TilesetLoader::LoadFromString(...)`.
 
 * Scripts execute in an isolated short-lived Lua 5.4 sandbox (`base`, `math`, `table`, `string` only; no `io`, `os`, `package`, `dofile`, or `loadfile`).
 * Scripts may either `return { ... }` or assign a global `tileset = { ... }` table.

@@ -1,8 +1,8 @@
 #include "scenes/result_scene.h"
 
 #include "engine/input/input.h"
-#include "engine/renderer/primitive_renderer.h"
-#include "engine/renderer/render_command.h"
+#include "engine/renderer/draw2d/primitive_renderer.h"
+#include "engine/renderer/hal/render_command.h"
 #include "engine/ui/rect.h"
 
 #include <sstream>
@@ -32,29 +32,29 @@ void ResultScene::OnRender() {
   const float w = app_->ViewportWidth();
   const float h = app_->ViewportHeight();
 
-  engine::renderer::RenderCommand::SetClearColor(
-      engine::renderer::Color(0.05f, 0.05f, 0.08f, 1.0f));
-  engine::renderer::RenderCommand::Clear();
+  engine::renderer::hal::RenderCommand::SetClearColor(
+      engine::renderer::draw2d::Color(0.05f, 0.05f, 0.08f, 1.0f));
+  engine::renderer::hal::RenderCommand::Clear();
 
   auto& ui = app_->Ui();
   const auto& assets = app_->Assets();
   const auto& run = app_->Session();
 
-  engine::renderer::PrimitiveRenderer::BeginBatch(w, h, false);
+  engine::renderer::draw2d::PrimitiveRenderer::BeginBatch(w, h, false);
   ui.BeginFrame(h);
 
   const engine::ui::Rect screen{0.0f, 0.0f, w, h};
   const engine::ui::Rect card =
       engine::ui::ComputeAnchoredRect(screen, engine::ui::Anchor::Center, {460.0f, 340.0f});
-  ui.Panel(card, engine::renderer::Color(0.11f, 0.11f, 0.15f, 0.96f),
-           run.victory ? engine::renderer::Color(0.95f, 0.78f, 0.25f, 1.0f)
-                       : engine::renderer::Color(0.85f, 0.28f, 0.22f, 1.0f),
+  ui.Panel(card, engine::renderer::draw2d::Color(0.11f, 0.11f, 0.15f, 0.96f),
+           run.victory ? engine::renderer::draw2d::Color(0.95f, 0.78f, 0.25f, 1.0f)
+                       : engine::renderer::draw2d::Color(0.85f, 0.28f, 0.22f, 1.0f),
            2.0f);
 
   ui.Label(run.victory ? "HOLLOW WARDEN SLAIN!" : "THE LANTERN EXTINGUISHED",
            {card.x + 65.0f, card.y + card.height - 56.0f}, assets.title_font,
-           run.victory ? engine::renderer::Color(1.0f, 0.85f, 0.35f, 1.0f)
-                       : engine::renderer::Color(0.95f, 0.36f, 0.28f, 1.0f));
+           run.victory ? engine::renderer::draw2d::Color(1.0f, 0.85f, 0.35f, 1.0f)
+                       : engine::renderer::draw2d::Color(0.95f, 0.36f, 0.28f, 1.0f));
 
   std::ostringstream summary;
   summary << "Keeper: " << app_->Prefs().hero_name << "   |   Chambers: " << (run.current_room + 1)
@@ -72,7 +72,7 @@ void ResultScene::OnRender() {
   const bool to_title = ui.Button("btn_title", btn_title, "Main Menu", assets.ui_font);
 
   ui.EndFrame();
-  engine::renderer::PrimitiveRenderer::EndBatch();
+  engine::renderer::draw2d::PrimitiveRenderer::EndBatch();
 
   if (retry_run) {
     app_->StartNewRun();

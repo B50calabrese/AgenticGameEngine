@@ -1,11 +1,11 @@
 #ifndef DEMOS_GAMES_EMBERKEEP_EMBERKEEP_APP_H_
 #define DEMOS_GAMES_EMBERKEEP_EMBERKEEP_APP_H_
 
-#include "engine/core/application.h"
+#include "engine/app/application.h"
 #include "engine/debug/dev_console.h"
 #include "engine/debug/stats_overlay.h"
-#include "engine/renderer/lighting_2d.h"
-#include "engine/renderer/post_processor.h"
+#include "engine/ecs/lighting_2d_system.h"
+#include "engine/renderer/effects/post_processor.h"
 #include "engine/serialization/save_state.h"
 #include "engine/ui/ui_context.h"
 
@@ -14,9 +14,9 @@
 
 namespace emberkeep {
 
-class EmberkeepApp : public engine::core::Application {
+class EmberkeepApp : public engine::app::Application {
  public:
-  explicit EmberkeepApp(engine::core::AppConfig config, bool headless_smoke = false);
+  explicit EmberkeepApp(engine::app::AppConfig config, bool headless_smoke = false);
 
   EmberkeepAssets& Assets() {
     return assets_;
@@ -39,10 +39,10 @@ class EmberkeepApp : public engine::core::Application {
     return run_state_;
   }
 
-  engine::renderer::LightRenderer2D& Lights() {
+  engine::renderer::effects::LightRenderer2D& Lights() {
     return light_renderer_;
   }
-  engine::renderer::PostProcessor& PostFx() {
+  engine::renderer::effects::PostProcessor& PostFx() {
     return post_processor_;
   }
   std::size_t BloomPass() const {
@@ -90,8 +90,8 @@ class EmberkeepApp : public engine::core::Application {
   PlayerPrefs prefs_;
   RunState run_state_;
 
-  engine::renderer::LightRenderer2D light_renderer_;
-  engine::renderer::PostProcessor post_processor_;
+  engine::renderer::effects::LightRenderer2D light_renderer_;
+  engine::renderer::effects::PostProcessor post_processor_;
   std::size_t bloom_pass_ = 0;
   std::size_t vignette_pass_ = 0;
   std::size_t fade_pass_ = 0;

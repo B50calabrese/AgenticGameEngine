@@ -1,9 +1,9 @@
-#include "engine/core/asset_manager.h"
+#include "engine/assets/asset_manager.h"
 #include "engine/core/event_bus.h"
 #include "engine/ecs/components.h"
 #include "engine/ecs/registry.h"
 #include "engine/input/input.h"
-#include "engine/renderer/framebuffer.h"
+#include "engine/renderer/hal/framebuffer.h"
 #include "engine/scripting/lua_state.h"
 #include "engine/scripting/script_system.h"
 
@@ -17,11 +17,11 @@
 
 namespace {
 
-class DummyTexture2D : public engine::renderer::Texture2D {
+class DummyTexture2D : public engine::renderer::hal::Texture2D {
  public:
   explicit DummyTexture2D(std::uint32_t id) : id_(id) {}
 
-  const engine::renderer::TextureSpecification& GetSpecification() const override {
+  const engine::renderer::hal::TextureSpecification& GetSpecification() const override {
     return spec_;
   }
   std::uint32_t GetWidth() const override {
@@ -46,7 +46,7 @@ class DummyTexture2D : public engine::renderer::Texture2D {
   }
 
  private:
-  engine::renderer::TextureSpecification spec_;
+  engine::renderer::hal::TextureSpecification spec_;
   std::string path_ = "dummy";
   std::uint32_t id_ = 0;
 };
@@ -190,30 +190,30 @@ TEST(InputActionTest, EdgeDetectionJustPressedAndJustReleased) {
 }
 
 TEST(FramebufferTest, SpecificationDefaults) {
-  engine::renderer::FramebufferSpecification spec;
+  engine::renderer::hal::FramebufferSpecification spec;
   EXPECT_EQ(spec.width, 1280u);
   EXPECT_EQ(spec.height, 720u);
   EXPECT_FALSE(spec.swap_chain_target);
 }
 
 TEST(AssetManagerTest, CachesRegisteredTexturesAndTracksHits) {
-  engine::core::AssetManager::Clear();
+  engine::assets::AssetManager::Clear();
 
   auto dummy = std::make_shared<DummyTexture2D>(42);
-  engine::core::AssetManager::RegisterTexture("procedural/hero", dummy);
+  engine::assets::AssetManager::RegisterTexture("procedural/hero", dummy);
 
-  EXPECT_TRUE(engine::core::AssetManager::HasTexture("procedural/hero"));
-  EXPECT_EQ(engine::core::AssetManager::GetCachedTextureCount(), 1u);
+  EXPECT_TRUE(engine::assets::AssetManager::HasTexture("procedural/hero"));
+  EXPECT_EQ(engine::assets::AssetManager::GetCachedTextureCount(), 1u);
 
-  auto fetched1 = engine::core::AssetManager::GetTexture("procedural/hero");
-  auto fetched2 = engine::core::AssetManager::GetTexture("procedural/hero");
+  auto fetched1 = engine::assets::AssetManager::GetTexture("procedural/hero");
+  auto fetched2 = engine::assets::AssetManager::GetTexture("procedural/hero");
   EXPECT_EQ(fetched1.get(), dummy.get());
   EXPECT_EQ(fetched2.get(), dummy.get());
-  EXPECT_EQ(engine::core::AssetManager::GetCacheHits(), 2u);
-  EXPECT_EQ(engine::core::AssetManager::GetCacheMisses(), 0u);
+  EXPECT_EQ(engine::assets::AssetManager::GetCacheHits(), 2u);
+  EXPECT_EQ(engine::assets::AssetManager::GetCacheMisses(), 0u);
 
-  engine::core::AssetManager::Clear();
-  EXPECT_EQ(engine::core::AssetManager::GetCachedTextureCount(), 0u);
+  engine::assets::AssetManager::Clear();
+  EXPECT_EQ(engine::assets::AssetManager::GetCachedTextureCount(), 0u);
 }
 
 TEST(AssetManagerTest, SetAssetRootAndResolvePath) {
@@ -225,9 +225,9 @@ TEST(AssetManagerTest, SetAssetRootAndResolvePath) {
     out << "ok";
   }
 
-  engine::core::AssetManager::SetAssetRoot(tmp_dir.string());
-  EXPECT_EQ(engine::core::AssetManager::ResolvePath("dummy.txt"), dummy_file.string());
-  engine::core::AssetManager::SetAssetRoot("");
+  engine::assets::AssetManager::SetAssetRoot(tmp_dir.string());
+  EXPECT_EQ(engine::assets::AssetManager::ResolvePath("dummy.txt"), dummy_file.string());
+  engine::assets::AssetManager::SetAssetRoot("");
 
   std::filesystem::remove_all(tmp_dir);
 }
@@ -300,7 +300,7 @@ TEST(LuaScriptSystemTest, ResolvesRelativeScriptPathViaAssetRoot) {
            "end\n";
   }
 
-  engine::core::AssetManager::SetAssetRoot(root_dir.string());
+  engine::assets::AssetManager::SetAssetRoot(root_dir.string());
 
   engine::ecs::Registry reg;
   const auto e = reg.CreateEntity();
@@ -314,7 +314,7 @@ TEST(LuaScriptSystemTest, ResolvesRelativeScriptPathViaAssetRoot) {
   engine::scripting::ScriptSystem::Update(reg, lua, 0.5f);
   EXPECT_NEAR(lua.GetEntityNumber(e, "ran"), 1.5, 1e-5);
 
-  engine::core::AssetManager::SetAssetRoot("");
+  engine::assets::AssetManager::SetAssetRoot("");
   std::error_code ec;
   std::filesystem::remove_all(root_dir, ec);
 }

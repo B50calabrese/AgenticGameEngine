@@ -1,6 +1,6 @@
 #include "engine/scripting/script_system.h"
 
-#include "engine/core/asset_manager.h"
+#include "engine/assets/asset_manager.h"
 #include "engine/core/log.h"
 #include "engine/ecs/components.h"
 
@@ -14,7 +14,7 @@ void ScriptSystem::Update(engine::ecs::Registry& registry, LuaState& lua, float 
     if (script.script_path.empty()) {
       return;
     }
-    const std::string resolved_path = engine::core::AssetManager::ResolvePath(script.script_path);
+    const std::string resolved_path = engine::assets::AssetManager::ResolvePath(script.script_path);
     if (!std::filesystem::exists(resolved_path)) {
       return;
     }

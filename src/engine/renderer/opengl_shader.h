@@ -1,13 +1,13 @@
 #ifndef SRC_ENGINE_RENDERER_OPENGL_SHADER_H_
 #define SRC_ENGINE_RENDERER_OPENGL_SHADER_H_
 
-#include "engine/renderer/shader.h"
+#include "engine/renderer/hal/shader.h"
 
 #include <cstdint>
 #include <string>
 #include <unordered_map>
 
-namespace engine::renderer {
+namespace engine::renderer::hal {
 
 class OpenGLShader : public Shader {
  public:
@@ -41,6 +41,6 @@ class OpenGLShader : public Shader {
   std::unordered_map<std::string, int> uniform_location_cache_;
 };
 
-}  // namespace engine::renderer
+}  // namespace engine::renderer::hal
 
 #endif  // SRC_ENGINE_RENDERER_OPENGL_SHADER_H_

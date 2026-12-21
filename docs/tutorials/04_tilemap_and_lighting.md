@@ -12,7 +12,7 @@ This tutorial teaches how to define a tileset in a `.lua` data script, load it v
 ```mermaid
 flowchart LR
     Lua["dungeon_tileset.lua"] --> Loader["TilesetLoader::LoadFromFile()"]
-    Loader --> Tileset["engine::renderer::Tileset"]
+    Loader --> Tileset["engine::renderer::tilemap::Tileset"]
     Tileset --> Apply["tm.map.ApplyTileset(tileset)"]
     Apply --> Auto["ApplyAutotiling(&tm.map, tileset)"]
     Auto --> Sync["ecs::TilemapSystem::SyncAllDirtyColliders()"]
@@ -57,11 +57,11 @@ return {
 Load `dungeon_tileset.lua` with `TilesetLoader::LoadFromFile`, attach `engine::ecs::TilemapComponent` to a world entity, apply the tileset, paint base walls (`kTileWallBase = 1`) and floor/water tiles, and run `ApplyAutotiling(&tm.map, tileset_)`:
 
 ```cpp
-engine::renderer::TilesetLoadOptions load_opts;
+engine::renderer::tilemap::TilesetLoadOptions load_opts;
 load_opts.load_texture = false;
 
 std::string load_error;
-engine::renderer::TilesetLoader::LoadFromFile(
+engine::renderer::tilemap::TilesetLoader::LoadFromFile(
     "demos/tutorials/04_tilemap_and_lighting/dungeon_tileset.lua", &tileset_, &load_error,
     load_opts);
 
@@ -74,7 +74,7 @@ tm.map.ApplyTileset(tileset_);
 
 // ... populate walls with kTileWallBase and water with kTileWater ...
 
-engine::renderer::ApplyAutotiling(&tm.map, tileset_);
+engine::renderer::tilemap::ApplyAutotiling(&tm.map, tileset_);
 baked_collider_count_ = engine::ecs::TilemapSystem::SyncAllDirtyColliders(registry_);
 ```
 
@@ -86,14 +86,14 @@ Attach `PointLight2DComponent` to entities with a `Transform2DComponent` (a warm
 ```cpp
 // 1. Render off-screen lightmap FBO first (unbinds back to FBO 0 when done)
 light_renderer_.Resize(w, h);
-light_renderer_.RenderLightmap(view_proj, registry_);
+engine::ecs::Lighting2DSystem::RenderLightmap(light_renderer_, view_proj, registry_);
 
 // 2. Render ECS tilemaps + player into the target framebuffer
-engine::renderer::RenderCommand::SetViewport(0, 0, w, h);
-engine::renderer::PrimitiveRenderer::BeginBatch(view_proj);
+engine::renderer::hal::RenderCommand::SetViewport(0, 0, w, h);
+engine::renderer::draw2d::PrimitiveRenderer::BeginBatch(view_proj);
 engine::ecs::TilemapSystem::Render(registry_);
 // ... draw player quad ...
-engine::renderer::PrimitiveRenderer::EndBatch();
+engine::renderer::draw2d::PrimitiveRenderer::EndBatch();
 
 // 3. Multiply the lightmap over the lit world, then draw crisp debug overlays/HUD
 light_renderer_.CompositeMultiply(width, height);

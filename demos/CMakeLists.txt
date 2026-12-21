@@ -62,6 +62,26 @@ add_executable(tut_04_tilemap_and_lighting
 )
 target_link_libraries(tut_04_tilemap_and_lighting PRIVATE engine::engine)
 
+add_executable(tut_05_virtual_res_and_ui
+    tutorials/05_virtual_res_and_ui/main.cpp
+)
+target_link_libraries(tut_05_virtual_res_and_ui PRIVATE engine::engine)
+
+add_executable(tut_06_composite_sprites_audio
+    tutorials/06_composite_sprites_audio/main.cpp
+)
+target_link_libraries(tut_06_composite_sprites_audio PRIVATE engine::engine)
+
+add_executable(tut_07_astar_and_serialization
+    tutorials/07_astar_and_serialization/main.cpp
+)
+target_link_libraries(tut_07_astar_and_serialization PRIVATE engine::engine)
+
+add_executable(tut_08_debug_draw_and_console
+    tutorials/08_debug_draw_and_console/main.cpp
+)
+target_link_libraries(tut_08_debug_draw_and_console PRIVATE engine::engine)
+
 # -----------------------------------------------------------------------------
 # 3. End-to-End Game Demos (Full Playable Showcases)
 # -----------------------------------------------------------------------------

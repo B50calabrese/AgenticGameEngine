@@ -1,8 +1,8 @@
-#include "engine/renderer/visual_catalog.h"
+#include "engine/renderer/sprites/visual_catalog.h"
 
-#include "engine/core/asset_manager.h"
-#include "engine/renderer/mini_json.h"
-#include "engine/renderer/render_command.h"
+#include "engine/assets/asset_manager.h"
+#include "engine/internal/mini_json.h"
+#include "engine/renderer/hal/render_command.h"
 
 #include <algorithm>
 #include <filesystem>
@@ -10,11 +10,11 @@
 #include <sstream>
 #include <utility>
 
-namespace engine::renderer {
+namespace engine::renderer::sprites {
 
 namespace {
 
-using detail::JsonValue;
+using engine::internal::JsonValue;
 
 bool SetErr(std::string* out_error, const std::string& msg) {
   if (out_error != nullptr) {
@@ -34,7 +34,8 @@ bool ReadVec2(const JsonValue* val, const char* name, engine::math::Vector2* out
   return true;
 }
 
-bool ReadColor4(const JsonValue* val, Color* out_col, std::string* out_error) {
+bool ReadColor4(const JsonValue* val, engine::renderer::draw2d::Color* out_col,
+                std::string* out_error) {
   if (val == nullptr || !val->IsArray() || val->array_val.size() != 4) {
     return SetErr(out_error, "'tint' must be a 4-element RGBA float array");
   }
@@ -58,7 +59,7 @@ const std::string& EmptyString() {
 }  // namespace
 
 bool VisualCatalog::LoadAtlasFile(const std::string& path, std::string* out_error) {
-  const std::string resolved = engine::core::AssetManager::ResolvePath(path);
+  const std::string resolved = engine::assets::AssetManager::ResolvePath(path);
   std::ifstream in(resolved);
   if (!in.is_open()) {
     return SetErr(out_error, "Failed to open atlas manifest: " + resolved);
@@ -70,21 +71,21 @@ bool VisualCatalog::LoadAtlasFile(const std::string& path, std::string* out_erro
     return false;
   }
 
-  if (RenderCommand::IsInitialized()) {
+  if (engine::renderer::hal::RenderCommand::IsInitialized()) {
     for (std::size_t i = 0; i < textures_.size(); ++i) {
       if (textures_[i] == nullptr && i < texture_paths_.size() && !texture_paths_[i].empty()) {
-        std::string tex_path = engine::core::AssetManager::ResolvePath(texture_paths_[i]);
+        std::string tex_path = engine::assets::AssetManager::ResolvePath(texture_paths_[i]);
         if (!std::filesystem::exists(tex_path) && !base_dir.empty()) {
           const auto rel_to_atlas = std::filesystem::path(base_dir) / texture_paths_[i];
           if (std::filesystem::exists(rel_to_atlas)) {
             tex_path = rel_to_atlas.string();
           }
         }
-        TextureSpecification spec;
-        spec.filter = TextureFilter::kNearest;
-        spec.wrap = TextureWrap::kClampToEdge;
+        engine::renderer::hal::TextureSpecification spec;
+        spec.filter = engine::renderer::hal::TextureFilter::kNearest;
+        spec.wrap = engine::renderer::hal::TextureWrap::kClampToEdge;
         spec.generate_mips = false;
-        textures_[i] = engine::core::AssetManager::GetTexture(tex_path, spec);
+        textures_[i] = engine::assets::AssetManager::GetTexture(tex_path, spec);
       }
     }
   }
@@ -94,7 +95,7 @@ bool VisualCatalog::LoadAtlasFile(const std::string& path, std::string* out_erro
 bool VisualCatalog::LoadAtlasJson(const std::string& json_text, const std::string& base_dir,
                                   std::string* out_error) {
   JsonValue root;
-  if (!detail::ParseJson(json_text, &root, out_error)) {
+  if (!engine::internal::ParseJson(json_text, &root, out_error)) {
     return false;
   }
   if (!root.IsObject()) {
@@ -201,7 +202,7 @@ bool VisualCatalog::LoadAtlasJson(const std::string& json_text, const std::strin
 
 bool VisualCatalog::LoadCatalogFile(const std::string& path, std::string* out_error,
                                     const RigRegistry* rigs) {
-  const std::string resolved = engine::core::AssetManager::ResolvePath(path);
+  const std::string resolved = engine::assets::AssetManager::ResolvePath(path);
   std::ifstream in(resolved);
   if (!in.is_open()) {
     return SetErr(out_error, "Failed to open visual catalog: " + resolved);
@@ -214,7 +215,7 @@ bool VisualCatalog::LoadCatalogFile(const std::string& path, std::string* out_er
 bool VisualCatalog::LoadCatalogJson(const std::string& json_text, std::string* out_error,
                                     const RigRegistry* rigs) {
   JsonValue root;
-  if (!detail::ParseJson(json_text, &root, out_error)) {
+  if (!engine::internal::ParseJson(json_text, &root, out_error)) {
     return false;
   }
   if (!root.IsObject()) {
@@ -351,8 +352,8 @@ bool VisualCatalog::LoadCatalogJson(const std::string& json_text, std::string* o
   return true;
 }
 
-std::uint32_t VisualCatalog::RegisterTexture(const std::string& texture_path,
-                                             std::shared_ptr<Texture2D> tex) {
+std::uint32_t VisualCatalog::RegisterTexture(
+    const std::string& texture_path, std::shared_ptr<engine::renderer::hal::Texture2D> tex) {
   auto it = path_to_texture_id_.find(texture_path);
   if (it != path_to_texture_id_.end()) {
     const std::uint32_t id = it->second;
@@ -368,7 +369,8 @@ std::uint32_t VisualCatalog::RegisterTexture(const std::string& texture_path,
   return id;
 }
 
-void VisualCatalog::SetTexture(std::uint32_t texture_id, std::shared_ptr<Texture2D> tex) {
+void VisualCatalog::SetTexture(std::uint32_t texture_id,
+                               std::shared_ptr<engine::renderer::hal::Texture2D> tex) {
   if (texture_id == 0 || static_cast<std::size_t>(texture_id) > textures_.size()) {
     return;
   }
@@ -405,7 +407,8 @@ const AtlasRegion* VisualCatalog::FindRegionByName(const std::string& region_nam
   return GetRegion(it->second);
 }
 
-std::shared_ptr<Texture2D> VisualCatalog::GetTexture(std::uint32_t texture_id) const {
+std::shared_ptr<engine::renderer::hal::Texture2D> VisualCatalog::GetTexture(
+    std::uint32_t texture_id) const {
   if (texture_id == 0 || static_cast<std::size_t>(texture_id) > textures_.size()) {
     return nullptr;
   }
@@ -558,4 +561,4 @@ bool SetAnimationByName(CompositeSprite* sprite, const RigRegistry& rigs,
   return SetAnimation(sprite, rigs, clip_id, restart);
 }
 
-}  // namespace engine::renderer
+}  // namespace engine::renderer::sprites

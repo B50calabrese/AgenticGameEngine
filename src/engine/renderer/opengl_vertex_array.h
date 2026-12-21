@@ -1,13 +1,13 @@
 #ifndef SRC_ENGINE_RENDERER_OPENGL_VERTEX_ARRAY_H_
 #define SRC_ENGINE_RENDERER_OPENGL_VERTEX_ARRAY_H_
 
-#include "engine/renderer/vertex_array.h"
+#include "engine/renderer/hal/vertex_array.h"
 
 #include <cstdint>
 #include <memory>
 #include <vector>
 
-namespace engine::renderer {
+namespace engine::renderer::hal {
 
 class OpenGLVertexArray : public VertexArray {
  public:
@@ -39,6 +39,6 @@ class OpenGLVertexArray : public VertexArray {
   std::shared_ptr<IndexBuffer> index_buffer_;
 };
 
-}  // namespace engine::renderer
+}  // namespace engine::renderer::hal
 
 #endif  // SRC_ENGINE_RENDERER_OPENGL_VERTEX_ARRAY_H_

@@ -1,11 +1,11 @@
 #ifndef SRC_ENGINE_RENDERER_OPENGL_BUFFER_H_
 #define SRC_ENGINE_RENDERER_OPENGL_BUFFER_H_
 
-#include "engine/renderer/buffer.h"
+#include "engine/renderer/hal/buffer.h"
 
 #include <cstdint>
 
-namespace engine::renderer {
+namespace engine::renderer::hal {
 
 class OpenGLVertexBuffer : public VertexBuffer {
  public:
@@ -54,6 +54,6 @@ class OpenGLIndexBuffer : public IndexBuffer {
   std::uint32_t count_ = 0;
 };
 
-}  // namespace engine::renderer
+}  // namespace engine::renderer::hal
 
 #endif  // SRC_ENGINE_RENDERER_OPENGL_BUFFER_H_

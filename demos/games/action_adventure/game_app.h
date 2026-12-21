@@ -8,9 +8,9 @@
 
 namespace action_adventure {
 
-class ActionAdventureApp : public engine::core::Application {
+class ActionAdventureApp : public engine::app::Application {
  public:
-  explicit ActionAdventureApp(engine::core::AppConfig config);
+  explicit ActionAdventureApp(engine::app::AppConfig config);
 
  protected:
   void OnInit() override;

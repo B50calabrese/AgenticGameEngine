@@ -5,9 +5,9 @@ BUILD_DIR ?= build
 BUILD_TYPE ?= Release
 NUM_JOBS ?= $(shell nproc 2>/dev/null || echo 4)
 
-.PHONY: all build configure test age-tool-test docs-check docs demo format clean help \
+.PHONY: all build configure test age-tool-test docs-check check docs demo format clean help \
 	tech-lighting tech-visuals tech-ui-physics tech-sprites-tilemaps tech-gameplay \
-	tut-01 tut-02 tut-03 tut-04 game-adventure game-platformer game-emberkeep sprite-pipeline-test
+	tut-01 tut-02 tut-03 tut-04 tut-05 tut-06 tut-07 tut-08 game-adventure game-platformer game-emberkeep sprite-pipeline-test
 
 all: build
 
@@ -20,6 +20,7 @@ help:
 	@echo "make age-tool-test   - Run developer CLI tooling plugin tests"
 	@echo "make sprite-pipeline-test - Run sprite_pipeline normalization, socket & atlas tests"
 	@echo "make docs-check      - Validate Markdown links, stale tokens & header symbols"
+	@echo "make check           - Run architecture DAG and documentation checks"
 	@echo "make docs            - Generate HTML API docs via Doxygen (if installed)"
 	@echo "make demo            - Run Tutorial 01 (tut_01_hello_app)"
 	@echo "make tech-lighting   - Run 2D lighting & post-processing tech demo"
@@ -28,7 +29,7 @@ help:
 	@echo "make tech-sprites-tilemaps - Run sprite sheets, multi-layer tilemaps & scene serialization demo"
 	@echo "make tech-gameplay   - Run Tier 1 gameplay sandbox (DebugDraw2D, scene stack, timers, kOneWay, culling, parallax)"
 	@echo "make tech-composite-sprites - Run ECS-agnostic composite sprite & socket pipeline tech demo"
-	@echo "make tut-01..04      - Run guided tutorial demos 01..04"
+	@echo "make tut-01..08      - Run guided tutorial demos 01..08"
 	@echo "make game-adventure  - Run Top-Down Action Adventure game demo"
 	@echo "make game-platformer - Run 2D Platformer game demo"
 	@echo "make game-emberkeep  - Run Emberkeep top-down lantern roguelike showcase"
@@ -51,6 +52,10 @@ sprite-pipeline-test:
 	python3 -m unittest discover -s tools/sprite_pipeline/tests -v
 
 docs-check:
+	python3 scripts/check_docs.py
+
+check:
+	python3 scripts/check_architecture.py
 	python3 scripts/check_docs.py
 
 docs:
@@ -93,6 +98,18 @@ tut-03: build
 
 tut-04: build
 	./$(BUILD_DIR)/demos/tut_04_tilemap_and_lighting
+
+tut-05: build
+	./$(BUILD_DIR)/demos/tut_05_virtual_res_and_ui
+
+tut-06: build
+	./$(BUILD_DIR)/demos/tut_06_composite_sprites_audio
+
+tut-07: build
+	./$(BUILD_DIR)/demos/tut_07_astar_and_serialization
+
+tut-08: build
+	./$(BUILD_DIR)/demos/tut_08_debug_draw_and_console
 
 game-adventure: build
 	./$(BUILD_DIR)/demos/game_action_adventure

@@ -43,9 +43,9 @@ TEST(DebugDraw2DTest, QueuesStandaloneAndEcsCommandsRespectingEnabledToggle) {
   EXPECT_TRUE(dbg.IsEnabled());
   EXPECT_EQ(dbg.GetQueuedCommandCount(), 0u);
 
-  dbg.DrawLine({0.0f, 0.0f}, {10.0f, 10.0f}, engine::renderer::Color::White());
-  dbg.DrawBox(0.0f, 0.0f, 32.0f, 32.0f, engine::renderer::Color::Green());
-  dbg.DrawCircle({16.0f, 16.0f}, 12.0f, engine::renderer::Color::Red());
+  dbg.DrawLine({0.0f, 0.0f}, {10.0f, 10.0f}, engine::renderer::draw2d::Color::White());
+  dbg.DrawBox(0.0f, 0.0f, 32.0f, 32.0f, engine::renderer::draw2d::Color::Green());
+  dbg.DrawCircle({16.0f, 16.0f}, 12.0f, engine::renderer::draw2d::Color::Red());
   EXPECT_EQ(dbg.GetQueuedCommandCount(), 3u);
 
   engine::physics::RaycastHit2D hit;
@@ -61,7 +61,7 @@ TEST(DebugDraw2DTest, QueuesStandaloneAndEcsCommandsRespectingEnabledToggle) {
 
   dbg.SetEnabled(false);
   EXPECT_FALSE(dbg.IsEnabled());
-  dbg.DrawBox({0.0f, 0.0f}, {10.0f, 10.0f}, engine::renderer::Color::Cyan());
+  dbg.DrawBox({0.0f, 0.0f}, {10.0f, 10.0f}, engine::renderer::draw2d::Color::Cyan());
   EXPECT_EQ(dbg.GetQueuedCommandCount(), 0u);
 
   dbg.Toggle();
@@ -93,7 +93,7 @@ TEST(DebugDraw2DTest, QueuesStandaloneAndEcsCommandsRespectingEnabledToggle) {
   // Greedy merge combines the 2 adjacent solid tiles into 1 collider box
   EXPECT_EQ(dbg.GetQueuedCommandCount(), 3u);
 
-  engine::renderer::Camera2DComponent cam;
+  engine::ecs::Camera2DComponent cam;
   cam.clamp_to_bounds = true;
   dbg.DrawCameraBounds(cam);
   // Deadzone box + 2 crosshair lines + clamp bounds box = 4 commands

@@ -33,11 +33,12 @@ This skill guides the **Orchestrator** in decomposing milestones and features fr
   ▼
 [3. Implement: coding]
   │  Implements src/engine/, tests/, demos/ within allowed_paths
-  │  Passes make build, make test, make format -> status: READY_FOR_REVIEW (owner: reviewer)
+  │  Passes make build, make test, make format, make check -> status: READY_FOR_REVIEW (owner: reviewer)
   ▼
 [4. Verify & Finalize: reviewer -> orchestrator]
      reviewer audits diff vs REVIEW.md -> APPROVED (or CHANGES_REQUESTED -> coding)
-     orchestrator runs engine-documentation skill, updates TASKS.md, commits locally
+     orchestrator records ## Changelog & Migration Impact (CHANGELOG.md / docs/migrations/),
+     runs engine-documentation skill, updates TASKS.md, commits locally
 ```
 
 ---
