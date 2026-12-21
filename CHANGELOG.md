@@ -36,7 +36,7 @@ Repo-wide architecture refactor establishing a strict 4-layer acyclic dependency
   * `physics_2d.cpp` (795 LOC) -> `physics_2d.cpp` + `physics_2d_narrowphase.cpp` + `physics_2d_queries.cpp` + `physics_2d_internal.h`.
   * `tileset_loader.cpp` (751 LOC) -> `tileset_loader.cpp` + `tileset_loader_parse.cpp` + `tileset_loader_internal.h`.
   * `scene_serializer.cpp` (670 LOC) -> `scene_serializer.cpp` + `scene_serializer_read.cpp` + `scene_serializer_internal.h`.
-* **ADR Renumbering**: Duplicate ADR `0017-texture-atlas-layered-queue-and-world-space-materials.md` renumbered to `0018-...`.
+* **ADR Renumbering**: Duplicate ADR `0017-ecs-agnostic-composite-sprites-and-packing-pipeline.md` renumbered to `0018-...` (aligned with PR #24 on `main`).
 * **Version Bump**: `CMakeLists.txt` and `src/engine/core/version.cpp` bumped from `0.1.0` to `0.2.0`.
 
 ### Deprecated

@@ -45,7 +45,7 @@ allowed_paths:
 
 ## Architecture & Public API Contract
 
-*(Locked by `systems` on 2026-12-14 alongside [ADR 0018](../adr/0018-texture-atlas-layered-queue-and-world-space-materials.md).)*
+*(Locked by `systems` on 2026-12-14 alongside [ADR 0017](../adr/0017-texture-atlas-layered-queue-and-world-space-materials.md).)*
 
 * **Subsystem & Header Surface**:
   * `include/engine/math/spatial_hash.h`
@@ -91,7 +91,7 @@ allowed_paths:
 
 * **Build / ADR Impact**:
   * CMake: Hydrogen adds `src/engine/renderer/texture_atlas.cpp` to `CMakeLists.txt` (Slice 1) and `world_rendering_test` to `tests/CMakeLists.txt` (Slice 4).
-  * ADR: [0018 - Texture Atlas, Layered Render Queue, and World-Space Materials](../adr/0018-texture-atlas-layered-queue-and-world-space-materials.md).
+  * ADR: [0017 - Texture Atlas, Layered Render Queue, and World-Space Materials](../adr/0017-texture-atlas-layered-queue-and-world-space-materials.md).
 
 ---
 

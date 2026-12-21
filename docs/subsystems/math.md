@@ -116,4 +116,4 @@ make tut-03
 * **`random.h` (`engine::math`)**: Deterministic seeded PRNG utilities (`Rng`, `Seed`).
 * **`spatial_hash.h` (`engine::math`)**: Stateless 2D hashing and smooth value noise (`Hash2D`, `Hash2DFloat01`, `ValueNoise2D`).
 
-* **Related ADR**: [ADR 0005 - Linear Algebra & Spatial Transform Primitives](../adr/0005-linear-algebra-and-transform-primitives.md), [ADR 0018 - Texture Atlas, Layered Render Queue, and World-Space Materials](../adr/0018-texture-atlas-layered-queue-and-world-space-materials.md)
+* **Related ADR**: [ADR 0005 - Linear Algebra & Spatial Transform Primitives](../adr/0005-linear-algebra-and-transform-primitives.md), [ADR 0017 - Texture Atlas, Layered Render Queue, and World-Space Materials](../adr/0017-texture-atlas-layered-queue-and-world-space-materials.md)

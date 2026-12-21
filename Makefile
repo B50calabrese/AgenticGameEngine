@@ -5,9 +5,9 @@ BUILD_DIR ?= build
 BUILD_TYPE ?= Release
 NUM_JOBS ?= $(shell nproc 2>/dev/null || echo 4)
 
-.PHONY: all build configure test age-tool-test docs-check check docs demo format clean help \
-	tech-lighting tech-visuals tech-ui-physics tech-sprites-tilemaps tech-gameplay \
-	tut-01 tut-02 tut-03 tut-04 tut-05 tut-06 tut-07 tut-08 game-adventure game-platformer game-emberkeep sprite-pipeline-test
+.PHONY: all build configure test age-tool-test sprite-pipeline-test docs-check check docs demo format clean help \
+	tech-lighting tech-visuals tech-ui-physics tech-sprites-tilemaps tech-gameplay tech-composite-sprites \
+	tut-01 tut-02 tut-03 tut-04 tut-05 tut-06 tut-07 tut-08 game-adventure game-platformer game-emberkeep
 
 all: build
 

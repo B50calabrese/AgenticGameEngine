@@ -73,8 +73,8 @@ docs/
     ├── 0014-responsive-ui-physics-queries-and-camera2d.md
     ├── 0015-header-naming-and-ecs-wrapper-boundaries.md
     ├── 0016-tileset-utilities-and-lua-data-loader.md
-    ├── 0017-ecs-agnostic-composite-sprites-and-packing-pipeline.md
-    ├── 0018-texture-atlas-layered-queue-and-world-space-materials.md
+    ├── 0017-texture-atlas-layered-queue-and-world-space-materials.md
+    ├── 0018-ecs-agnostic-composite-sprites-and-packing-pipeline.md
     └── 0019-repo-wide-package-layering-versioning-and-governance.md
 ```
 

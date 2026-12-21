@@ -317,6 +317,6 @@ All standalone Layer 1 renderer headers now live under 5 sub-packages with match
   * [ADR 0014 - Responsive UI, Physics Queries & Camera2D](../adr/0014-responsive-ui-physics-queries-and-camera2d.md)
   * [ADR 0015 - Header Naming & ECS Wrapper Boundaries](../adr/0015-header-naming-and-ecs-wrapper-boundaries.md)
   * [ADR 0016 - Tileset Utilities & Sandboxed Lua Data Loader](../adr/0016-tileset-utilities-and-lua-data-loader.md)
-  * [ADR 0017 - ECS-Agnostic Composite Sprites & Packing Pipeline](../adr/0017-ecs-agnostic-composite-sprites-and-packing-pipeline.md)
-  * [ADR 0018 - Texture Atlas, Layered Render Queue, and World-Space Materials](../adr/0018-texture-atlas-layered-queue-and-world-space-materials.md)
+  * [ADR 0017 - Texture Atlas, Layered Render Queue, and World-Space Materials](../adr/0017-texture-atlas-layered-queue-and-world-space-materials.md)
+  * [ADR 0018 - ECS-Agnostic Composite Sprites & Packing Pipeline](../adr/0018-ecs-agnostic-composite-sprites-and-packing-pipeline.md)
   * [ADR 0019 - Repo-Wide Package Layering, Versioning & Agent Governance](../adr/0019-repo-wide-package-layering-versioning-and-governance.md)
