@@ -56,6 +56,9 @@ Public headers live under `include/engine/input/`:
 | `GetMousePosition` | `static engine::math::Vector2 GetMousePosition()` | Returns mouse cursor position in window pixel coordinates (top-left origin). |
 | `GetMousePositionBottomLeft` | `static engine::math::Vector2 GetMousePositionBottomLeft(float viewport_height)` | Returns mouse cursor position converted to bottom-left origin (`{pos.x, viewport_height - pos.y}`), matching `UIContext`, `PrimitiveRenderer`, and `Camera2DSystem::ScreenToWorld`. |
 | `GetMouseX` / `GetMouseY` | `static float GetMouseX()`, `static float GetMouseY()` | Convenience accessors for window cursor X and Y components. |
+| `SetMouseCaptured` / `IsMouseCaptured` | `static void SetMouseCaptured(bool captured)`, `static bool IsMouseCaptured()` | Toggles FPS-style cursor capture on the target window and suppresses initial cursor-warp jump spikes. |
+| `GetMouseDelta` | `static engine::math::Vector2 GetMouseDelta()` | Returns the accumulated relative mouse delta latched during the most recent `Input::Update()`. |
+| `OnCursorPosition` / `ResetMouseDeltaTracking` | `static void OnCursorPosition(double x, double y)`, `static void ResetMouseDeltaTracking()` | Platform cursor callback hook and deterministic delta anchor reset (callable directly in headless unit tests). |
 
 ### B. Input Action Mapping (`INP-02`)
 

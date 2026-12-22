@@ -50,6 +50,45 @@ TEST(InputTest, FallbackReturnsFalseWhenNoWindow) {
   auto mouse_pos = Input::GetMousePosition();
   EXPECT_FLOAT_EQ(mouse_pos.x, 0.0f);
   EXPECT_FLOAT_EQ(mouse_pos.y, 0.0f);
+  EXPECT_FALSE(Input::IsMouseCaptured());
+}
+
+TEST(InputTest, MouseDeltaAccumulatesLatchesAndSuppressesToggleSpike) {
+  Input::Reset();
+  EXPECT_FLOAT_EQ(Input::GetMouseDelta().x, 0.0f);
+  EXPECT_FLOAT_EQ(Input::GetMouseDelta().y, 0.0f);
+
+  // First cursor sample anchors without emitting a jump spike.
+  Input::OnCursorPosition(400.0, 300.0);
+  Input::Update();
+  EXPECT_FLOAT_EQ(Input::GetMouseDelta().x, 0.0f);
+  EXPECT_FLOAT_EQ(Input::GetMouseDelta().y, 0.0f);
+
+  // Multiple cursor callbacks accumulate until latched by Update().
+  Input::OnCursorPosition(412.5, 294.0);
+  Input::OnCursorPosition(415.0, 290.0);
+  Input::Update();
+  EXPECT_FLOAT_EQ(Input::GetMouseDelta().x, 15.0f);
+  EXPECT_FLOAT_EQ(Input::GetMouseDelta().y, -10.0f);
+
+  // Subsequent frame with no motion clears delta.
+  Input::Update();
+  EXPECT_FLOAT_EQ(Input::GetMouseDelta().x, 0.0f);
+  EXPECT_FLOAT_EQ(Input::GetMouseDelta().y, 0.0f);
+
+  // Simulated capture toggle resets tracking so the next warp produces zero delta.
+  Input::SetMouseCaptured(true);
+  Input::OnCursorPosition(100.0, 50.0);
+  Input::Update();
+  EXPECT_FLOAT_EQ(Input::GetMouseDelta().x, 0.0f);
+  EXPECT_FLOAT_EQ(Input::GetMouseDelta().y, 0.0f);
+
+  Input::OnCursorPosition(104.0, 56.0);
+  Input::Update();
+  EXPECT_FLOAT_EQ(Input::GetMouseDelta().x, 4.0f);
+  EXPECT_FLOAT_EQ(Input::GetMouseDelta().y, 6.0f);
+
+  Input::Reset();
 }
 
 }  // namespace

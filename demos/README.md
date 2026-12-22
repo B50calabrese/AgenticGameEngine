@@ -17,6 +17,7 @@ Focused, interactive sandboxes demonstrating specific high-impact engine subsyst
 | `tech_gameplay_sandbox` | `make tech-gameplay` | `demos/tech/gameplay_sandbox/` | `DebugDraw2D`, `SceneManager` overlay stack (`PushScene`/`PopScene`), `time_scale`, `TimerManager`, seeded `Random`, `kOneWay` platforms & `drag`, frustum-culled tilemap, parallax & Y-sort |
 | `tech_composite_sprites` | `make tech-composite-sprites` | `demos/tech/composite_sprites/` | ECS-agnostic `CompositeSprite`, `RigRegistry`, `VisualCatalog`, socket markers (`QuerySocketTransformByName`), `z_bias` layering, atomic 64-bit depth sorting, packed via `tools/sprite_pipeline/sprite_pack.py` |
 | `tech_world_rendering` | — | `demos/tech/world_rendering/` | `TextureAtlas`, `Hash2D`/`ValueNoise2D`, `SetCullBounds`, `BlendMode::kAdditive`, `Material2D::SetAuxTexture` (`WorldSpaceModulate`, `UVScroll`, `FoliageSway`), layered `(layer, z_index)` `RenderQueue` |
+| `tech_fps_25d_sandbox` | `make tech-fps-25d` | `demos/tech/fps_25d_sandbox/` | Opt-in 2.5D extension: `Camera3D`, `StaticMesh3D`, `BillboardRenderer` (`kCylindrical` + `kSpherical`), `Input::SetMouseCaptured`/`GetMouseDelta`, 2D crosshair/viewmodel/HUD overlay |
 
 ---
 

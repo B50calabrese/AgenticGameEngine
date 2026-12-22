@@ -46,6 +46,8 @@ class Window {
   virtual bool ShouldClose() const = 0;
   virtual void SetVSync(bool enabled) = 0;
   virtual bool IsVSync() const = 0;
+  virtual void SetMouseCaptured(bool captured);
+  virtual bool IsMouseCaptured() const;
   virtual void* GetNativeWindow() const = 0;
 
   static std::unique_ptr<Window> Create(const WindowProps& props = WindowProps());
@@ -90,8 +92,9 @@ int main() {
 ## 4. Invariants & Lifecycle Rules
 
 1. **RAII Enforcement**: `GlfwWindow` manages `glfwInit()` on first instantiation and `glfwTerminate()` when the final window instance is destroyed.
-2. **Context Creation**: `GlfwWindow` requests an OpenGL 3.3 Core Profile context.
-3. **No External Header Leakage**: Neither `GLFW/glfw3.h` nor any X11/Win32 header is ever included from `include/engine/platform/window.h`.
+2. **Context Creation**: `GlfwWindow` requests an OpenGL 3.3 Core Profile context with a 24-bit depth buffer (`GLFW_DEPTH_BITS = 24`).
+3. **Cursor Capture Lifecycle**: `SetMouseCaptured(true)` enables `GLFW_CURSOR_DISABLED` and `GLFW_RAW_MOUSE_MOTION` (when supported) and resets `Input` mouse-delta tracking to prevent view-snapping spikes; `Shutdown()` restores `GLFW_CURSOR_NORMAL`.
+4. **No External Header Leakage**: Neither `GLFW/glfw3.h` nor any X11/Win32 header is ever included from `include/engine/platform/window.h`.
 
 ---
 

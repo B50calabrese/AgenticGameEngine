@@ -47,6 +47,9 @@ HEADER_SYMBOL_CHECKS: Dict[str, List[str]] = {
     "include/engine/input/input.h": [
         "GetMousePosition",
         "GetMousePositionBottomLeft",
+        "SetMouseCaptured",
+        "IsMouseCaptured",
+        "GetMouseDelta",
         "BindAction",
         "BindActionGamepad",
         "IsGamepadConnected",
@@ -156,6 +159,23 @@ HEADER_SYMBOL_CHECKS: Dict[str, List[str]] = {
         "PostProcessEffect",
         "BeginScene",
         "EndSceneAndPresent",
+    ],
+    "include/engine/renderer/render25d/camera_3d.h": [
+        "Camera3D",
+        "GetFlatForward",
+        "GetViewProjectionMatrix",
+    ],
+    "include/engine/renderer/render25d/static_mesh_3d.h": [
+        "Vertex3D",
+        "FogConfig",
+        "StaticMesh3D",
+        "AddQuad",
+        "Upload",
+    ],
+    "include/engine/renderer/render25d/billboard_renderer.h": [
+        "BillboardMode",
+        "BillboardRenderer",
+        "ComputeBillboardCorners",
     ],
     "include/engine/ecs/tilemap_component.h": [
         "TilemapComponent",

@@ -284,6 +284,7 @@ make tech-lighting    # demos/tech/lighting_postprocess (LightRenderer2D + PostP
 make tech-visuals     # demos/tech/visuals_audio (Material2D, Particles, Tilemap, Animation)
 make tech-ui-physics       # demos/tech/ui_camera_physics (Camera2D follow, shake, ScreenToWorld)
 make tech-sprites-tilemaps # demos/tech/sprites_tilemaps (Nearest/Flip/Pivot Sprites, Multi-Layer Tilemap, SceneSerializer)
+make tech-fps-25d         # demos/tech/fps_25d_sandbox (Opt-in 2.5D StaticMesh3D + BillboardRenderer + 2D HUD)
 ```
 For automated headless testing:
 ```bash
@@ -293,6 +294,7 @@ For automated headless testing:
 ./build/demos/tech_visuals_audio --frames 5
 ./build/demos/tech_ui_camera_physics --frames 5
 ./build/demos/tech_sprites_tilemaps --frames 5
+./build/demos/tech_fps_25d_sandbox --frames 5
 ```
 
 ## v0.2.0 Nested Sub-Packages & `TextureAtlas`
@@ -306,6 +308,15 @@ All standalone Layer 1 renderer headers now live under 5 sub-packages with match
 | `renderer/effects/` | `engine::renderer::effects` | `lighting_2d.h`, `particle_system.h`, `post_processor.h` |
 | `renderer/sprites/` | `engine::renderer::sprites` | `composite_sprite.h`, `composite_sprite_renderer.h`, `socket_rig.h`, `sprite_animation.h`, `texture_atlas.h`, `visual_catalog.h` |
 | `renderer/tilemap/` | `engine::renderer::tilemap` | `tilemap.h`, `tileset.h`, `tileset_loader.h` |
+| `renderer/render25d/` | `engine::renderer::render25d` | `camera_3d.h`, `static_mesh_3d.h`, `billboard_renderer.h` (opt-in umbrella: `include/engine/render25d.h`) |
+
+### Opt-In 2.5D Extension (`engine::renderer::render25d`)
+
+For multi-elevation textured level geometry and 2D sprites in 3D space without disturbing 2D defaults:
+* **`RenderCommand` State Controls (`hal/render_command.h`)**: `SetDepthTest`, `SetDepthMask`, `SetCullFace`, `Is*Enabled()`, `ScopedDepthCullState` RAII guard, and defaulted `index_offset` parameter on `DrawIndexed(...)`. Depth testing remains **OFF by default** for 2D rendering.
+* **`Camera3D` (`camera_3d.h`)**: Decoupled right-handed perspective camera (angles in radians, pitch clamped to `±89°`, `GetForward`, `GetRight`, `GetUp`, `GetFlatForward`, `GetViewProjectionMatrix`).
+* **`StaticMesh3D` (`static_mesh_3d.h`)**: Move-only RAII static geometry builder (`Vertex3D`, `FogConfig`, `SubmeshSpan`, `AddQuad` CCW / `AddTriangle`, `Upload`, `Draw`) batching interleaved calls per texture.
+* **`BillboardRenderer` (`billboard_renderer.h`)**: Move-only batched billboard renderer supporting `BillboardMode::kCylindrical` (upright `+Y`) and `BillboardMode::kSpherical` (camera-facing), opaque/cutout (`depthMask = true`, `u_AlphaCutoff = 0.1`) and back-to-front translucent (`depthMask = false`, `u_AlphaCutoff = 0.01`) passes, and pure math helper `ComputeBillboardCorners`. `End()` restores depth test OFF, depth mask ON, culling OFF, alpha blending, and unbinds shader/VAO.
 
 * **`texture_atlas.h` (`engine::renderer::sprites`)**: `TextureAtlas` and `SpriteRegion` convert top-left pixel rects (`AddPixelRect` with optional `half_texel_inset`) to bottom-left OpenGL UVs for `PrimitiveRenderer::DrawRegion`.
 * **`RenderCommand::Shutdown()`**: Deterministically resets graphics facade initialization state.

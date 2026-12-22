@@ -50,9 +50,10 @@ class RenderCommand {
    * @brief Executes indexed drawing on the bound vertex array.
    * @param vertex_array The VAO containing vertex and index buffers.
    * @param index_count Number of indices to draw (0 = use entire index buffer count).
+   * @param index_offset Starting offset in indices (not bytes) into the element buffer.
    */
   static void DrawIndexed(const std::shared_ptr<VertexArray>& vertex_array,
-                          std::uint32_t index_count = 0);
+                          std::uint32_t index_count = 0, std::uint32_t index_offset = 0);
 
   /**
    * @brief Executes line strip/list drawing on the bound vertex array.
@@ -73,6 +74,36 @@ class RenderCommand {
   static void SetBlendMode(BlendMode mode);
 
   /**
+   * @brief Enables or disables depth testing (GL_DEPTH_TEST). OFF by default for 2D rendering.
+   */
+  static void SetDepthTest(bool enabled);
+
+  /**
+   * @brief Enables or disables depth buffer writes (glDepthMask). ON by default.
+   */
+  static void SetDepthMask(bool enabled);
+
+  /**
+   * @brief Enables or disables back-face culling (GL_CULL_FACE). OFF by default.
+   */
+  static void SetCullFace(bool enabled);
+
+  /**
+   * @brief Returns the tracked depth-test enabled state.
+   */
+  static bool IsDepthTestEnabled();
+
+  /**
+   * @brief Returns the tracked depth-mask (depth write) enabled state.
+   */
+  static bool IsDepthMaskEnabled();
+
+  /**
+   * @brief Returns the tracked face-culling enabled state.
+   */
+  static bool IsCullFaceEnabled();
+
+  /**
    * @brief Enables GL scissor clipping in bottom-left framebuffer pixel coordinates.
    * Safe no-op when renderer is uninitialized.
    */
@@ -88,6 +119,23 @@ class RenderCommand {
    * @brief Checks if the graphics context has been successfully initialized.
    */
   static bool IsInitialized();
+};
+
+/**
+ * @brief RAII scope guard saving and restoring depth-test, depth-mask, and face-culling state.
+ */
+class ScopedDepthCullState {
+ public:
+  ScopedDepthCullState(bool depth_test, bool depth_mask, bool cull_face);
+  ~ScopedDepthCullState();
+
+  ScopedDepthCullState(const ScopedDepthCullState&) = delete;
+  ScopedDepthCullState& operator=(const ScopedDepthCullState&) = delete;
+
+ private:
+  bool prev_depth_test_ = false;
+  bool prev_depth_mask_ = true;
+  bool prev_cull_face_ = false;
 };
 
 }  // namespace engine::renderer::hal

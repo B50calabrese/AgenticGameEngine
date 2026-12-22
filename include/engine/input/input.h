@@ -102,6 +102,34 @@ class Input {
   static float GetMouseY();
 
   /**
+   * @brief Enables or disables FPS-style cursor capture on the target window.
+   * Suppresses cursor jump spikes on toggle.
+   */
+  static void SetMouseCaptured(bool captured);
+
+  /**
+   * @brief Returns true if cursor capture is active on the target window.
+   */
+  static bool IsMouseCaptured();
+
+  /**
+   * @brief Returns the accumulated relative mouse delta latched on the most recent
+   * Input::Update() call.
+   */
+  static engine::math::Vector2 GetMouseDelta();
+
+  /**
+   * @brief Records a raw cursor position event for relative delta accumulation.
+   * Called by platform window callbacks or deterministic unit tests.
+   */
+  static void OnCursorPosition(double x, double y);
+
+  /**
+   * @brief Resets relative mouse delta anchor and clears pending/frame deltas.
+   */
+  static void ResetMouseDeltaTracking();
+
+  /**
    * @brief Binds a logical action name (e.g. "jump") to one or more keys.
    */
   static void BindAction(const std::string& action, const std::vector<KeyCode>& keys);
