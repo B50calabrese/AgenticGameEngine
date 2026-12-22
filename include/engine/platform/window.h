@@ -58,6 +58,21 @@ class Window {
   virtual bool IsVSync() const = 0;
 
   /**
+   * @brief Enables or disables cursor capture (FPS-style locked hidden cursor).
+   * Safe no-op by default for mock or headless window implementations.
+   */
+  virtual void SetMouseCaptured(bool captured) {
+    (void)captured;
+  }
+
+  /**
+   * @brief Returns true if cursor capture is currently enabled.
+   */
+  virtual bool IsMouseCaptured() const {
+    return false;
+  }
+
+  /**
    * @brief Returns the underlying native window handle (e.g., GLFWwindow*).
    */
   virtual void* GetNativeWindow() const = 0;

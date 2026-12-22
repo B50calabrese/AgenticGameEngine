@@ -214,6 +214,15 @@ target_link_libraries(world_rendering_test
         GTest::gtest_main
 )
 
+add_executable(render25d_test
+    render25d_test.cpp
+)
+target_link_libraries(render25d_test
+    PRIVATE
+        engine::engine
+        GTest::gtest_main
+)
+
 include(GoogleTest)
 gtest_discover_tests(core_test)
 gtest_discover_tests(window_test)
@@ -239,3 +248,4 @@ gtest_discover_tests(tileset_test)
 gtest_discover_tests(sprite_sheet_test)
 gtest_discover_tests(composite_sprite_test)
 gtest_discover_tests(world_rendering_test)
+gtest_discover_tests(render25d_test)

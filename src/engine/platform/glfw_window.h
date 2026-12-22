@@ -28,6 +28,10 @@ class GlfwWindow : public Window {
   bool IsVSync() const override {
     return is_vsync_;
   }
+  void SetMouseCaptured(bool captured) override;
+  bool IsMouseCaptured() const override {
+    return is_mouse_captured_;
+  }
 
   void* GetNativeWindow() const override {
     return reinterpret_cast<void*>(window_);
@@ -46,6 +50,7 @@ class GlfwWindow : public Window {
   std::uint32_t width_ = 0;
   std::uint32_t height_ = 0;
   bool is_vsync_ = true;
+  bool is_mouse_captured_ = false;
 
   static inline int s_glfw_window_count_ = 0;
 };

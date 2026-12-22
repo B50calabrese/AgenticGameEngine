@@ -30,6 +30,11 @@ engine::platform::Window* g_target_window = nullptr;
 std::unordered_map<std::string, ActionState> g_actions;
 std::unordered_map<int, bool> g_simulated_keys;
 std::string g_typed_chars;
+bool g_has_last_cursor_pos = false;
+double g_last_cursor_x = 0.0;
+double g_last_cursor_y = 0.0;
+engine::math::Vector2 g_pending_mouse_delta{0.0f, 0.0f};
+engine::math::Vector2 g_frame_mouse_delta{0.0f, 0.0f};
 
 bool EvaluateActionRaw(const ActionState& state) {
   for (KeyCode key : state.keys) {
@@ -49,6 +54,7 @@ bool EvaluateActionRaw(const ActionState& state) {
 
 void Input::SetTargetWindow(engine::platform::Window* window) {
   g_target_window = window;
+  ResetMouseDeltaTracking();
 }
 
 engine::platform::Window* Input::GetTargetWindow() {
@@ -56,6 +62,8 @@ engine::platform::Window* Input::GetTargetWindow() {
 }
 
 void Input::Update() {
+  g_frame_mouse_delta = g_pending_mouse_delta;
+  g_pending_mouse_delta = engine::math::Vector2(0.0f, 0.0f);
   for (auto& [name, state] : g_actions) {
     state.previous = state.current;
     state.current = EvaluateActionRaw(state);
@@ -129,6 +137,43 @@ float Input::GetMouseX() {
 
 float Input::GetMouseY() {
   return GetMousePosition().y;
+}
+
+void Input::SetMouseCaptured(bool captured) {
+  if (g_target_window != nullptr) {
+    g_target_window->SetMouseCaptured(captured);
+  } else {
+    ResetMouseDeltaTracking();
+  }
+}
+
+bool Input::IsMouseCaptured() {
+  return g_target_window != nullptr && g_target_window->IsMouseCaptured();
+}
+
+engine::math::Vector2 Input::GetMouseDelta() {
+  return g_frame_mouse_delta;
+}
+
+void Input::OnCursorPosition(double x, double y) {
+  if (!g_has_last_cursor_pos) {
+    g_last_cursor_x = x;
+    g_last_cursor_y = y;
+    g_has_last_cursor_pos = true;
+    return;
+  }
+  g_pending_mouse_delta.x += static_cast<float>(x - g_last_cursor_x);
+  g_pending_mouse_delta.y += static_cast<float>(y - g_last_cursor_y);
+  g_last_cursor_x = x;
+  g_last_cursor_y = y;
+}
+
+void Input::ResetMouseDeltaTracking() {
+  g_has_last_cursor_pos = false;
+  g_last_cursor_x = 0.0;
+  g_last_cursor_y = 0.0;
+  g_pending_mouse_delta = engine::math::Vector2(0.0f, 0.0f);
+  g_frame_mouse_delta = engine::math::Vector2(0.0f, 0.0f);
 }
 
 void Input::BindAction(const std::string& action, const std::vector<KeyCode>& keys) {
@@ -263,6 +308,7 @@ void Input::Reset() {
   g_actions.clear();
   g_simulated_keys.clear();
   g_typed_chars.clear();
+  ResetMouseDeltaTracking();
 }
 
 }  // namespace engine::input

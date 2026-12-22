@@ -7,6 +7,23 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ---
 
+## [Unreleased]
+
+### Added
+* **Minimal Opt-In 2.5D Extension (`engine::renderer::render25d`, `include/engine/render25d.h`)**:
+  * `Camera3D` (`include/engine/renderer/render25d/camera_3d.h`): decoupled right-handed perspective camera (radians, pitch clamped to `±89°`, `GetForward`, `GetRight`, `GetUp`, `GetFlatForward`, `GetViewMatrix`, `GetProjectionMatrix`, `GetViewProjectionMatrix`).
+  * `StaticMesh3D` (`include/engine/renderer/render25d/static_mesh_3d.h`): move-only RAII static geometry builder (`Vertex3D`, `FogConfig`, `SubmeshSpan`, `AddQuad` CCW / `AddTriangle`, `Upload`, `Draw`) batching interleaved submissions by texture.
+  * `BillboardRenderer` (`include/engine/renderer/render25d/billboard_renderer.h`): move-only batched billboard renderer with `BillboardMode::kCylindrical` and `BillboardMode::kSpherical`, `ComputeBillboardCorners` helper, opaque/cutout + back-to-front translucent passes, and 2D-clean GL state restoration on `End()`.
+* **Core Plumbing Hooks (zero breaking changes)**:
+  * `Window::SetMouseCaptured(bool)` / `Window::IsMouseCaptured() const` (defaulted virtuals) with `GLFW_CURSOR_DISABLED`, `GLFW_RAW_MOUSE_MOTION`, and `GLFW_DEPTH_BITS = 24` in `GlfwWindow`.
+  * `Input::SetMouseCaptured`, `Input::IsMouseCaptured`, `Input::GetMouseDelta`, `Input::OnCursorPosition`, and `Input::ResetMouseDeltaTracking` (suppressing cursor-warp spikes on capture toggle).
+  * `RenderCommand::SetDepthTest`, `SetDepthMask`, `SetCullFace`, `IsDepthTestEnabled`, `IsDepthMaskEnabled`, `IsCullFaceEnabled`, `ScopedDepthCullState` RAII guard, and defaulted `index_offset = 0` parameter on `RenderCommand::DrawIndexed`. Depth testing remains OFF by default.
+* **2.5D Sandbox Demo & Tests**:
+  * `demos/tech/fps_25d_sandbox/main.cpp` (`tech_fps_25d_sandbox`, `make tech-fps-25d`, supports `--frames N`).
+  * `tests/render25d_test.cpp` (`render25d_test`) covering `Camera3D`, `StaticMesh3D`, `ComputeBillboardCorners`, `BillboardRenderer` state restoration, and live OpenGL smoke test.
+
+---
+
 ## [0.2.0] - 2026-12-20
 
 Repo-wide architecture refactor establishing a strict 4-layer acyclic dependency DAG, nested renderer sub-packages, focused translation units, const-correctness, hardened static facades, 1:1 paired runnable tutorials (`01`–`08`), and self-enforcing CI governance ([ADR 0019](docs/adr/0019-repo-wide-package-layering-versioning-and-governance.md)).

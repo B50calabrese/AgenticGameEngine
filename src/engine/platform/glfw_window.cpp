@@ -42,6 +42,7 @@ void GlfwWindow::Initialize(const WindowProps& props) {
   glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
   glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
   glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+  glfwWindowHint(GLFW_DEPTH_BITS, 24);
 
   window_ = glfwCreateWindow(static_cast<int>(width_), static_cast<int>(height_), title_.c_str(),
                              nullptr, nullptr);
@@ -57,6 +58,9 @@ void GlfwWindow::Initialize(const WindowProps& props) {
   SetVSync(is_vsync_);
   engine::input::Input::SetTargetWindow(this);
 
+  glfwSetCursorPosCallback(window_, [](GLFWwindow*, double xpos, double ypos) {
+    engine::input::Input::OnCursorPosition(xpos, ypos);
+  });
   glfwSetCharCallback(window_, [](GLFWwindow*, unsigned int codepoint) {
     if (codepoint >= 32u && codepoint <= 126u) {
       engine::input::Input::PushChar(static_cast<char>(codepoint));
@@ -72,6 +76,13 @@ void GlfwWindow::Initialize(const WindowProps& props) {
 }
 
 void GlfwWindow::Shutdown() {
+  if (window_ && is_mouse_captured_) {
+    if (glfwRawMouseMotionSupported() == GLFW_TRUE) {
+      glfwSetInputMode(window_, GLFW_RAW_MOUSE_MOTION, GLFW_FALSE);
+    }
+    glfwSetInputMode(window_, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
+    is_mouse_captured_ = false;
+  }
   if (engine::input::Input::GetTargetWindow() == this) {
     engine::input::Input::SetTargetWindow(nullptr);
   }
@@ -107,6 +118,26 @@ void GlfwWindow::SetVSync(bool enabled) {
   glfwSwapInterval(enabled ? 1 : 0);
 }
 
+void GlfwWindow::SetMouseCaptured(bool captured) {
+  if (!window_) {
+    is_mouse_captured_ = false;
+    return;
+  }
+  is_mouse_captured_ = captured;
+  if (captured) {
+    glfwSetInputMode(window_, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+    if (glfwRawMouseMotionSupported() == GLFW_TRUE) {
+      glfwSetInputMode(window_, GLFW_RAW_MOUSE_MOTION, GLFW_TRUE);
+    }
+  } else {
+    if (glfwRawMouseMotionSupported() == GLFW_TRUE) {
+      glfwSetInputMode(window_, GLFW_RAW_MOUSE_MOTION, GLFW_FALSE);
+    }
+    glfwSetInputMode(window_, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
+  }
+  engine::input::Input::ResetMouseDeltaTracking();
+}
+
 #else
 
 GlfwWindow::GlfwWindow(const WindowProps& props) {
@@ -121,6 +152,10 @@ bool GlfwWindow::ShouldClose() const {
 }
 void GlfwWindow::SetVSync(bool enabled) {
   (void)enabled;
+}
+void GlfwWindow::SetMouseCaptured(bool captured) {
+  is_mouse_captured_ = false;
+  (void)captured;
 }
 
 #endif  // defined(ENGINE_ENABLE_GLFW)

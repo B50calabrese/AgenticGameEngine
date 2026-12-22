@@ -108,6 +108,9 @@ add_library(engine STATIC
     src/engine/renderer/primitive_renderer.cpp
     src/engine/renderer/render_command.cpp
     src/engine/renderer/render_queue.cpp
+    src/engine/renderer/render25d/billboard_renderer.cpp
+    src/engine/renderer/render25d/camera_3d.cpp
+    src/engine/renderer/render25d/static_mesh_3d.cpp
     src/engine/renderer/socket_rig.cpp
     src/engine/renderer/font.cpp
     src/engine/renderer/stb_image.cpp

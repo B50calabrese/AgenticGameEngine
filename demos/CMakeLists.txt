@@ -38,6 +38,11 @@ add_executable(tech_world_rendering
 )
 target_link_libraries(tech_world_rendering PRIVATE engine::engine)
 
+add_executable(tech_fps_25d_sandbox
+    tech/fps_25d_sandbox/main.cpp
+)
+target_link_libraries(tech_fps_25d_sandbox PRIVATE engine::engine)
+
 # -----------------------------------------------------------------------------
 # 2. Guided Tutorial Demos (Paired 1:1 with docs/tutorials/)
 # -----------------------------------------------------------------------------

@@ -2,6 +2,8 @@
 #include "engine/renderer/draw2d/primitive_renderer.h"
 #include "engine/renderer/draw2d/render_queue.h"
 #include "engine/renderer/hal/buffer.h"
+#include "engine/renderer/hal/render_command.h"
+#include "engine/renderer/hal/texture.h"
 #include "engine/renderer/sprites/sprite_animation.h"
 
 #include <gtest/gtest.h>
@@ -156,6 +158,56 @@ TEST(RenderQueueTest, ComputeYSortZAndParallaxPosition) {
       {10.0f, 20.0f}, {300.0f, 40.0f}, {1.0f, 1.0f});
   EXPECT_FLOAT_EQ(world_prop.x, 10.0f);
   EXPECT_FLOAT_EQ(world_prop.y, 20.0f);
+}
+
+TEST(RenderCommandStateTest, DefaultsAndScopedDepthCullGuard) {
+  using engine::renderer::hal::RenderCommand;
+  using engine::renderer::hal::ScopedDepthCullState;
+
+  RenderCommand::SetDepthTest(false);
+  RenderCommand::SetDepthMask(true);
+  RenderCommand::SetCullFace(false);
+
+  EXPECT_FALSE(RenderCommand::IsDepthTestEnabled());
+  EXPECT_TRUE(RenderCommand::IsDepthMaskEnabled());
+  EXPECT_FALSE(RenderCommand::IsCullFaceEnabled());
+
+  {
+    ScopedDepthCullState outer(true, false, true);
+    EXPECT_TRUE(RenderCommand::IsDepthTestEnabled());
+    EXPECT_FALSE(RenderCommand::IsDepthMaskEnabled());
+    EXPECT_TRUE(RenderCommand::IsCullFaceEnabled());
+
+    {
+      ScopedDepthCullState inner(true, true, false);
+      EXPECT_TRUE(RenderCommand::IsDepthTestEnabled());
+      EXPECT_TRUE(RenderCommand::IsDepthMaskEnabled());
+      EXPECT_FALSE(RenderCommand::IsCullFaceEnabled());
+    }
+
+    EXPECT_TRUE(RenderCommand::IsDepthTestEnabled());
+    EXPECT_FALSE(RenderCommand::IsDepthMaskEnabled());
+    EXPECT_TRUE(RenderCommand::IsCullFaceEnabled());
+  }
+
+  EXPECT_FALSE(RenderCommand::IsDepthTestEnabled());
+  EXPECT_TRUE(RenderCommand::IsDepthMaskEnabled());
+  EXPECT_FALSE(RenderCommand::IsCullFaceEnabled());
+}
+
+TEST(TextureSpecificationTest, WrapAndFilterOptions) {
+  using engine::renderer::hal::TextureFilter;
+  using engine::renderer::hal::TextureSpecification;
+  using engine::renderer::hal::TextureWrap;
+
+  TextureSpecification spec;
+  EXPECT_EQ(spec.filter, TextureFilter::kLinear);
+  EXPECT_EQ(spec.wrap, TextureWrap::kRepeat);
+
+  spec.filter = TextureFilter::kNearest;
+  spec.wrap = TextureWrap::kClampToEdge;
+  EXPECT_EQ(spec.filter, TextureFilter::kNearest);
+  EXPECT_EQ(spec.wrap, TextureWrap::kClampToEdge);
 }
 
 }  // namespace

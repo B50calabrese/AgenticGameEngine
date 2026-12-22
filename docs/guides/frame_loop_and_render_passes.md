@@ -62,6 +62,16 @@ Pass 6 (Screen-Space HUD)     UIContext::BeginFrame(width, height, virtual_mouse
 
 ---
 
+## 4. Opt-In 2.5D Render Order (`include/engine/render25d.h`)
+
+When rendering a 2.5D viewport with `engine::renderer::render25d`, execute these 3 steps inside `OnRender(width, height)`:
+
+1. **3D World Geometry**: `StaticMesh3D::Draw(camera, aspect, fog, /*cull_back_faces=*/true)` — enables depth test/write and back-face culling, restoring prior GL state on return.
+2. **3D Billboards**: `BillboardRenderer::Begin(camera, aspect, fog)` → `DrawBillboard(...)` (opaque/cutout + translucent) → `End()` — draws cutout pass (`depthMask = true`), then back-to-front translucent pass (`depthMask = false`), and restores depth test OFF / depth mask ON / culling OFF / alpha blending.
+3. **2D Viewmodel & HUD**: `PrimitiveRenderer::BeginBatch(width, height, false)` → crosshair, weapon/hand viewmodel, `Font::DrawString` HUD → `PrimitiveRenderer::EndBatch()`.
+
+---
+
 ## Related Docs
 
 * [API Decision Matrix](api_decision_matrix.md)
