@@ -44,6 +44,14 @@ python3 tools/age_cli/age_tool.py validate demos/editor_samples/level1.scene --a
 python3 tools/age_cli/age_tool.py validate game/project.age --asset-root . --strict --json
 ```
 
+### 5. `check-consumer`
+Static anti-footgun linter for downstream consumer C++ sources catching deprecated forwarding headers, `RenderLightmap()` inside `PostProcessor::BeginScene()`, raw `GetMousePosition()` in `UIContext::BeginFrame()`, and `DestroyEntity()` inside `View::Each()`.
+
+```bash
+python3 tools/age_cli/age_tool.py check-consumer path/to/game/src
+python3 tools/age_cli/age_tool.py check-consumer path/to/game/src --json
+```
+
 ## Running Tests
 
 ```bash

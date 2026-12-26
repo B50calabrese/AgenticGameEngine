@@ -29,7 +29,7 @@ else
   while IFS= read -r candidate; do
     [[ -z "$candidate" ]] && continue
     case "$candidate" in
-      docs/specs/README.md|docs/specs/TEMPLATE.md)
+      docs/specs/README.md|docs/specs/TEMPLATE.md|docs/specs/archive/*)
         continue
         ;;
       docs/specs/*.md)

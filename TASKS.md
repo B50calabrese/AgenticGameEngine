@@ -2,8 +2,8 @@
 
 Active roadmap and in-flight feature specs for **AgenticGameEngine** (`v0.2.0`).
 * **Workflow & Spec State Machine**: [`docs/specs/README.md`](docs/specs/README.md) ([Template](docs/specs/TEMPLATE.md))
-* **Release History & Migrations**: [`CHANGELOG.md`](CHANGELOG.md) | [`docs/migrations/v0.2.md`](docs/migrations/v0.2.md)
-* **Completed History (Milestones 0–11 & Session Logs)**: [`docs/archive/tasks_archive.md`](docs/archive/tasks_archive.md)
+* **Context Kit**: [`CONSUMER_AGENTS.md`](CONSUMER_AGENTS.md) | [`AGENT_API.md`](AGENT_API.md) | [`api_manifest.json`](api_manifest.json)
+* **Release History & Archives**: [`CHANGELOG.md`](CHANGELOG.md) | [`docs/migrations/v0.2.md`](docs/migrations/v0.2.md) | [`docs/specs/archive/`](docs/specs/archive/) | [`docs/archive/tasks_archive.md`](docs/archive/tasks_archive.md)
 
 ---
 
@@ -11,22 +11,19 @@ Active roadmap and in-flight feature specs for **AgenticGameEngine** (`v0.2.0`).
 
 | Spec | Status | Owner | Branch | Summary |
 | :--- | :--- | :--- | :--- | :--- |
-| [`v020-repo-wide-refactor`](docs/specs/v020-repo-wide-refactor.md) | `APPROVED` | `orchestrator` | `refactor/v0.2.0-architecture-and-governance` | Complete: v0.2.0 4-layer DAG, nested namespaces, split hubs, facade hardening, tutorials `01`–`08`, `CHANGELOG.md` + `docs/migrations/v0.2.md`, strict `make check` CI gate |
+| [`v02x-token-budget-and-context-kit`](docs/specs/v02x-token-budget-and-context-kit.md) | `APPROVED` | `orchestrator` | `feat/v02x-token-budget-and-context-kit` | Complete: `AGENT_API.md` (13 KB), `api_manifest.json`, `CONSUMER_AGENTS.md`, `pack_context.py` (`make context`), spec archival, `check-consumer`, `ENGINE_DISABLE_DEPRECATED_SHIMS` |
 
 ---
 
 ## 2. Completed Milestones (Summary)
 
-* **v0.2.0 Architecture Refactor (`DONE`)**: 4-layer acyclic DAG (`core/math/platform` → `input/audio/assets/ui/serialization/renderer/{hal,draw2d,effects,sprites,tilemap}` → `ecs/physics/scripting/debug` → `app`), zero `const_cast`, lifetime-safe physics contact cache, split hubs, 1:1 paired tutorials `01`–`08`, `CHANGELOG.md`, `docs/migrations/v0.2.md`, and strict `make check`.
-* **Milestones 12–15 (`DONE`)**: `REND-06..11`, `AUD-02`, `UI-02`, `PHYS-02`, Tier 1–2 gameplay/audio/importers, world-rendering primitives, Emberkeep showcase, and composite sprite pipeline.
-* **ADRs**: `0001`–`0019` (duplicate `0017` renumbered to `0018`; v0.2.0 contract locked in [ADR 0019](docs/adr/0019-repo-wide-package-layering-versioning-and-governance.md)).
+* **v0.2.x Token-Budget & Context Kit (`DONE`)**: Auto-generated compact API digest + manifest, consumer contract, scoped context packer, archived 21 historical specs, stdlib-only `age_tool.py check-consumer`, and `ENGINE_DISABLE_DEPRECATED_SHIMS` CMake opt-out flag.
+* **v0.2.x Runtime & Doc Hardening (`DONE`)**: Lua hot-reload cleanup & isolated per-VM `SaveState`, ECS zero-alloc scratch buffers, `PostProcessor` viewport overload, `UIContext::BeginFrame(Vector2)`, and doc/`render25d` sync.
+* **v0.2.0 Architecture Refactor & Minimal 2.5D (`DONE`)**: 4-layer DAG, nested namespaces, split hubs, tutorials `01`–`08`, `CHANGELOG.md`, `docs/migrations/v0.2.md`, strict `make check`, and opt-in `engine::renderer::render25d`.
 
 ---
 
 ## 3. Latest Handoff Summary
 
-* **2026-12-21 (`v020-repo-wide-refactor` — All 8 slices complete)**:
-  * Bumped version to `0.2.0` (`CMakeLists.txt`, `src/engine/core/version.cpp`, `tests/core_test.cpp`).
-  * Added root `CHANGELOG.md`, `docs/migrations/v0.2.md`, and enabled strict mode by default in `scripts/check_docs.py`.
-  * Added & verified paired runnable tutorials `05`–`08` (`make tut-05..08`, all `tut-01..08` passing `--frames 5`).
-* **Next Action**: User review of branch `refactor/v0.2.0-architecture-and-governance`, then commit/merge to `main` and tag `v0.2.0` (only upon explicit user approval).
+* **2026-12-26 (`v02x-token-budget-and-context-kit`)**: All 7 items implemented and verified (`make format`, `make build`, `make test`, `make check`, `make age-tool-test`). Stopped before `git push`.
+* **Next Action**: User review of `feat/v02x-token-budget-and-context-kit` before commit/push/merge.

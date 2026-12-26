@@ -1,6 +1,6 @@
 # Feature Spec State Machine & Handoff Contract (`docs/specs/`)
 
-Every non-trivial feature, refactor, or bug fix in **AgenticGameEngine** is coordinated through a single spec artifact at `docs/specs/<feature>.md` (created from [TEMPLATE.md](TEMPLATE.md)). This file acts as the shared state machine and cold-start handoff contract across the 4-agent pipeline (`orchestrator`, `systems`, `coding`, `reviewer`).
+Every non-trivial feature, refactor, or bug fix in **AgenticGameEngine** is coordinated through a single spec artifact at `docs/specs/<feature>.md` (created from [TEMPLATE.md](TEMPLATE.md)). This file acts as the shared state machine and cold-start handoff contract across the 4-agent pipeline (`orchestrator`, `systems`, `coding`, `reviewer`). Completed `APPROVED` historical specs are moved into `docs/specs/archive/` so active root `docs/specs/` stays minimal for cold-start agents.
 
 ---
 

@@ -25,9 +25,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
   * `PostProcessor::EndSceneAndPresent(target_x, target_y, target_width, target_height)` to preserve `ScaleMode` letterboxing outside the target viewport (2-arg overload forwards to `(0, 0, w, h)`).
   * `UIContext::BeginFrame(const engine::math::Vector2& mouse_pos)` polling `MouseButton::Left` automatically (internal demos migrated).
   * `LuaState::BindSaveState(SaveState*)`, `LuaState::GetSaveState()`, and `LuaState::GetBridgeSaveState(lua_State*)` providing isolated per-VM `SaveState` storage.
+* **v0.2.x Token-Budget & Context Kit**:
+  * Auto-generated compact client API digest `AGENT_API.md` (~13 KB) and machine-readable `api_manifest.json` via stdlib-only `scripts/gen_api_digest.py` (`--check` wired into `make check`).
+  * Downstream consumer contract `CONSUMER_AGENTS.md` (~2 KB).
+  * Task-scoped context packer `scripts/pack_context.py` (`make context SCOPE=<scope> [MAX_BYTES=<N>]`).
+  * Stdlib-only `tools/age_cli/age_tool.py check-consumer` (`--json` / `--strict`) catching deprecated forwarding headers, `RenderLightmap` inside `PostProcessor::BeginScene()`, raw `GetMousePosition()` in `UIContext::BeginFrame()`, and `DestroyEntity()` inside `View::Each`.
+  * CMake opt-out flag `ENGINE_DISABLE_DEPRECATED_SHIMS` (default `OFF`) guarding all 27 `@deprecated-forwarding-header` shims.
 
 ### Changed
 * Reused static scratch vectors in `TransformHierarchySystem::Update()` (iterating intrusive `HierarchyComponent` `last_child` / `prev_sibling` links directly instead of calling `Hierarchy::GetChildren()`) and `AnimationSystem::Update()` to avoid per-frame heap allocations.
+* Archived 21 completed specs into `docs/specs/archive/` (updated `scripts/check_docs.py` and `scripts/check_spec_gate.sh`) and deduplicated the `0.1.0` migration table in `docs/migrations/v0.2.md` to reference `CHANGELOG.md`.
 
 ### Deprecated
 * `UIContext::BeginFrame(float viewport_height)` -> use `UIContext::BeginFrame(const engine::math::Vector2& mouse_pos)` with `Application::GetVirtualMousePosition()` or `Input::GetMousePositionBottomLeft()`.

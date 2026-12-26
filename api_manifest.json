@@ -1,0 +1,389 @@
+{
+  "engine_version": "0.2.0",
+  "umbrellas": [
+    "include/engine/app.h",
+    "include/engine/assets.h",
+    "include/engine/audio.h",
+    "include/engine/core.h",
+    "include/engine/debug.h",
+    "include/engine/ecs.h",
+    "include/engine/engine.h",
+    "include/engine/input.h",
+    "include/engine/math.h",
+    "include/engine/physics.h",
+    "include/engine/platform.h",
+    "include/engine/render25d.h",
+    "include/engine/renderer.h",
+    "include/engine/scripting.h",
+    "include/engine/serialization.h",
+    "include/engine/ui.h"
+  ],
+  "subsystems": {
+    "core": {
+      "layer": 0,
+      "namespace": "engine::core",
+      "umbrella": "engine/core.h",
+      "headers": [
+        "include/engine/core/assert.h",
+        "include/engine/core/base.h",
+        "include/engine/core/clock.h",
+        "include/engine/core/easing.h",
+        "include/engine/core/event_bus.h",
+        "include/engine/core/log.h",
+        "include/engine/core/scene.h",
+        "include/engine/core/timer.h",
+        "include/engine/core/timestep.h",
+        "include/engine/core/version.h"
+      ],
+      "types": [
+        "Clock",
+        "EventBus",
+        "FixedTimestepAccumulator",
+        "Log",
+        "LogLevel",
+        "Scene",
+        "SceneManager",
+        "ScenePushOptions",
+        "TimerHandle",
+        "TimerManager",
+        "Timestep",
+        "Tween",
+        "Version"
+      ]
+    },
+    "math": {
+      "layer": 0,
+      "namespace": "engine::math",
+      "umbrella": "engine/math.h",
+      "headers": [
+        "include/engine/math/astar_2d.h",
+        "include/engine/math/math_utils.h",
+        "include/engine/math/matrix4.h",
+        "include/engine/math/random.h",
+        "include/engine/math/spatial_hash.h",
+        "include/engine/math/transform.h",
+        "include/engine/math/vector2.h",
+        "include/engine/math/vector3.h",
+        "include/engine/math/vector4.h"
+      ],
+      "types": [
+        "AStar2D",
+        "AStarGrid2D",
+        "GridCoord",
+        "Matrix4",
+        "Random",
+        "Transform",
+        "Vector2",
+        "Vector3",
+        "Vector4"
+      ]
+    },
+    "platform": {
+      "layer": 0,
+      "namespace": "engine::platform",
+      "umbrella": "engine/platform.h",
+      "headers": [
+        "include/engine/platform/window.h"
+      ],
+      "types": [
+        "Window",
+        "WindowProps"
+      ]
+    },
+    "input": {
+      "layer": 1,
+      "namespace": "engine::input",
+      "umbrella": "engine/input.h",
+      "headers": [
+        "include/engine/input/input.h",
+        "include/engine/input/key_codes.h",
+        "include/engine/input/mouse_button_codes.h"
+      ],
+      "types": [
+        "GamepadAxis",
+        "GamepadButton",
+        "Input",
+        "KeyCode",
+        "MouseButton"
+      ]
+    },
+    "audio": {
+      "layer": 1,
+      "namespace": "engine::audio",
+      "umbrella": "engine/audio.h",
+      "headers": [
+        "include/engine/audio/audio_engine.h"
+      ],
+      "types": [
+        "AudioEngine",
+        "SoundHandle",
+        "SpatialAudioParams"
+      ]
+    },
+    "assets": {
+      "layer": 1,
+      "namespace": "engine::assets",
+      "umbrella": "engine/assets.h",
+      "headers": [
+        "include/engine/assets/asset_manager.h"
+      ],
+      "types": [
+        "AssetManager"
+      ]
+    },
+    "ui": {
+      "layer": 1,
+      "namespace": "engine::ui",
+      "umbrella": "engine/ui.h",
+      "headers": [
+        "include/engine/ui/rect.h",
+        "include/engine/ui/ui_context.h"
+      ],
+      "types": [
+        "Anchor",
+        "ButtonStyle",
+        "NineSliceBorder",
+        "Rect",
+        "UIContext"
+      ]
+    },
+    "serialization": {
+      "layer": 1,
+      "namespace": "engine::serialization",
+      "umbrella": "engine/serialization.h",
+      "headers": [
+        "include/engine/serialization/project_manifest.h",
+        "include/engine/serialization/save_state.h"
+      ],
+      "types": [
+        "ProjectManifest",
+        "SaveState"
+      ]
+    },
+    "renderer": {
+      "layer": 1,
+      "namespace": "engine::renderer",
+      "umbrella": "engine/renderer.h",
+      "headers": [
+        "include/engine/renderer/draw2d/color.h",
+        "include/engine/renderer/draw2d/font.h",
+        "include/engine/renderer/draw2d/material.h",
+        "include/engine/renderer/draw2d/primitive_renderer.h",
+        "include/engine/renderer/draw2d/render_queue.h",
+        "include/engine/renderer/effects/lighting_2d.h",
+        "include/engine/renderer/effects/particle_system.h",
+        "include/engine/renderer/effects/post_processor.h",
+        "include/engine/renderer/hal/buffer.h",
+        "include/engine/renderer/hal/framebuffer.h",
+        "include/engine/renderer/hal/render_command.h",
+        "include/engine/renderer/hal/shader.h",
+        "include/engine/renderer/hal/texture.h",
+        "include/engine/renderer/hal/vertex_array.h",
+        "include/engine/renderer/sprites/composite_sprite.h",
+        "include/engine/renderer/sprites/composite_sprite_renderer.h",
+        "include/engine/renderer/sprites/socket_rig.h",
+        "include/engine/renderer/sprites/sprite_animation.h",
+        "include/engine/renderer/sprites/texture_atlas.h",
+        "include/engine/renderer/sprites/visual_catalog.h",
+        "include/engine/renderer/tilemap/tilemap.h",
+        "include/engine/renderer/tilemap/tileset.h",
+        "include/engine/renderer/tilemap/tileset_loader.h"
+      ],
+      "types": [
+        "AtlasRegion",
+        "AutotileRule",
+        "BlendMode",
+        "BufferElement",
+        "BufferLayout",
+        "ClipEventMarker",
+        "ClipMeta",
+        "Color",
+        "CompositeAnimEvent",
+        "CompositeQuad",
+        "CompositeSprite",
+        "Font",
+        "FrameSocketPose",
+        "Framebuffer",
+        "FramebufferSpecification",
+        "GlyphMetrics",
+        "IndexBuffer",
+        "LayerSlot",
+        "LightRenderer2D",
+        "Material2D",
+        "MaterialPreset",
+        "Particle",
+        "ParticleEmitterConfig",
+        "PointLight2D",
+        "PostProcessEffect",
+        "PostProcessPass",
+        "PostProcessor",
+        "PrimitiveRenderer",
+        "RenderCommand",
+        "RenderQueue",
+        "RigRegistry",
+        "ScopedDepthCullState",
+        "Shader",
+        "ShaderDataType",
+        "SlotBindingMode",
+        "SocketRig",
+        "SocketTransform",
+        "SpriteAnimation",
+        "SpriteDrawParams",
+        "SpriteFrame",
+        "SpriteRegion",
+        "Texture2D",
+        "TextureAtlas",
+        "TextureFilter",
+        "TextureFormat",
+        "TextureSpecification",
+        "TextureWrap",
+        "TileColliderRect",
+        "TileCollisionShape",
+        "TileLayer",
+        "TileMetadata",
+        "TileRange2D",
+        "Tilemap",
+        "TilemapSystem",
+        "Tileset",
+        "TilesetLoadOptions",
+        "TilesetLoader",
+        "VertexArray",
+        "VertexBuffer",
+        "VisualCatalog",
+        "VisualEntry"
+      ]
+    },
+    "render25d": {
+      "layer": 1,
+      "namespace": "engine::renderer::render25d",
+      "umbrella": "engine/render25d.h",
+      "headers": [
+        "include/engine/renderer/render25d/billboard_renderer.h",
+        "include/engine/renderer/render25d/camera_3d.h",
+        "include/engine/renderer/render25d/static_mesh_3d.h"
+      ],
+      "types": [
+        "BillboardMode",
+        "BillboardRenderer",
+        "Camera3D",
+        "FogConfig",
+        "StaticMesh3D",
+        "SubmeshSpan",
+        "Vertex3D"
+      ]
+    },
+    "ecs": {
+      "layer": 2,
+      "namespace": "engine::ecs",
+      "umbrella": "engine/ecs.h",
+      "headers": [
+        "include/engine/ecs/animation_system.h",
+        "include/engine/ecs/camera_2d_system.h",
+        "include/engine/ecs/components.h",
+        "include/engine/ecs/composite_sprite_component.h",
+        "include/engine/ecs/entity.h",
+        "include/engine/ecs/entity_events.h",
+        "include/engine/ecs/gameplay_components.h",
+        "include/engine/ecs/hierarchy.h",
+        "include/engine/ecs/lighting_2d_system.h",
+        "include/engine/ecs/particle_system.h",
+        "include/engine/ecs/physics_components.h",
+        "include/engine/ecs/registry.h",
+        "include/engine/ecs/render_components.h",
+        "include/engine/ecs/scene_serializer.h",
+        "include/engine/ecs/sparse_set.h",
+        "include/engine/ecs/sprite_component.h",
+        "include/engine/ecs/tilemap_component.h",
+        "include/engine/ecs/transform_components.h"
+      ],
+      "types": [
+        "AnimationSystem",
+        "AudioSourceComponent",
+        "BoxCollider2DComponent",
+        "Camera2DComponent",
+        "Camera2DSystem",
+        "CameraBounds2D",
+        "CircleCollider2DComponent",
+        "CompositeSpriteComponent",
+        "CompositeSpriteSystem",
+        "EntityEvent",
+        "EntityEvents",
+        "EntityId",
+        "EntityManager",
+        "HealthComponent",
+        "Hierarchy",
+        "HierarchyComponent",
+        "ISparseSet",
+        "Lighting2DSystem",
+        "ParticleEmitterComponent",
+        "ParticleSystem",
+        "PointLight2DComponent",
+        "Registry",
+        "RigidBody2DComponent",
+        "SceneSerializer",
+        "ScriptComponent",
+        "SparseSet",
+        "SpriteComponent",
+        "TagComponent",
+        "TilemapComponent",
+        "TilemapSystem",
+        "Transform2DComponent",
+        "TransformHierarchySystem",
+        "WorldTransform2DComponent"
+      ]
+    },
+    "physics": {
+      "layer": 2,
+      "namespace": "engine::physics",
+      "umbrella": "engine/physics.h",
+      "headers": [
+        "include/engine/physics/physics_2d.h"
+      ],
+      "types": [
+        "RaycastHit2D"
+      ]
+    },
+    "scripting": {
+      "layer": 2,
+      "namespace": "engine::scripting",
+      "umbrella": "engine/scripting.h",
+      "headers": [
+        "include/engine/scripting/lua_state.h",
+        "include/engine/scripting/script_system.h"
+      ],
+      "types": [
+        "LuaState",
+        "ScriptSystem"
+      ]
+    },
+    "debug": {
+      "layer": 2,
+      "namespace": "engine::debug",
+      "umbrella": "engine/debug.h",
+      "headers": [
+        "include/engine/debug/debug_draw_2d.h",
+        "include/engine/debug/dev_console.h",
+        "include/engine/debug/stats_overlay.h"
+      ],
+      "types": [
+        "DebugDraw2D",
+        "DevConsole",
+        "StatsOverlay"
+      ]
+    },
+    "app": {
+      "layer": 3,
+      "namespace": "engine::app",
+      "umbrella": "engine/app.h",
+      "headers": [
+        "include/engine/app/application.h"
+      ],
+      "types": [
+        "AppConfig",
+        "Application",
+        "ScaleMode",
+        "ViewportRect"
+      ]
+    }
+  }
+}
