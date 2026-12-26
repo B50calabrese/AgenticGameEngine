@@ -416,7 +416,7 @@ class CompositeSpritesTechDemo : public engine::app::Application {
 
   void RenderHud(float width, float height) {
     (void)width;
-    ui_.BeginFrame(height);
+    ui_.BeginFrame(GetVirtualMousePosition());
 
     const engine::ui::Rect panel{20.0f, 28.0f, 348.0f, height - 56.0f};
     ui_.Panel(panel, engine::renderer::draw2d::Color(0.09f, 0.11f, 0.16f, 0.94f),

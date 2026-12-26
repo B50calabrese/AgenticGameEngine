@@ -36,7 +36,11 @@ struct ButtonStyle {
  */
 class UIContext {
  public:
+  [[deprecated(
+      "Use BeginFrame(const engine::math::Vector2& mouse_pos) with "
+      "Application::GetVirtualMousePosition() or Input::GetMousePositionBottomLeft().")]]
   void BeginFrame(float viewport_height);
+  void BeginFrame(const engine::math::Vector2& mouse_pos);
   void BeginFrame(const engine::math::Vector2& mouse_pos, bool mouse_down);
   void EndFrame();
 

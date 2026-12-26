@@ -1193,7 +1193,7 @@ void DungeonScene::RenderHudAndOverlays(float w, float h) {
   const auto& run = app_->Session();
 
   engine::renderer::draw2d::PrimitiveRenderer::BeginBatch(w, h, false);
-  ui.BeginFrame(h);
+  ui.BeginFrame(engine::input::Input::GetMousePositionBottomLeft(h));
 
   // Top-left Player Status panel
   const engine::ui::Rect hud_panel{14.0f, h - 102.0f, 300.0f, 88.0f};

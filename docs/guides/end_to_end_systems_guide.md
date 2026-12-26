@@ -8,7 +8,7 @@ This guide walks through how the major subsystems of **AgenticGameEngine** fit t
 
 ## 1. Fixed-Timestep `Application` & `SceneManager` Lifecycle
 
-Subclass `engine::app::Application` ([application.h](../../include/engine/core/application.h)) and enable the built-in `SceneManager` ([scene.h](../../include/engine/core/scene.h)) so physics and animation step deterministically (`OnFixedUpdate`) while rendering runs once per frame (`OnRender`):
+Subclass `engine::app::Application` ([application.h](../../include/engine/app/application.h)) and enable the built-in `SceneManager` ([scene.h](../../include/engine/core/scene.h)) so physics and animation step deterministically (`OnFixedUpdate`) while rendering runs once per frame (`OnRender`):
 
 ```cpp
 #include <engine/engine.h>
@@ -125,13 +125,13 @@ registry_.FlushDestroyed();  // Always flush queued destroys outside views
 
 ## 4. Render Pipeline: `LightRenderer2D` + `PostProcessor`
 
-Keep off-screen FBO passes cleanly ordered inside `OnRender()` ([lighting_2d.h](../../include/engine/renderer/lighting_2d.h), [post_processor.h](../../include/engine/renderer/post_processor.h)):
+Keep off-screen FBO passes cleanly ordered inside `OnRender()` ([lighting_2d.h](../../include/engine/renderer/effects/lighting_2d.h), [post_processor.h](../../include/engine/renderer/effects/post_processor.h)):
 
 1. **Before `PostProcessor::BeginScene()`:** Render `engine::ecs::Lighting2DSystem::RenderLightmap(light_renderer_, vp, registry_)` (since `RenderLightmap` unbinds to FBO 0 when finished).
 2. **Inside `post_processor_.BeginScene()`:**
    - `PrimitiveRenderer::BeginBatch(vp)` -> draw `TilemapSystem::Render(registry_)` and sorted world sprites -> `PrimitiveRenderer::EndBatch()`.
    - `light_renderer_.CompositeMultiply(viewport_w, viewport_h)` to multiply ambient darkness and additive point lights over the lit scene.
-3. **Present:** Call `post_processor_.EndSceneAndPresent(target_w, target_h)` to run ping-pong passes (`kBloom`, `kVignette`, etc.) onto the backbuffer.
+3. **Present:** Call `post_processor_.EndSceneAndPresent(target_w, target_h)` (or `EndSceneAndPresent(target_x, target_y, target_w, target_h)` to preserve letterboxed `ScaleMode` viewports) to run ping-pong passes (`kBloom`, `kVignette`, etc.) onto the backbuffer.
 4. **Screen-Space UI:** Draw `UIContext` HUD (`BeginBatch(w, h)`) in bottom-left coordinates using `Input::GetMousePositionBottomLeft(h)`.
 5. **Cleanup in `OnExit()` / `OnShutdown()`:** Call `light_renderer_.Shutdown()`, `post_processor_.Shutdown()`, and release `Texture2D`/`Font` handles before the OpenGL context closes.
 

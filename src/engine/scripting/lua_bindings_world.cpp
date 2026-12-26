@@ -283,22 +283,22 @@ int LuaSetListenerPosition(lua_State* L) {
   return 0;
 }
 
-engine::serialization::SaveState& GetLuaSaveState() {
-  static engine::serialization::SaveState s;
-  return s;
-}
-
 int LuaSaveInt(lua_State* L) {
+  auto* save = LuaState::GetBridgeSaveState(L);
+  if (save == nullptr) {
+    return 0;
+  }
   const char* key = luaL_checkstring(L, 1);
   const int val = static_cast<int>(luaL_checkinteger(L, 2));
-  GetLuaSaveState().SetInt(key, val);
+  save->SetInt(key, val);
   return 0;
 }
 
 int LuaLoadInt(lua_State* L) {
   const char* key = luaL_checkstring(L, 1);
   const int def = static_cast<int>(luaL_optinteger(L, 2, 0));
-  lua_pushinteger(L, GetLuaSaveState().GetInt(key, def));
+  auto* save = LuaState::GetBridgeSaveState(L);
+  lua_pushinteger(L, (save != nullptr) ? save->GetInt(key, def) : def);
   return 1;
 }
 
@@ -439,11 +439,8 @@ void RegisterWorldBindings(lua_State* state, void* bridge) {
   lua_pushcfunction(state, LuaSetListenerPosition);
   lua_setfield(state, -2, "set_listener_position");
 
-  lua_pushcfunction(state, LuaSaveInt);
-  lua_setfield(state, -2, "save_int");
-
-  lua_pushcfunction(state, LuaLoadInt);
-  lua_setfield(state, -2, "load_int");
+  bind_bridge_fn("save_int", LuaSaveInt);
+  bind_bridge_fn("load_int", LuaLoadInt);
 
   bind_bridge_fn("play_anim", LuaPlayAnim);
   bind_bridge_fn("get_anim", LuaGetAnim);

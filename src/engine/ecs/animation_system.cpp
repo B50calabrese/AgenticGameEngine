@@ -41,27 +41,29 @@ void AnimationSystem::Update(Registry& registry, float dt) {
     std::string clip_name;
     std::string next_clip;
   };
-  std::vector<FrameEvent> frame_events;
-  std::vector<CompletedClip> completed;
+  static std::vector<FrameEvent> s_frame_events;
+  static std::vector<CompletedClip> s_completed;
+  s_frame_events.clear();
+  s_completed.clear();
 
   registry.GetView<SpriteComponent>().Each([&](EntityId entity, SpriteComponent& sprite) {
     sprite.animation.Update(dt);
     for (const auto& ev : sprite.animation.triggered_events) {
-      frame_events.push_back({entity, ev});
+      s_frame_events.push_back({entity, ev});
     }
     if (sprite.animation.just_finished) {
-      completed.push_back({entity, sprite.current_clip, sprite.animation.next_clip});
+      s_completed.push_back({entity, sprite.current_clip, sprite.animation.next_clip});
     }
   });
 
-  for (const auto& fe : frame_events) {
+  for (const auto& fe : s_frame_events) {
     if (!registry.IsAlive(fe.entity)) {
       continue;
     }
     registry.Events().EmitTo(fe.entity, "anim_frame", fe.payload);
   }
 
-  for (const auto& item : completed) {
+  for (const auto& item : s_completed) {
     if (!registry.IsAlive(item.entity)) {
       continue;
     }
@@ -70,6 +72,9 @@ void AnimationSystem::Update(Registry& registry, float dt) {
     }
     registry.Events().EmitTo(item.entity, "anim_finished", item.clip_name);
   }
+
+  s_frame_events.clear();
+  s_completed.clear();
 }
 
 }  // namespace engine::ecs

@@ -3,8 +3,8 @@
 The **Audio** (`engine::audio`) and **Serialization** (`engine::serialization`) subsystems provide platform-independent sound playback, key-value save states, game project manifests (`project.age`), and ECS scene serialization (`.scene`).
 
 * **Status**: Active & Implemented
-* **Public Headers**: `include/engine/audio/audio_engine.h`, `include/engine/serialization/save_state.h`, `include/engine/serialization/project_manifest.h`, `include/engine/serialization/scene_serializer.h`
-* **Internal Source**: `src/engine/audio/audio_engine.cpp`, `src/engine/serialization/save_state.cpp`, `src/engine/serialization/project_manifest.cpp`, `src/engine/serialization/scene_serializer.cpp`
+* **Public Headers**: `include/engine/audio/audio_engine.h`, `include/engine/serialization/save_state.h`, `include/engine/serialization/project_manifest.h`, `include/engine/ecs/scene_serializer.h`
+* **Internal Source**: `src/engine/audio/audio_engine.cpp`, `src/engine/serialization/save_state.cpp`, `src/engine/serialization/project_manifest.cpp`, `src/engine/ecs/scene_serializer.cpp`, `src/engine/ecs/scene_serializer_read.cpp`
 * **Tests**: `tests/audio_serialization_test.cpp`
 
 ---
@@ -108,7 +108,7 @@ struct ProjectManifest {
 
 ## 4. ECS Scene Serialization (`engine::ecs::SceneSerializer`)
 
-Defined in `include/engine/serialization/scene_serializer.h`, `SceneSerializer` persists all tagged entities (`TagComponent`) and their attached gameplay components inside an `engine::ecs::Registry` to and from `.scene` files.
+Defined in `include/engine/ecs/scene_serializer.h`, `SceneSerializer` persists all tagged entities (`TagComponent`) and their attached gameplay components inside an `engine::ecs::Registry` to and from `.scene` files.
 
 ### Public API
 | Method | Signature | Description |

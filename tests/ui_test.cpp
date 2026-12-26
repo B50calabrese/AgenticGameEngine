@@ -81,5 +81,16 @@ TEST(UIContextTest, ClipRectNestingPopAndEndFrameReset) {
   EXPECT_EQ(ui.GetActiveClipRect(), nullptr);
 }
 
+TEST(UIContextTest, BeginFrameVectorOverloadPollsMousePosition) {
+  UIContext ui;
+  const Rect btn{100.0f, 100.0f, 120.0f, 40.0f};
+  ui.BeginFrame({150.0f, 120.0f});
+  EXPECT_FLOAT_EQ(ui.GetMousePosition().x, 150.0f);
+  EXPECT_FLOAT_EQ(ui.GetMousePosition().y, 120.0f);
+  EXPECT_TRUE(ui.IsHovered(btn));
+  EXPECT_FALSE(ui.IsMouseDown());
+  ui.EndFrame();
+}
+
 }  // namespace
 }  // namespace engine::ui

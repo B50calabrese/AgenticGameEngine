@@ -128,6 +128,9 @@ bool LuaState::CallFunction(const std::string& name, std::string* out_error) {
 
 int LuaState::CreateOrResetEntityEnv(std::uint32_t entity_id) {
   DestroyEntityEnv(entity_id);
+  if (event_bridge_) {
+    event_bridge_->ClearEntityListenersAndTimers(entity_id);
+  }
   lua_newtable(state_);  // env
   lua_newtable(state_);  // metatable
   lua_pushglobaltable(state_);
@@ -385,6 +388,25 @@ void LuaState::RegisterEngineBindings() {
 engine::ecs::Registry* LuaState::GetBridgeRegistry(lua_State* L) {
   auto* bridge = static_cast<LuaState::EventBridge*>(lua_touserdata(L, lua_upvalueindex(1)));
   return (bridge != nullptr) ? bridge->ActiveRegistry() : nullptr;
+}
+
+engine::serialization::SaveState* LuaState::GetBridgeSaveState(lua_State* L) {
+  auto* bridge = static_cast<LuaState::EventBridge*>(lua_touserdata(L, lua_upvalueindex(1)));
+  return (bridge != nullptr) ? &bridge->ActiveSaveState() : nullptr;
+}
+
+void LuaState::BindSaveState(engine::serialization::SaveState* save_state) {
+  if (event_bridge_) {
+    event_bridge_->bound_save_state = save_state;
+  }
+}
+
+engine::serialization::SaveState& LuaState::GetSaveState() {
+  return event_bridge_->ActiveSaveState();
+}
+
+const engine::serialization::SaveState& LuaState::GetSaveState() const {
+  return event_bridge_->ActiveSaveState();
 }
 
 void LuaState::BindRegistry(engine::ecs::Registry* registry) {

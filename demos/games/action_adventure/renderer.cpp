@@ -1,5 +1,7 @@
 #include "renderer.h"
 
+#include "engine/input/input.h"
+
 #include <cmath>
 #include <string>
 #include <utility>
@@ -43,7 +45,7 @@ void GameAssets::Release() {
 void RenderTitleScreen(const GameAssets& assets, engine::ui::UIContext& ui, WorldState* state) {
   engine::renderer::draw2d::PrimitiveRenderer::ResetStats();
   engine::renderer::draw2d::PrimitiveRenderer::BeginBatch(kScreenW, kScreenH);
-  ui.BeginFrame(kScreenH);
+  ui.BeginFrame(engine::input::Input::GetMousePositionBottomLeft(kScreenH));
 
   ui.Panel({220.0f, 110.0f, 520.0f, 340.0f},
            engine::renderer::draw2d::Color(0.11f, 0.13f, 0.19f, 0.95f),

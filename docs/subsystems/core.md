@@ -3,7 +3,7 @@
 The **Core Subsystem** (`engine::core`, plus version helpers in `engine`) provides the `Application` lifecycle runner, centralized asset caching and path resolution (`AssetManager`), logging, assertions, frame timing (`Clock`/`Timestep`), tweening/easing (`Tween`/`easing`), scene state management (`SceneManager`), and publish/subscribe messaging (`EventBus`).
 
 * **Status**: Active & Implemented
-* **Public Headers**: `include/engine/core/` (`application.h`, `assert.h`, `asset_manager.h`, `base.h`, `clock.h`, `easing.h`, `event_bus.h`, `log.h`, `scene.h`, `timestep.h`, `version.h`)
+* **Public Headers**: `include/engine/core/` (`assert.h`, `base.h`, `clock.h`, `easing.h`, `event_bus.h`, `log.h`, `scene.h`, `timestep.h`, `version.h`), plus Layer 3 `include/engine/app/application.h` and Layer 1 `include/engine/assets/asset_manager.h`
 * **Internal Source**: `src/engine/core/`
 * **Tests**: `tests/core_test.cpp`, `tests/scene_tween_test.cpp`, `tests/m11_test.cpp`
 
@@ -12,9 +12,9 @@ The **Core Subsystem** (`engine::core`, plus version helpers in `engine`) provid
 ## 1. Modules
 
 ### A. Application Runner (`application.h`)
-* **Header**: [application.h](../../include/engine/core/application.h)
+* **Header**: [application.h](../../include/engine/app/application.h)
 * **Implementation**: [application.cpp](../../src/engine/app/application.cpp)
-* **Namespace**: `engine::core`
+* **Namespace**: `engine::app`
 * **Purpose**: Lightweight RAII runner handling `Log::Initialize()`, `Window::Create()`, optional `AudioEngine::Initialize()`, `PrimitiveRenderer::Initialize()`, `Clock`/`Input::Update()`, viewport clearing, and clean teardown.
 
 ```cpp
@@ -126,8 +126,9 @@ struct AppConfig {
   | `ListenerCount` | `std::size_t ListenerCount(const std::string& event_name) const` | Returns the active subscriber count for `event_name`. |
 
 ### I. AssetManager (`asset_manager.h`, `CORE-03`)
-* **Header**: [asset_manager.h](../../include/engine/core/asset_manager.h)
+* **Header**: [asset_manager.h](../../include/engine/assets/asset_manager.h)
 * **Implementation**: [asset_manager.cpp](../../src/engine/assets/asset_manager.cpp)
+* **Namespace**: `engine::assets`
 * **Purpose**: Centralized reference-counted cache for `Texture2D` and `Font` resources with configurable root path resolution, preventing duplicate disk reads and redundant GPU uploads.
 * **API**:
   | Method | Signature | Description |

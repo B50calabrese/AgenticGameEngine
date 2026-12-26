@@ -195,3 +195,12 @@ TEST(LightingPostProcessTest, LightRenderer2DHeadlessDefaults) {
   lr.Resize(800, 600);
   lr.Shutdown();
 }
+
+TEST(LightingPostProcessTest, PostProcessorViewportOverloadSafeWhenUninitialized) {
+  engine::renderer::effects::PostProcessor pp;
+  EXPECT_FALSE(pp.IsInitialized());
+  pp.EndSceneAndPresent(80u, 45u, 960u, 540u);
+  pp.EndSceneAndPresent(80u, 45u, 0u, 540u);
+  pp.EndSceneAndPresent(960u, 540u);
+  EXPECT_FALSE(pp.IsInitialized());
+}

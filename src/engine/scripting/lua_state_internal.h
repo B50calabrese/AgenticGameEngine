@@ -13,6 +13,7 @@ extern "C" {
 #include "engine/core/timer.h"
 #include "engine/ecs/entity_events.h"
 #include "engine/ecs/registry.h"
+#include "engine/serialization/save_state.h"
 
 #include <algorithm>
 #include <memory>
@@ -49,9 +50,19 @@ struct LuaState::EventBridge {
   std::vector<EntityListenerEntry> entity_listeners;
   engine::core::TimerManager timers;
   std::unordered_map<engine::core::TimerHandle, LuaTimerEntry> timer_entries;
+  engine::serialization::SaveState owned_save_state;
+  engine::serialization::SaveState* bound_save_state = nullptr;
 
   engine::ecs::Registry* ActiveRegistry() const {
     return (registry_life != nullptr) ? *registry_life : nullptr;
+  }
+
+  engine::serialization::SaveState& ActiveSaveState() {
+    return (bound_save_state != nullptr) ? *bound_save_state : owned_save_state;
+  }
+
+  const engine::serialization::SaveState& ActiveSaveState() const {
+    return (bound_save_state != nullptr) ? *bound_save_state : owned_save_state;
   }
 
   void DestroyEntityEnv(std::uint32_t entity_id) {
@@ -65,12 +76,15 @@ struct LuaState::EventBridge {
     entity_envs.erase(it);
   }
 
-  void CleanupEntity(engine::ecs::EntityId entity) {
-    DestroyEntityEnv(entity);
+  void ClearEntityListenersAndTimers(engine::ecs::EntityId entity) {
+    engine::ecs::Registry* reg = ActiveRegistry();
     entity_listeners.erase(std::remove_if(entity_listeners.begin(), entity_listeners.end(),
                                           [&](const EntityListenerEntry& entry) {
                                             if (entry.entity != entity) {
                                               return false;
+                                            }
+                                            if (reg != nullptr) {
+                                              reg->Events().Unsubscribe(entry.listener_id);
                                             }
                                             if (state != nullptr && entry.lua_ref != LUA_NOREF) {
                                               luaL_unref(state, LUA_REGISTRYINDEX, entry.lua_ref);
@@ -90,6 +104,11 @@ struct LuaState::EventBridge {
         ++it;
       }
     }
+  }
+
+  void CleanupEntity(engine::ecs::EntityId entity) {
+    DestroyEntityEnv(entity);
+    ClearEntityListenersAndTimers(entity);
   }
 
   void ClearListeners() {
