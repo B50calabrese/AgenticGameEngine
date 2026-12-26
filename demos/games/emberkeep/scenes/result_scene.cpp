@@ -41,7 +41,7 @@ void ResultScene::OnRender() {
   const auto& run = app_->Session();
 
   engine::renderer::draw2d::PrimitiveRenderer::BeginBatch(w, h, false);
-  ui.BeginFrame(h);
+  ui.BeginFrame(engine::input::Input::GetMousePositionBottomLeft(h));
 
   const engine::ui::Rect screen{0.0f, 0.0f, w, h};
   const engine::ui::Rect card =

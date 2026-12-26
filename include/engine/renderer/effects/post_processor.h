@@ -67,6 +67,13 @@ class PostProcessor {
    */
   void EndSceneAndPresent(std::uint32_t target_width, std::uint32_t target_height);
 
+  /**
+   * @brief Runs all enabled passes across ping-pong FBOs and presents into the specified
+   * backbuffer viewport rectangle, preserving ScaleMode letterboxing outside the viewport.
+   */
+  void EndSceneAndPresent(std::uint32_t target_x, std::uint32_t target_y,
+                          std::uint32_t target_width, std::uint32_t target_height);
+
   bool IsInitialized() const;
 
   static std::shared_ptr<engine::renderer::draw2d::Material2D> CreateEffectMaterial(

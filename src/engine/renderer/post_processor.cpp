@@ -302,6 +302,11 @@ void PostProcessor::BeginScene() {
 }
 
 void PostProcessor::EndSceneAndPresent(std::uint32_t target_width, std::uint32_t target_height) {
+  EndSceneAndPresent(0u, 0u, target_width, target_height);
+}
+
+void PostProcessor::EndSceneAndPresent(std::uint32_t target_x, std::uint32_t target_y,
+                                       std::uint32_t target_width, std::uint32_t target_height) {
   if (!IsInitialized() || target_width == 0 || target_height == 0) {
     return;
   }
@@ -319,10 +324,14 @@ void PostProcessor::EndSceneAndPresent(std::uint32_t target_width, std::uint32_t
   const float out_h = static_cast<float>(target_height);
 
   if (active_indices_.empty()) {
-    engine::renderer::hal::RenderCommand::SetViewport(0, 0, target_width, target_height);
+    engine::renderer::hal::RenderCommand::SetViewport(target_x, target_y, target_width,
+                                                      target_height);
+    engine::renderer::hal::RenderCommand::SetScissor(target_x, target_y, target_width,
+                                                     target_height);
     engine::renderer::hal::RenderCommand::SetClearColor(
         engine::renderer::draw2d::Color(0.0f, 0.0f, 0.0f, 1.0f));
     engine::renderer::hal::RenderCommand::Clear();
+    engine::renderer::hal::RenderCommand::DisableScissor();
     engine::renderer::hal::RenderCommand::SetBlendMode(engine::renderer::hal::BlendMode::kNone);
     DrawFullscreenTexture(ping_fbo_->GetColorAttachmentTexture(), out_w, out_h, nullptr);
     engine::renderer::hal::RenderCommand::SetBlendMode(engine::renderer::hal::BlendMode::kAlpha);
@@ -350,10 +359,14 @@ void PostProcessor::EndSceneAndPresent(std::uint32_t target_width, std::uint32_t
       write_fbo->Unbind();
       std::swap(read_fbo, write_fbo);
     } else {
-      engine::renderer::hal::RenderCommand::SetViewport(0, 0, target_width, target_height);
+      engine::renderer::hal::RenderCommand::SetViewport(target_x, target_y, target_width,
+                                                        target_height);
+      engine::renderer::hal::RenderCommand::SetScissor(target_x, target_y, target_width,
+                                                       target_height);
       engine::renderer::hal::RenderCommand::SetClearColor(
           engine::renderer::draw2d::Color(0.0f, 0.0f, 0.0f, 1.0f));
       engine::renderer::hal::RenderCommand::Clear();
+      engine::renderer::hal::RenderCommand::DisableScissor();
       engine::renderer::hal::RenderCommand::SetBlendMode(engine::renderer::hal::BlendMode::kNone);
       DrawFullscreenTexture(read_fbo->GetColorAttachmentTexture(), out_w, out_h, pass.material);
       engine::renderer::hal::RenderCommand::SetBlendMode(engine::renderer::hal::BlendMode::kAlpha);

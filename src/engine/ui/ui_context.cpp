@@ -13,8 +13,12 @@ namespace engine::ui {
 
 void UIContext::BeginFrame(float viewport_height) {
   const auto ui_pos = engine::input::Input::GetMousePositionBottomLeft(viewport_height);
+  BeginFrame(ui_pos);
+}
+
+void UIContext::BeginFrame(const engine::math::Vector2& mouse_pos) {
   const bool is_down = engine::input::Input::IsMouseButtonPressed(engine::input::MouseButton::Left);
-  BeginFrame(ui_pos, is_down);
+  BeginFrame(mouse_pos, is_down);
 }
 
 void UIContext::BeginFrame(const engine::math::Vector2& mouse_pos, bool mouse_down) {

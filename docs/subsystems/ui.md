@@ -27,8 +27,9 @@ Public headers live in `include/engine/ui/`:
 
 * **`ButtonStyle`**: Configures `normal_color`, `hover_color`, `active_color`, `border_color`, `focus_border_color`, `text_color`, and optional `texture`.
 * **`UIContext` Lifecycle & Queries**:
-  - `void BeginFrame(float viewport_height)` — Begins an immediate-mode UI frame using `Input::GetMousePositionBottomLeft(viewport_height)`, `Input::IsMouseButtonPressed(MouseButton::Left)`, and `Input::ConsumeTypedChars()`.
+  - `void BeginFrame(const engine::math::Vector2& mouse_pos)` — Recommended overload accepting bottom-left coordinates (e.g., `Application::GetVirtualMousePosition()` or `Input::GetMousePositionBottomLeft(h)`) and automatically polling `Input::IsMouseButtonPressed(MouseButton::Left)` and `Input::ConsumeTypedChars()`.
   - `void BeginFrame(const engine::math::Vector2& mouse_pos, bool mouse_down)` — Explicit input overload for custom coordinates or headless unit tests.
+  - `[[deprecated]] void BeginFrame(float viewport_height)` — Legacy overload retained for `0.2.x` compatibility; migrate to `BeginFrame(const engine::math::Vector2& mouse_pos)`.
   - `void EndFrame()` — Finalizes focus order and per-frame button release tracking.
   - `bool IsHovered(const Rect& bounds) const`
   - `bool IsDragging(const std::string& id, const Rect& bounds, engine::math::Vector2* out_delta = nullptr)`

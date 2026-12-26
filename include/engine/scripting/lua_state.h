@@ -11,6 +11,10 @@ namespace engine::ecs {
 class Registry;
 }
 
+namespace engine::serialization {
+class SaveState;
+}
+
 namespace engine::scripting {
 
 /**
@@ -81,6 +85,18 @@ class LuaState {
   void RegisterEngineBindings();
   void BindRegistry(engine::ecs::Registry* registry);
 
+  /**
+   * @brief Binds an external SaveState for `engine.save_int` / `engine.load_int`.
+   * Passing nullptr reverts to this LuaState's owned default SaveState.
+   */
+  void BindSaveState(engine::serialization::SaveState* save_state);
+
+  /**
+   * @brief Returns the active SaveState (bound external instance or owned default).
+   */
+  engine::serialization::SaveState& GetSaveState();
+  const engine::serialization::SaveState& GetSaveState() const;
+
   double GetGlobalNumber(const std::string& name, double default_val = 0.0) const;
   std::string GetGlobalString(const std::string& name, const std::string& default_val = "") const;
 
@@ -89,6 +105,7 @@ class LuaState {
   }
 
   static engine::ecs::Registry* GetBridgeRegistry(lua_State* L);
+  static engine::serialization::SaveState* GetBridgeSaveState(lua_State* L);
 
  private:
   struct EventBridge;

@@ -6,7 +6,7 @@ Practical developer guide covering `Material2D` shaders/hot-reload, `ParticleSys
 
 ## 1. Custom 2D Materials & Shader Hot-Reload (`Material2D`)
 
-`engine::renderer::draw2d::Material2D` ([include/engine/renderer/material.h](../../include/engine/renderer/material.h)) pairs a GLSL shader with typed uniform overrides (`SetFloat`, `SetFloat2`, `SetColor`, `SetInt`) and integrates seamlessly into `PrimitiveRenderer::SetMaterial()` / `ResetMaterial()`:
+`engine::renderer::draw2d::Material2D` ([include/engine/renderer/draw2d/material.h](../../include/engine/renderer/draw2d/material.h)) pairs a GLSL shader with typed uniform overrides (`SetFloat`, `SetFloat2`, `SetColor`, `SetInt`) and integrates seamlessly into `PrimitiveRenderer::SetMaterial()` / `ResetMaterial()`:
 
 * **Built-In Presets (`MaterialPreset`)**:
   * `Default` — standard textured/tinted quad shader
@@ -41,7 +41,7 @@ engine::renderer::draw2d::PrimitiveRenderer::ResetMaterial();  // Flushes and re
 
 ## 2. Pooled 2D Particles (`ParticleSystem`)
 
-`engine::ecs::ParticleEmitterComponent` and `ParticleSystem` ([include/engine/renderer/particle_system.h](../../include/engine/renderer/particle_system.h)) manage pre-allocated particle pools on entities (respecting `WorldTransform2DComponent` when attached to hierarchies):
+`engine::ecs::ParticleEmitterComponent` and `ParticleSystem` ([include/engine/ecs/particle_system.h](../../include/engine/ecs/particle_system.h), standalone config in `include/engine/renderer/effects/particle_system.h`) manage pre-allocated particle pools on entities (respecting `WorldTransform2DComponent` when attached to hierarchies):
 
 * Set `config.emit_rate > 0.0f` for continuous emission, or `0.0f` with `EmitBurst(count)` for impacts/explosions.
 * Step with `ParticleSystem::Update(registry, dt)` and draw inside an active `PrimitiveRenderer` batch via `ParticleSystem::Render(registry)`.

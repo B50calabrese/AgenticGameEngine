@@ -61,10 +61,11 @@ Public headers live exclusively in `include/engine/renderer/`:
 | `composite_sprite.h`, `socket_rig.h`, `visual_catalog.h`, `composite_sprite_renderer.h` | `CompositeSprite`, `RigRegistry`, `VisualCatalog`, `BuildCompositeDrawList` | ECS-agnostic layered sprite composition, data-driven direction draw orders, socket tracking, 64-bit depth keys, `palette_id` pass-through, and stateless `CompositeQuad` draw-list emission. |
 | `render_command.h` | `RenderCommand`, `BlendMode` | Low-level context initialization (GLAD), clear color, viewport, `SetBlendMode` (`kAlpha`, `kAdditive`, `kMultiply`, `kNone`), and indexed/line draw execution. |
 | `lighting_2d.h` | `PointLight2DComponent`, `PointLight2D`, `LightRenderer2D` | Off-screen 2D lightmap FBO renderer with ambient darkness, additive radial point lights, multiplicative scene compositing, and CPU attenuation helpers (`REND-11`). |
-| `post_processor.h` | `PostProcessEffect`, `PostProcessPass`, `PostProcessor` | Ping-pong FBO fullscreen post-processing chain (`kVignette`, `kBloom`, `kCrt`, `kChromaticAberration`, `kScreenFade`, `kColorGrade`) + custom `Material2D` passes (`REND-11`). |
+| `post_processor.h` | `PostProcessEffect`, `PostProcessPass`, `PostProcessor` | Ping-pong FBO fullscreen post-processing chain (`kVignette`, `kBloom`, `kCrt`, `kChromaticAberration`, `kScreenFade`, `kColorGrade`) + custom `Material2D` passes, including `EndSceneAndPresent(target_x, target_y, target_width, target_height)` for letterboxed virtual-resolution viewports (`REND-11`). |
 | `primitive_renderer.h` | `PrimitiveRenderer`, `SpriteDrawParams` | Batched 2D geometry & textured quad renderer (up to 16 texture slots per batch) with `SpriteDrawParams` (`flip_x`, `flip_y`, `pivot`, `anchor_at_pivot`), frame statistics, and material switching. |
 | `render_queue.h` | `RenderQueue` | Z-sorted submission queue (including `SubmitTexturedQuad(..., SpriteDrawParams, z)`) that orders draw calls back-to-front before flushing through `PrimitiveRenderer`. |
 | `font.h` | `Font`, `GlyphMetrics` | TrueType font loading (`stb_truetype` RGBA8 glyph atlas) and horizontal or rotated string rendering (`DrawString`). |
+| `render25d/` (`camera_3d.h`, `static_mesh_3d.h`, `billboard_renderer.h`) | `Camera3D`, `StaticMesh3D`, `Vertex3D`, `FogConfig`, `BillboardRenderer`, `BillboardMode`, `ComputeBillboardCorners` | Opt-in 2.5D perspective rendering (`engine::renderer::render25d`, umbrella `include/engine/render25d.h`) preserving 2D defaults on exit. |
 
 ---
 
@@ -80,7 +81,7 @@ Public headers live exclusively in `include/engine/renderer/`:
 
 ## 4. Off-Screen Framebuffer HAL (`REND-05`)
 
-`include/engine/renderer/framebuffer.h` defines the platform-agnostic `Framebuffer` interface:
+`include/engine/renderer/hal/framebuffer.h` defines the platform-agnostic `Framebuffer` interface:
 
 - **`FramebufferSpecification`**: `{ std::uint32_t width = 1280; std::uint32_t height = 720; bool swap_chain_target = false; }`.
 - **Factory & Lifecycle**: `Framebuffer::Create(spec)` allocates an `RGBA8` color texture attachment and a depth/stencil attachment.

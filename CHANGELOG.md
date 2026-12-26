@@ -21,6 +21,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 * **2.5D Sandbox Demo & Tests**:
   * `demos/tech/fps_25d_sandbox/main.cpp` (`tech_fps_25d_sandbox`, `make tech-fps-25d`, supports `--frames N`).
   * `tests/render25d_test.cpp` (`render25d_test`) covering `Camera3D`, `StaticMesh3D`, `ComputeBillboardCorners`, `BillboardRenderer` state restoration, and live OpenGL smoke test.
+* **v0.2.x Runtime & Doc Hardening**:
+  * `PostProcessor::EndSceneAndPresent(target_x, target_y, target_width, target_height)` to preserve `ScaleMode` letterboxing outside the target viewport (2-arg overload forwards to `(0, 0, w, h)`).
+  * `UIContext::BeginFrame(const engine::math::Vector2& mouse_pos)` polling `MouseButton::Left` automatically (internal demos migrated).
+  * `LuaState::BindSaveState(SaveState*)`, `LuaState::GetSaveState()`, and `LuaState::GetBridgeSaveState(lua_State*)` providing isolated per-VM `SaveState` storage.
+
+### Changed
+* Reused static scratch vectors in `TransformHierarchySystem::Update()` (iterating intrusive `HierarchyComponent` `last_child` / `prev_sibling` links directly instead of calling `Hierarchy::GetChildren()`) and `AnimationSystem::Update()` to avoid per-frame heap allocations.
+
+### Deprecated
+* `UIContext::BeginFrame(float viewport_height)` -> use `UIContext::BeginFrame(const engine::math::Vector2& mouse_pos)` with `Application::GetVirtualMousePosition()` or `Input::GetMousePositionBottomLeft()`.
+
+### Fixed
+* Cleared existing `entity_listeners` (`engine.on_self`, unsubscribing from `Registry::Events()`) and entity-owned timers (`engine.after` / `engine.every`) in `LuaState::CreateOrResetEntityEnv()` on hot-reload before re-executing the script and `on_create()`.
+* Removed function-local static `SaveState` in `src/engine/scripting/lua_bindings_world.cpp` so multiple `LuaState` VMs no longer share mutable save state.
+* Synced legacy `0.1.0` header paths in `docs/subsystems/core.md`, `docs/subsystems/audio_serialization.md`, `docs/subsystems/renderer.md`, `docs/guides/end_to_end_systems_guide.md`, and `docs/guides/visuals_audio_physics_guide.md`, and documented `engine::renderer::render25d` in `docs/architecture/overview.md` and `docs/subsystems/renderer.md`.
 
 ---
 

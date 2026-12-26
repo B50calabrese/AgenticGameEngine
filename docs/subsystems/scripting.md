@@ -181,11 +181,13 @@ end
 ## 5. Invariants, Threading & Memory Ownership
 
 1. **Registry Lifetime**: `LuaState::BindRegistry` stores a non-owning pointer (tracked via `Registry::LifetimeHandle()`). Always call `lua.BindRegistry(nullptr)` before destroying the bound `Registry`.
-2. **Automatic Cleanup on Entity Destruction & Shutdown**:
+2. **Automatic Cleanup on Entity Destruction, Hot-Reload & Shutdown**:
    - All Lua callbacks registered via `engine.on`, `engine.on_self`, and `engine.on_entity` are owned by `LuaState`'s internal `EventBridge` and automatically unsubscribed/unreferenced on `ClearEventListeners()` or `~LuaState()`.
-   - When a `Registry` is bound via `BindRegistry(&registry)`, `LuaState` hooks `Registry::OnEntityDestroyed` so destroying an entity (including cascading subtree destruction) automatically cleans up both its isolated `_ENV` table and all Lua entity event listeners attached to it.
-3. **Deferred Destruction**: `engine.destroy_entity` calls `Registry::QueueDestroy`, so callers must invoke `registry.FlushDestroyed()` at a safe point in the frame loop.
-4. **Single-Threaded VM**: Lua VMs are not thread-safe; execute all `LuaState` and `ScriptSystem` operations on the main thread.
+   - When reloading an entity script, `CreateOrResetEntityEnv()` clears existing `entity_listeners` (`engine.on_self`, unsubscribing from `Registry::Events()`) and entity-owned timers (`engine.after` / `engine.every`) before re-executing the script and `on_create()`.
+   - When a `Registry` is bound via `BindRegistry(&registry)`, `LuaState` hooks `Registry::OnEntityDestroyed` so destroying an entity (including cascading subtree destruction) automatically cleans up both its isolated `_ENV` table and all Lua entity event listeners/timers attached to it.
+3. **Isolated Per-VM `SaveState` (`BindSaveState` / `GetSaveState`)**: Each `LuaState` owns an isolated default `SaveState` for `engine.save_int` / `engine.load_int` (no shared function-local static). Call `lua.BindSaveState(&save)` to share an external instance, or `lua.BindSaveState(nullptr)` to revert to the owned default.
+4. **Deferred Destruction**: `engine.destroy_entity` calls `Registry::QueueDestroy`, so callers must invoke `registry.FlushDestroyed()` at a safe point in the frame loop.
+5. **Single-Threaded VM**: Lua VMs are not thread-safe; execute all `LuaState` and `ScriptSystem` operations on the main thread.
 
 ---
 

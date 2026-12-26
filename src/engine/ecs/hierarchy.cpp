@@ -329,10 +329,20 @@ WorldTransform2DComponent Hierarchy::ComputeWorldTransform(const Registry& regis
 }
 
 void TransformHierarchySystem::Update(Registry& registry) {
-  std::vector<EntityId> roots;
+  struct StackItem {
+    EntityId entity;
+    WorldTransform2DComponent parent_world;
+    bool has_parent;
+  };
+
+  static std::vector<EntityId> s_roots;
+  static std::vector<StackItem> s_stack;
+  s_roots.clear();
+  s_stack.clear();
+
   registry.GetView<Transform2DComponent>().Each([&](EntityId entity, const Transform2DComponent&) {
     if (Hierarchy::GetParent(registry, entity) == kNullEntity) {
-      roots.push_back(entity);
+      s_roots.push_back(entity);
     }
   });
 
@@ -340,24 +350,17 @@ void TransformHierarchySystem::Update(Registry& registry) {
   registry.GetView<HierarchyComponent>().Each([&](EntityId entity, const HierarchyComponent& hc) {
     if (hc.parent == kNullEntity && hc.first_child != kNullEntity &&
         !registry.HasComponent<Transform2DComponent>(entity)) {
-      roots.push_back(entity);
+      s_roots.push_back(entity);
     }
   });
 
-  struct StackItem {
-    EntityId entity;
-    WorldTransform2DComponent parent_world;
-    bool has_parent;
-  };
-
-  std::vector<StackItem> stack;
-  for (EntityId root : roots) {
-    stack.push_back({root, WorldTransform2DComponent{}, false});
+  for (EntityId root : s_roots) {
+    s_stack.push_back({root, WorldTransform2DComponent{}, false});
   }
 
-  while (!stack.empty()) {
-    const StackItem item = stack.back();
-    stack.pop_back();
+  while (!s_stack.empty()) {
+    const StackItem item = s_stack.back();
+    s_stack.pop_back();
     if (!registry.IsAlive(item.entity)) {
       continue;
     }
@@ -375,12 +378,19 @@ void TransformHierarchySystem::Update(Registry& registry) {
 
     const auto* hc = registry.TryGetComponent<HierarchyComponent>(item.entity);
     if (hc != nullptr) {
-      std::vector<EntityId> children = Hierarchy::GetChildren(registry, item.entity);
-      for (auto it = children.rbegin(); it != children.rend(); ++it) {
-        stack.push_back({*it, world, true});
+      EntityId child = hc->last_child;
+      while (child != kNullEntity) {
+        if (registry.IsAlive(child)) {
+          s_stack.push_back({child, world, true});
+        }
+        const auto* child_hc = registry.TryGetComponent<HierarchyComponent>(child);
+        child = (child_hc != nullptr) ? child_hc->prev_sibling : kNullEntity;
       }
     }
   }
+
+  s_roots.clear();
+  s_stack.clear();
 }
 
 }  // namespace engine::ecs

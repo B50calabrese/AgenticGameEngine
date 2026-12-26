@@ -40,7 +40,7 @@ Dependencies flow strictly **downward** across four enforced layers (`scripts/ch
 │  input/ (Input, actions, gamepads)    audio/ (miniaudio mixer)     │
 │  assets/ (AssetManager cache)         ui/ (UIContext, Rect)        │
 │  serialization/ (SaveState, ProjectManifest)                       │
-│  renderer/{hal, draw2d, effects, sprites, tilemap}/                │
+│  renderer/{hal, draw2d, effects, sprites, tilemap, render25d}/     │
 └─────────────────────────────────┬──────────────────────────────────┘
                                   │
 ┌─────────────────────────────────▼──────────────────────────────────┐
@@ -53,6 +53,7 @@ Dependencies flow strictly **downward** across four enforced layers (`scripts/ch
 ```
 
 * Module umbrella headers live at `include/engine/<module>.h`; `include/engine/engine.h` includes all 14 module umbrellas in DAG order.
+* Opt-in 2.5D extension umbrella `include/engine/render25d.h` exposes `engine::renderer::render25d` (`Camera3D`, `StaticMesh3D`, `BillboardRenderer`, `ComputeBillboardCorners`) without altering 2D defaults.
 * See [ADR 0019](../adr/0019-repo-wide-package-layering-versioning-and-governance.md) for nested namespace rules and the `0.2.x` deprecation window.
 
 ---

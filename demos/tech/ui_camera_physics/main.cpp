@@ -229,7 +229,7 @@ class Milestone13App : public engine::app::Application {
 
     // Pass 2: Screen-space Anchored UI
     engine::renderer::draw2d::PrimitiveRenderer::BeginBatch(w, h);
-    ui_.BeginFrame(h);
+    ui_.BeginFrame(GetVirtualMousePosition());
 
     const engine::ui::Rect viewport{0.0f, 0.0f, w, h};
     const auto top_left = engine::ui::ComputeAnchoredRect(viewport, engine::ui::Anchor::TopLeft,

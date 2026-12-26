@@ -1,5 +1,7 @@
 #include "engine/audio/audio_engine.h"
+#include "engine/ecs/registry.h"
 #include "engine/scripting/lua_state.h"
+#include "engine/serialization/save_state.h"
 
 #include <gtest/gtest.h>
 
@@ -120,6 +122,69 @@ TEST(LuaStateTest, AudioBusPauseAndSpatialBindings) {
   EXPECT_FLOAT_EQ(ly, 20.0f);
 
   engine::audio::AudioEngine::Shutdown();
+}
+
+TEST(LuaStateTest, HotReloadClearsEntityListenersAndTimers) {
+  engine::ecs::Registry registry;
+  const auto entity = registry.CreateEntity();
+
+  LuaState lua;
+  lua.RegisterEngineBindings();
+  lua.BindRegistry(&registry);
+
+  std::string err;
+  ASSERT_TRUE(lua.ExecuteString("ping_hits = 0; after_hits = 0; every_hits = 0", &err)) << err;
+
+  const std::string script = R"(
+    function on_create()
+      engine.on_self("ping", function(payload)
+        _G.ping_hits = _G.ping_hits + 1
+      end)
+      engine.after(0.1, function()
+        _G.after_hits = _G.after_hits + 1
+      end)
+      engine.every(0.1, function()
+        _G.every_hits = _G.every_hits + 1
+      end)
+    end
+  )";
+
+  ASSERT_TRUE(lua.LoadEntityScriptString(entity, script, &err)) << err;
+  ASSERT_TRUE(lua.CallEntityFunction(entity, "on_create", &err)) << err;
+
+  // Hot-reload the same entity script; old listeners and timers must be cleared.
+  ASSERT_TRUE(lua.LoadEntityScriptString(entity, script, &err)) << err;
+  ASSERT_TRUE(lua.CallEntityFunction(entity, "on_create", &err)) << err;
+
+  registry.Events().EmitTo(entity, "ping", "");
+  EXPECT_DOUBLE_EQ(lua.GetGlobalNumber("ping_hits"), 1.0);
+
+  lua.UpdateTimers(0.15f);
+  EXPECT_DOUBLE_EQ(lua.GetGlobalNumber("after_hits"), 1.0);
+  EXPECT_DOUBLE_EQ(lua.GetGlobalNumber("every_hits"), 1.0);
+}
+
+TEST(LuaStateTest, SaveStateIsolationAndExternalBinding) {
+  LuaState lua_a;
+  LuaState lua_b;
+  lua_a.RegisterEngineBindings();
+  lua_b.RegisterEngineBindings();
+
+  std::string err;
+  ASSERT_TRUE(lua_a.ExecuteString("engine.save_int('gold', 77)", &err)) << err;
+  EXPECT_EQ(lua_a.GetSaveState().GetInt("gold", 0), 77);
+  ASSERT_TRUE(lua_b.ExecuteString("read_b = engine.load_int('gold', -1)", &err)) << err;
+  EXPECT_DOUBLE_EQ(lua_b.GetGlobalNumber("read_b"), -1.0);
+
+  engine::serialization::SaveState external;
+  lua_b.BindSaveState(&external);
+  ASSERT_TRUE(lua_b.ExecuteString("engine.save_int('keys', 3)", &err)) << err;
+  EXPECT_EQ(external.GetInt("keys", 0), 3);
+  EXPECT_EQ(lua_b.GetSaveState().GetInt("keys", 0), 3);
+
+  lua_b.BindSaveState(nullptr);
+  ASSERT_TRUE(lua_b.ExecuteString("read_after_unbind = engine.load_int('keys', -1)", &err)) << err;
+  EXPECT_DOUBLE_EQ(lua_b.GetGlobalNumber("read_after_unbind"), -1.0);
 }
 
 }  // namespace
