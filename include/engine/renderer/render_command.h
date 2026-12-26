@@ -2,6 +2,11 @@
 #ifndef ENGINE_RENDERER_RENDER_COMMAND_H_
 #define ENGINE_RENDERER_RENDER_COMMAND_H_
 
+#if defined(ENGINE_DISABLE_DEPRECATED_SHIMS)
+#error \
+    "Deprecated 0.1.x forwarding header disabled by ENGINE_DISABLE_DEPRECATED_SHIMS; include the canonical 0.2.0 header instead."
+#endif
+
 #include "engine/renderer/hal/render_command.h"
 
 namespace engine::renderer {

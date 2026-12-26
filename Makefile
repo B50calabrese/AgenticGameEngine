@@ -4,8 +4,10 @@
 BUILD_DIR ?= build
 BUILD_TYPE ?= Release
 NUM_JOBS ?= $(shell nproc 2>/dev/null || echo 4)
+SCOPE ?= consumer
+MAX_BYTES ?=
 
-.PHONY: all build configure test age-tool-test sprite-pipeline-test docs-check check docs demo format clean help \
+.PHONY: all build configure test age-tool-test sprite-pipeline-test docs-check check context docs demo format clean help \
 	tech-lighting tech-visuals tech-ui-physics tech-sprites-tilemaps tech-gameplay tech-composite-sprites tech-fps-25d \
 	tut-01 tut-02 tut-03 tut-04 tut-05 tut-06 tut-07 tut-08 game-adventure game-platformer game-emberkeep
 
@@ -20,7 +22,8 @@ help:
 	@echo "make age-tool-test   - Run developer CLI tooling plugin tests"
 	@echo "make sprite-pipeline-test - Run sprite_pipeline normalization, socket & atlas tests"
 	@echo "make docs-check      - Validate Markdown links, stale tokens & header symbols"
-	@echo "make check           - Run architecture DAG and documentation checks"
+	@echo "make check           - Run architecture DAG, documentation, and API digest checks"
+	@echo "make context         - Pack scoped agent context (SCOPE=consumer|renderer|ecs|..., MAX_BYTES=N)"
 	@echo "make docs            - Generate HTML API docs via Doxygen (if installed)"
 	@echo "make demo            - Run Tutorial 01 (tut_01_hello_app)"
 	@echo "make tech-lighting   - Run 2D lighting & post-processing tech demo"
@@ -58,6 +61,10 @@ docs-check:
 check:
 	python3 scripts/check_architecture.py
 	python3 scripts/check_docs.py
+	python3 scripts/gen_api_digest.py --check
+
+context:
+	@python3 scripts/pack_context.py --scope $(SCOPE) $(if $(MAX_BYTES),--max-bytes $(MAX_BYTES),)
 
 docs:
 	@if command -v doxygen >/dev/null 2>&1; then \

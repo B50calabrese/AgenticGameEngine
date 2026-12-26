@@ -22,6 +22,7 @@ endif()
 option(ENGINE_BUILD_TESTS "Build unit tests" ${ENGINE_IS_TOP_LEVEL})
 option(ENGINE_BUILD_DEMOS "Build demo applications" ${ENGINE_IS_TOP_LEVEL})
 option(ENGINE_BUILD_TOOLS "Build editor and standalone runtime tools" ${ENGINE_IS_TOP_LEVEL})
+option(ENGINE_DISABLE_DEPRECATED_SHIMS "Reject deprecated 0.1.x forwarding headers at compile time" OFF)
 
 # -----------------------------------------------------------------------------
 # 2. Dependencies (Option A: System package with FetchContent fallback)
@@ -147,6 +148,10 @@ target_include_directories(engine
         ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/glad/include
         ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/stb/include
 )
+
+if(ENGINE_DISABLE_DEPRECATED_SHIMS)
+    target_compile_definitions(engine PUBLIC ENGINE_DISABLE_DEPRECATED_SHIMS=1)
+endif()
 
 # Compiler warnings
 if(MSVC)

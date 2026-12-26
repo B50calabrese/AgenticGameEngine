@@ -81,6 +81,7 @@ TEST(CoreTest, VirtualResolutionViewportAndMouseRemapping) {
   EXPECT_LT(bar_unclamped.y, 0.0f);
 }
 
+#if !defined(ENGINE_DISABLE_DEPRECATED_SHIMS)
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wdeprecated-declarations"
 #include "engine/core/application.h"
@@ -103,3 +104,4 @@ TEST(DeprecatedCompatTest, ForwardingHeadersResolveToCanonicalTypes) {
   SUCCEED();
 }
 #pragma GCC diagnostic pop
+#endif  // !defined(ENGINE_DISABLE_DEPRECATED_SHIMS)

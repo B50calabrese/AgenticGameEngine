@@ -8,6 +8,7 @@ import sys
 from typing import List, Optional
 
 from age_cli.atlas_convert import convert_atlas_file
+from age_cli.consumer_check import format_consumer_check_text, run_consumer_check
 from age_cli.lua_scaffold import generate_lua_script
 from age_cli.map_import import import_map_file
 from age_cli.tilemap_inspect import format_inspection_text, inspect_tilemap_source
@@ -172,6 +173,27 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_map.add_argument("--out", type=Path, default=None, help="Output .scene file path.")
 
+    # 6. check-consumer
+    p_cc = sub.add_parser(
+        "check-consumer",
+        help="Static anti-footgun linter for downstream consumer C++ sources.",
+    )
+    p_cc.add_argument(
+        "target",
+        type=Path,
+        help="Path to a consumer C++ source file or directory to scan.",
+    )
+    p_cc.add_argument(
+        "--strict",
+        action="store_true",
+        help="Exit non-zero if any warnings are reported.",
+    )
+    p_cc.add_argument(
+        "--json",
+        action="store_true",
+        help="Print structured JSON diagnostics to stdout.",
+    )
+
     return parser
 
 
@@ -249,6 +271,18 @@ def main(argv: Optional[List[str]] = None) -> int:
             sys.stderr.write(f"import-map error: {exc}\n")
             return 1
         _write_or_print(scene_text, args.out)
+        return 0
+
+    if args.command == "check-consumer":
+        report = run_consumer_check(args.target)
+        if args.json:
+            sys.stdout.write(json.dumps(report, indent=2) + "\n")
+        else:
+            sys.stdout.write(format_consumer_check_text(report))
+        if report["error_count"] > 0:
+            return 1
+        if args.strict and report["warning_count"] > 0:
+            return 1
         return 0
 
     return 1

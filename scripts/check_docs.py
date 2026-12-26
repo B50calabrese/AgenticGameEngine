@@ -215,7 +215,11 @@ def collect_markdown_files() -> List[Path]:
     ]
     for path in sorted((REPO_ROOT / "docs").rglob("*.md")):
         rel = path.relative_to(REPO_ROOT).as_posix()
-        if rel.startswith("docs/archive/") or rel == "docs/specs/TEMPLATE.md":
+        if (
+            rel.startswith("docs/archive/")
+            or rel.startswith("docs/specs/archive/")
+            or rel == "docs/specs/TEMPLATE.md"
+        ):
             continue
         files.append(path)
     return [f for f in files if f.exists()]

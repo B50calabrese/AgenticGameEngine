@@ -573,6 +573,69 @@ class AsepriteAndMapImportTests(unittest.TestCase):
             val_proc = _run_cli("validate", str(scene_out), "--strict")
             self.assertEqual(val_proc.returncode, 0, val_proc.stdout + val_proc.stderr)
 
+    def test_check_consumer_catches_all_four_footguns_and_json(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bad = Path(tmp) / "bad_game.cpp"
+            bad.write_text(
+                "\n".join(
+                    [
+                        '#include "engine/renderer/primitive_renderer.h"',
+                        "void RenderFrame() {",
+                        "  post.BeginScene();",
+                        "  engine::ecs::Lighting2DSystem::RenderLightmap(lr, vp, reg);",
+                        "  post.EndSceneAndPresent(960, 540);",
+                        "  ui.BeginFrame(engine::input::Input::GetMousePosition());",
+                        "  reg.GetView<int>().Each([&](auto e, int&) {",
+                        "    reg.DestroyEntity(e);",
+                        "  });",
+                        "}",
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            proc = _run_cli("check-consumer", str(tmp), "--json")
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+            report = json.loads(proc.stdout)
+            self.assertEqual(report["error_count"], 4)
+            rules = {d["rule"] for d in report["diagnostics"]}
+            self.assertEqual(
+                rules,
+                {
+                    "deprecated-header",
+                    "lightmap-inside-postprocess",
+                    "ui-raw-mouse",
+                    "destroy-inside-view-each",
+                },
+            )
+
+    def test_check_consumer_passes_clean_code(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            good = Path(tmp) / "good_game.cpp"
+            good.write_text(
+                "\n".join(
+                    [
+                        '#include "engine/renderer/draw2d/primitive_renderer.h"',
+                        "void RenderFrame() {",
+                        "  engine::ecs::Lighting2DSystem::RenderLightmap(lr, vp, reg);",
+                        "  post.BeginScene();",
+                        "  post.EndSceneAndPresent(0, 0, 960, 540);",
+                        "  ui.BeginFrame(GetVirtualMousePosition());",
+                        "  reg.GetView<int>().Each([&](auto e, int&) {",
+                        "    reg.QueueDestroy(e);",
+                        "  });",
+                        "  reg.FlushDestroyed();",
+                        "}",
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            proc = _run_cli("check-consumer", str(tmp), "--json")
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            report = json.loads(proc.stdout)
+            self.assertEqual(report["error_count"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()
